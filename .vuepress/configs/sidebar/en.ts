@@ -11,13 +11,13 @@ export const sidebarEn: SidebarConfig = {
     {
       text: 'Installation',
       link: '/book/installation.md',
-      collapsible: false,
+      collapsible: true,
       children: ['/book/default_shell.md'],
     },
     {
       text: 'Getting Started',
       link: '/book/getting_started.md',
-      collapsible: false,
+      collapsible: true,
       children: [
         '/book/quick_tour.md',
         '/book/moving_around.md',
@@ -28,7 +28,7 @@ export const sidebarEn: SidebarConfig = {
     {
       text: 'Nu Fundamentals',
       link: '/book/nu_fundamentals.md',
-      collapsible: false,
+      collapsible: true,
       children: [
         '/book/types_of_data.md',
         '/book/loading_data.md',
@@ -50,7 +50,7 @@ export const sidebarEn: SidebarConfig = {
     {
       text: 'Programming in Nu',
       link: '/book/programming_in_nu.md',
-      collapsible: false,
+      collapsible: true,
       children: [
         '/book/custom_commands.md',
         '/book/aliases.md',
@@ -61,7 +61,7 @@ export const sidebarEn: SidebarConfig = {
         {
           text: 'Modules',
           link: '/book/modules.md',
-          collapsible: false,
+          collapsible: true,
           children: [
             '/book/modules/using_modules.md',
             '/book/modules/creating_modules.md',
@@ -78,7 +78,7 @@ export const sidebarEn: SidebarConfig = {
     {
       text: 'Nu as a Shell',
       link: '/book/nu_as_a_shell.md',
-      collapsible: false,
+      collapsible: true,
       children: [
         '/book/configuration.md',
         '/book/config_reference.md',
@@ -99,7 +99,7 @@ export const sidebarEn: SidebarConfig = {
     {
       text: 'Coming to Nu',
       link: '/book/coming_to_nu.md',
-      collapsible: false,
+      collapsible: true,
       children: [
         '/book/coming_from_bash.md',
         '/book/coming_from_cmd.md',
@@ -113,18 +113,18 @@ export const sidebarEn: SidebarConfig = {
     {
       text: 'Design Notes',
       link: '/book/design_notes.md',
-      collapsible: false,
+      collapsible: true,
       children: ['/book/how_nushell_code_gets_run.md'],
     },
     {
       text: '(Not So) Advanced',
       link: '/book/advanced.md',
-      collapsible: false,
+      collapsible: true,
       children: [
         {
           text: 'Standard Library',
           link: '/book/standard_library.md',
-          collapsible: false,
+          collapsible: true,
           children: [
             '/book/standard_library/assert.md',
             '/book/standard_library/bench.md',
@@ -146,7 +146,7 @@ export const sidebarEn: SidebarConfig = {
         {
           text: 'Dataframes',
           link: '/book/dataframes.md',
-          collapsible: false,
+          collapsible: true,
           children: [
             '/book/dataframes/frames.md',
             '/book/dataframes/selectors.md',
@@ -180,7 +180,6 @@ export const sidebarEn: SidebarConfig = {
       link: '/contributor-book/README.md',
       collapsible: false,
       children: [
-        '/contributor-book/README.md',
         '/contributor-book/philosophy',
         '/contributor-book/philosophy_0_80',
         '/contributor-book/commands',
@@ -223,7 +222,6 @@ export const sidebarEn: SidebarConfig = {
       link: '/lang-guide/README.md',
       collapsible: false,
       children: [
-        '/lang-guide/README.md',
         {
           text: 'Types in the Nu Language',
           link: '/lang-guide/chapters/types/00_types_overview.md',

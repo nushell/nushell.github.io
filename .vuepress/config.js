@@ -45,6 +45,12 @@ export default defineUserConfig({
   // keep the default root if not
   base: ciRepo && ciUser !== 'nushell' ? `/${ciRepo}/` : '/',
   bundler: viteBundler(),
+  alias: {
+    '@theme/VPSidebarItem.vue': path.resolve(
+      __dirname,
+      './components/VPSidebarItem.vue',
+    ),
+  },
   locales: {
     '/': {
       lang: 'en-US',
