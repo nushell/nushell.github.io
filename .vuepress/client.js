@@ -13,6 +13,7 @@ import PrBy from './components/PrBy.vue';
 import PrOther from './components/PrOther.vue';
 import ReleaseToc from './components/ReleaseToc.vue';
 import URLDocSearch from './components/URLDocSearch.vue';
+import Layout from './layouts/Layout.vue';
 
 export default defineClientConfig({
   enhance({ app }) {
@@ -26,5 +27,8 @@ export default defineClientConfig({
 
     // Override the builtin searchbox
     app.component('SearchBox', URLDocSearch);
+  },
+  layouts: {
+    Layout,
   },
 });

@@ -137,7 +137,6 @@ export const sidebarZhCN: SidebarConfig = {
       link: '/zh-CN/contributor-book/README.md',
       collapsible: false,
       children: [
-        '/zh-CN/contributor-book/README.md',
         '/zh-CN/contributor-book/philosophy',
         '/zh-CN/contributor-book/philosophy_0_80',
         '/zh-CN/contributor-book/commands',
