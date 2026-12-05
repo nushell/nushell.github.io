@@ -60,7 +60,7 @@ def lsg [] { ls | sort-by type name -i | grid -c | str trim }
 
 displaying all listed files and folders in a grid.
 
-Similarly trying to chain multiple commands also will not work. In this example the aim is have `make_calls` print both "call1" and "call2".
+Similarly, chaining multiple commands with `;` won't work either. In this example the aim is to have `make_calls` print both "call1" and "call2".
 
 ```nu
 alias make_calls = print call1; print call2
