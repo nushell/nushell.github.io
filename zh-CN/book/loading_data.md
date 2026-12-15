@@ -665,7 +665,7 @@ open people.txt | lines | split column "|"
 # => ╰───┴──────────┴───────────┴───────────╯
 ```
 
-这_几乎_看起来正确了，好像多了一点空格。让我们用 [`trim`](/commands/docs/str_trim.md) 去掉这些多余的空格：
+这*几乎*看起来正确了，好像多了一点空格。让我们用 [`trim`](/commands/docs/str_trim.md) 去掉这些多余的空格：
 
 ```nu
 open people.txt | lines | split column "|" | str trim
@@ -791,7 +791,7 @@ open foo.db | get some_table
 # => ╰───┴───────┴─────╯
 ```
 
-从数据库 `get` 出来的表格不会立即读取。`select`、`first` 和 `length` 等命令会变成由 SQLite 执行的 SQL 查询的一部分，如[来自 SQLite 文件的表格](/lang-guide/chapters/filters/selecting_data.md#tables-from-a-sqlite-file)所述。若想把数据库放在内存而不是文件里，请用[使用 SQLite](/book/working_with_sqlite.md) 中介绍的 `stor` 命令。
+从数据库 `get` 出来的表格不会立即读取。`select`、`first` 和 `length` 等命令会变成由 SQLite 执行的 SQL 查询的一部分，如[来自 SQLite 文件的表格](/lang-guide/chapters/filters/selecting_data.md#tables-from-a-sqlite-file)所述。若想把数据库放在内存而不是文件里，请用[使用 SQLite](./working_with_sqlite.md) 中介绍的 `stor` 命令。
 
 或者运行任何你喜欢的 SQL 查询：
 

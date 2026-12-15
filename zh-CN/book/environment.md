@@ -61,7 +61,7 @@ $env.PATH = ($env.PATH | prepend '/path/you/want/to/add')
 load-env { "BOB": "FOO", "JAY": "BAR" }
 ```
 
-`load-env` 也接受记录作为管道输入，适合输出一条记录的命令，例如 `direnv export json | from json | load-env`。参见 [Direnv](/cookbook/direnv.md)。
+`load-env` 也接受记录作为管道输入，适合输出一条记录的命令，例如 `direnv export json | from json | load-env`。参见 [Direnv](/zh-CN/cookbook/direnv.md)。
 
 每个字符串值都会经过 `$env.ENV_CONVERSIONS` 中对应的 `from_string` 转换，字符串形式的 `PATH` 会变成列表。参见[环境变量转换](#环境变量转换)。`--no-convert` 会原样设置给定的值。若某次转换失败，`load-env` 不会设置任何变量，除非记录中含有 `ENV_CONVERSIONS` 键。
 

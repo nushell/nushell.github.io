@@ -154,7 +154,7 @@ open payload.json | to json | http post https://jsonplaceholder.typicode.com/pos
 
 ---
 
-我们可以将所有内容整合到一个管道中，在其中读取数据、操作数据，然后将其发送回 API。让我们 `http get` 一个帖子，递增它的 `id`，然后 `http post` 回端点。在这个特定的示例中，测试端点返回一个我们无法实际更改的任意响应。（[`inc`](/commands/docs/inc.md) 命令来自 `inc` [插件](/book/plugins.md)；没有它时，改用 `$item.id + 1`。）
+我们可以将所有内容整合到一个管道中，在其中读取数据、操作数据，然后将其发送回 API。让我们 `http get` 一个帖子，递增它的 `id`，然后 `http post` 回端点。在这个特定的示例中，测试端点返回一个我们无法实际更改的任意响应。（[`inc`](/commands/docs/inc.md) 命令来自 `inc` [插件](/zh-CN/book/plugins.md)；没有它时，改用 `$item.id + 1`。）
 
 ```nu
 open urls.json | first | http get $in | upsert id {|item| $item.id | inc} | to json | http post https://jsonplaceholder.typicode.com/posts $in

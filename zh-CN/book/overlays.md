@@ -94,7 +94,7 @@ overlay list
 它把模块的定义带入当前作用域，并以 [`use`](/commands/docs/use.md) 命令同样的方式求值 [`export-env`](/commands/docs/export-env.md) 代码块（参见[创建模块](modules/creating_modules.md#环境变量)章节）。
 
 ::: tip
-下面许多章节会提到_最后活动的_覆盖层。[`overlay list`](/commands/docs/overlay_list.md) 先显示隐藏的覆盖层，再按激活顺序列出活动的覆盖层，因此它的最后一行总是最后活动的覆盖层。
+下面许多章节会提到*最后活动的*覆盖层。[`overlay list`](/commands/docs/overlay_list.md) 先显示隐藏的覆盖层，再按激活顺序列出活动的覆盖层，因此它的最后一行总是最后活动的覆盖层。
 :::
 
 ## 移除覆盖层

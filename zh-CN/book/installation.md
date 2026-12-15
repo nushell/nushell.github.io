@@ -1,7 +1,7 @@
 ---
 next:
   text: 默认 Shell
-  link: /book/default_shell.md
+  link: /zh-CN/book/default_shell.md
 ---
 
 # 安装 Nu

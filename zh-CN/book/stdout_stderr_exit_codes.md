@@ -227,13 +227,13 @@ print a [1 2]
 
 `print` 直接写入 Nushell 自身的 stdout 或 stderr，因此[文件重定向](#文件重定向)捕获不到它。`print -e oops e> err.log` 仍会在屏幕上显示 `oops`，而 `err.log` 为空。要把文本写进文件，请把它作为值返回并重定向该值，或使用 [`save`](/commands/docs/save.md)。
 
-[标准库](/book/standard_library.md)中有用于以不同日志级别输出消息的命令。例如：
+[标准库](./standard_library.md)中有用于以不同日志级别输出消息的命令。例如：
 
 @[code](@snippets/book/std_log.nu)
 
 ![日志消息示例](../../assets/images/0_79_std_log.png)
 
-输出的日志级别可以用 [`NU_LOG_LEVEL`](/book/special_variables.md#env-nu-log-level) 环境变量设置：
+输出的日志级别可以用 [`NU_LOG_LEVEL`](./special_variables.md#env-nu-log-level) 环境变量设置：
 
 ```nu
 NU_LOG_LEVEL=DEBUG nu std_log.nu
