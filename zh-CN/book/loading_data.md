@@ -665,7 +665,7 @@ open people.txt | lines | split column "|"
 # => ╰───┴──────────┴───────────┴───────────╯
 ```
 
-这_几乎_看起来正确了，好像多了一点空格。让我们用 [`trim`](/commands/docs/str_trim.md) 去掉这些多余的空格：
+这*几乎*看起来正确了，好像多了一点空格。让我们用 [`trim`](/commands/docs/str_trim.md) 去掉这些多余的空格：
 
 ```nu
 open people.txt | lines | split column "|" | str trim
@@ -791,7 +791,7 @@ open foo.db | get some_table
 # => ╰───┴───────┴─────╯
 ```
 
-从数据库 `get` 出来的表格不会立即读取。`select`、`first` 和 `length` 等命令会变成由 SQLite 执行的 SQL 查询的一部分，如[来自 SQLite 文件的表格](/lang-guide/chapters/filters/selecting_data.md#tables-from-a-sqlite-file)所述。若想把数据库放在内存而不是文件里，请用[使用 SQLite](/book/working_with_sqlite.md) 中介绍的 `stor` 命令。
+从数据库 `get` 出来的表格不会立即读取。`select`、`first` 和 `length` 等命令会变成由 SQLite 执行的 SQL 查询的一部分，如[来自 SQLite 文件的表格](/lang-guide/chapters/filters/selecting_data.md#tables-from-a-sqlite-file)所述。若想把数据库放在内存而不是文件里，请用[使用 SQLite](./working_with_sqlite.md) 中介绍的 `stor` 命令。
 
 或者运行任何你喜欢的 SQL 查询：
 
@@ -831,7 +831,7 @@ open foo.db | query db "select * from some_table where age > ?" --params [26]
 # => ╰───┴───────┴─────╯
 ```
 
-`query db` 在 [`stor open`](/commands/docs/stor_open.md) 返回的内存数据库上以相同方式工作，并会对不是数据库的输入报错，如[使用 SQLite](/book/working_with_sqlite.md#database-files-and-the-in-memory-database)所述。
+`query db` 在 [`stor open`](/commands/docs/stor_open.md) 返回的内存数据库上以相同方式工作，并会对不是数据库的输入报错，如[使用 SQLite](./working_with_sqlite.md#数据库文件与内存数据库)所述。
 
 `into sqlite` 也接受记录，记录变成一行。不加 `--table-name` 时表名为 `main`。若数据库文件已存在，`into sqlite` 会往里添加；若表已存在，新行会追加到表中。已有表的列不会改变，所以带有该表没有的列的行会以 `has no column named` 错误失败。
 

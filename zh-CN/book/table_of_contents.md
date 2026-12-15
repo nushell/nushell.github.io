@@ -12,7 +12,7 @@
   - [数据类型](types_of_data.md) - Nushell 中的数据类型
   - [加载数据](loading_data.md) - 加载并使用数据
   - [数据格式](data_formats.md) - 读写 CSV、MessagePack、电子表格、XML、HTML 及其他格式
-  - [使用 SQLite](/book/working_with_sqlite.md) - SQLite 文件与内存中的 `stor` 数据库
+  - [使用 SQLite](working_with_sqlite.md) - SQLite 文件与内存中的 `stor` 数据库
   - [管道](pipelines.md) - 管道的工作原理
   - [使用字符串](working_with_strings.md) - 字符串、转义字符与字符串插值
   - [正则表达式](regular_expressions.md) - 正则表达式使用指南
@@ -38,14 +38,14 @@
   - [排序](sorting.md) - 对列表、记录和表格排序
   - [测试你的 Nushell 代码](testing.md) - 用标准库编写测试
   - [调试脚本](debugging.md) - 用 `nu --dap` 在编辑器中单步调试脚本
-  - [语言服务器](/book/language_server.md) - 通过 `nu --lsp` 在编辑器中使用 Nushell
+  - [语言服务器](language_server.md) - 通过 `nu --lsp` 在编辑器中使用 Nushell
   - [最佳实践](style_guide.md) - 格式与命名约定
 - [作为 Shell 的 Nushell](nu_as_a_shell.md)
   - [配置](configuration.md) - 如何配置 Nushell
-  - [配置参考](/book/config_reference.md) - `$env.config` 中的所有设置
+  - [配置参考](config_reference.md) - `$env.config` 中的所有设置
   - [环境变量](environment.md) - 使用环境变量
   - [标准输出、标准错误与退出码](stdout_stderr_exit_codes.md) - 处理标准输出、标准错误和退出码
-  - [使用终端](/book/terminal.md) - 终端尺寸、查询、网格与超链接
+  - [使用终端](terminal.md) - 终端尺寸、查询、网格与超链接
   - [运行系统（外部）命令](running_externals.md) - 运行存在命名冲突的外部命令
   - [如何配置第三方提示符](3rdpartyprompts.md) - 如何配置第三方提示符
   - [目录栈](directory_stack.md) - 在多个位置间工作
