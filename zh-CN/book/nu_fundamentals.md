@@ -1,3 +1,12 @@
+---
+prev:
+  text: Nushell 速查表
+  link: cheat_sheet.md
+next:
+  text: 数据类型
+  link: /zh-CN/book/types_of_data.md
+---
+
 # Nu 基础
 
 本章解释 Nushell 编程语言的一些基础知识。
