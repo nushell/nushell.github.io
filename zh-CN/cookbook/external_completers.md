@@ -4,7 +4,7 @@ title: 外部命令补全器
 
 # 外部命令补全器
 
-外部补全器是赋值给 `$env.config.completions.external.completer` 的闭包。Nushell 调用它来补全外部命令的参数。与其他[自定义补全器](/zh-CN/book/custom_completions.md)一样，闭包通过命名参数来声明它需要哪些输入。本页的示例使用 `place`，其 `command` 字段是正在补全的命令，以单词列表的形式表示。例如，补全 `git checkout ma` 时 `$place.command` 的值为 `[git, checkout, ma]`，补全 `git ` 时为 `[git, ""]`。
+外部补全器是赋值给 `$env.config.completions.external.completer` 的闭包。Nushell 调用它来补全外部命令的参数。与其他[自定义补全器](/zh-CN/book/custom_completions.md#上下文感知的自定义补全)一样，闭包通过命名参数来声明它需要哪些输入。本页的示例使用 `place`，其 `command` 字段是正在补全的命令，以单词列表的形式表示。例如，补全 `git checkout ma` 时 `$place.command` 的值为 `[git, checkout, ma]`，补全 `git ` 时为 `[git, ""]`。
 
 ## 补全器
 
@@ -81,7 +81,7 @@ $env.config.completions.external.completer = $multiple_completers
 
 ### fzf 选择器
 
-此补全器将 carapace 的建议交给 [fzf](https://github.com/junegunn/fzf)，因此你可以从 fzf 的可搜索列表中选择补全项，而不是从补全菜单中选择。fzf 需要终端，所以工作在一个标注了 [`@interactive`](/zh-CN/book/custom_completions.md) 的命令中完成，闭包调用它：
+此补全器将 carapace 的建议交给 [fzf](https://github.com/junegunn/fzf)，因此你可以从 fzf 的可搜索列表中选择补全项，而不是从补全菜单中选择。fzf 需要终端，所以工作在一个标注了 [`@interactive`](/zh-CN/book/custom_completions.md#交互式补全器) 的命令中完成，闭包调用它：
 
 ```nu
 @interactive

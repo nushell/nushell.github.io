@@ -64,7 +64,7 @@ echo hello
 # =>   help: remove `%` to use normal resolution, or use `^` to run an external command explicitly
 ```
 
-与 `^` 一样，`%` 符号也接受存放在变量里的命令名，例如 `%$cmd`。当某个可执行文件与内置命令同名时，[补全菜单](./line_editor.md)会同时列出 `^name` 和 `%name`，以便你选择。
+与 `^` 一样，`%` 符号也接受存放在变量里的命令名，例如 `%$cmd`。当某个可执行文件与内置命令同名时，[补全菜单](./line_editor.md#补全菜单)会同时列出 `^name` 和 `%name`，以便你选择。
 
 对于 `%$cmd` 或 `%($cmd)`，解析器无法判断你指的是哪个内置命令，于是它会把调用转换为 [`run-internal`](/commands/docs/run-internal.md)，并把名称作为第一个参数。`run-internal` 会在该行运行时查找名称，并在那时依据该命令的签名检查参数：
 
@@ -96,7 +96,7 @@ git commit -m "Update external command documentation"
 ^printf '[%s]\n' --foo="bar baz" "a""b" --tab="a\tb" --raw='a\tb'
 # => [--foo=bar baz]
 # => [ab]
-# => [--tab=a\tb]
+# => [--tab=a	b]
 # => [--raw=a\tb]
 ```
 
@@ -141,7 +141,7 @@ let paths = ["file one.txt" "file two.txt"]
 git add ...$paths
 ```
 
-这里 `git` 会收到两个路径参数，每个路径中的空格仍然是该参数的一部分。更多示例和完整的展开规则，请参阅[命令调用中的展开运算符](operators.md)。
+这里 `git` 会收到两个路径参数，每个路径中的空格仍然是该参数的一部分。更多示例和完整的展开规则，请参阅[命令调用中的展开运算符](operators.md#在命令调用中)。
 
 Nushell 会按上一节的规则转换每一项，因此由数字组成的列表可用，而列表中的记录会报错。它从不会把展开的字符串当作通配符展开，即使与裸词文本相同：
 
@@ -174,7 +174,7 @@ let cmd = [printf '[%s]\n' first]
 
 在裸命令名中，开头的 `~` 会展开为你的主目录，`...` 及更多连续的点会展开为父目录，因此 `^~/bin/tool` 和 `.../scripts/build.sh` 都能用。引号中或变量中的名称按原样使用，因此 `^'~/bin/tool'` 会查找一个名字字面为 `~` 的目录。
 
-关于支持的字符串形式，请参阅[字符串作为外部命令](working_with_strings.md)。[`extern` 声明](externs.md)可以为已知的外部命令添加类型检查和补全，其 [`@structured`](externs.md) 属性还能把命令的输出转换为数据。调用它时同样遵循这里描述的参数规则。
+关于支持的字符串形式，请参阅[字符串作为外部命令](working_with_strings.md#字符串作为外部命令)。[`extern` 声明](externs.md#结构化输出)可以为已知的外部命令添加类型检查和补全，其 [`@structured`](externs.md#结构化输出) 属性还能把命令的输出转换为数据。调用它时同样遵循这里描述的参数规则。
 
 ## Windows 额外说明
 

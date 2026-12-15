@@ -10,7 +10,7 @@
 
 在回应编辑器之前，服务器会加载与交互式会话相同的启动文件：插件注册表、`env.nu`、`config.nu` 以及自动加载目录。其中定义的自定义命令、别名和模块，以及已注册插件的命令，服务器全都知晓。它会补全它们、显示它们的帮助，并且不会把对它们的调用当作外部命令。在参数中加上 `-n`（`--no-config-file`）可改为从默认配置启动。其他启动标志，例如 `--config`、`--env-config`、`--plugin-config` 和 `--plugins`，也能与 `--lsp` 一起使用。
 
-启动文件运行期间，[`$nu.is-lsp`](./special_variables.md) 为 `true`。在此模式下 [`print`](/commands/docs/print.md) 写到 stderr，但外部命令的输出仍会进入 stdout，夹在编辑器从那里读取的协议消息之间。语言服务器启动时要跳过这类命令：
+启动文件运行期间，[`$nu.is-lsp`](./special_variables.md#nu) 为 `true`。在此模式下 [`print`](/commands/docs/print.md) 写到 stderr，但外部命令的输出仍会进入 stdout，夹在编辑器从那里读取的协议消息之间。语言服务器启动时要跳过这类命令：
 
 ```nu
 # 在 config.nu 中
@@ -319,7 +319,7 @@ nu --ide-check 10 check.nu
 
 ### `--ide-ast`
 
-`--ide-ast` 不接受数字参数。它把文件的标记打印为一个 JSON 数组，每个标记对应一个 `{type: ast, span, shape, content}` 对象。`shape` 是标记的语法形状，如 [`ast --flatten`](/lang-guide/chapters/helpers_and_debugging.md) 中所示，`content` 是它的文本。对于仅含 `ls | length` 的文件：
+`--ide-ast` 不接受数字参数。它把文件的标记打印为一个 JSON 数组，每个标记对应一个 `{type: ast, span, shape, content}` 对象。`shape` 是标记的语法形状，如 [`ast --flatten`](/lang-guide/chapters/helpers_and_debugging.md#ast) 中所示，`content` 是它的文本。对于仅含 `ls | length` 的文件：
 
 ```nu
 nu --ide-ast small.nu

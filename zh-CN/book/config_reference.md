@@ -94,7 +94,7 @@ $env.config.history.path = ($nu.home-dir | path join ".nu_history.txt")
 
 ### `max_last_result_size`
 
-`$ans.last` 可以占用多少内存。默认值 `0b` 会把 `last` 从 `$ans` 中排除。见 [`$ans`](./special_variables.md)。
+`$ans.last` 可以占用多少内存。默认值 `0b` 会把 `last` 从 `$ans` 中排除。见 [`$ans`](./special_variables.md#ans)。
 
 ### `auto_cd_implicit`
 

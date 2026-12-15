@@ -222,7 +222,7 @@ Nushell 还提供了一个专用的 [`glob` 命令](/commands/docs/glob.md)，�
   只要去掉 `-p` 重复该命令即可达到相同效果。
   :::
 
-一次 `mkdir` 可以创建多个目录。如果其中某个失败，例如它的路径中有一段是已存在的文件，`mkdir` 仍会创建其余目录，然后抛出错误。当有多个路径失败时，你会看到最后一个的错误。使用 `--verbose`（`-v`）时，`mkdir` 不抛出任何错误，而是返回一个表格，每个路径一行。失败的路径其 `created` 为 `false`，原因写在 `error` 列中。示例参见 [Files 实用手册](/zh-CN/cookbook/files.md)。
+一次 `mkdir` 可以创建多个目录。如果其中某个失败，例如它的路径中有一段是已存在的文件，`mkdir` 仍会创建其余目录，然后抛出错误。当有多个路径失败时，你会看到最后一个的错误。使用 `--verbose`（`-v`）时，`mkdir` 不抛出任何错误，而是返回一个表格，每个路径一行。失败的路径其 `created` 为 `false`，原因写在 `error` 列中。示例参见 [Files 实用手册](/cookbook/files.md#reports-from-mkdir-mv-and-rm)。
 
 ## 改变当前目录
 

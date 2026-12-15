@@ -17,7 +17,7 @@ Nushell 内置了 SQLite。你可以打开一个 SQLite 数据库文件并对它
 | 列出表和列           | `schema`                                           | `schema`                                           |
 | 在 Nu 退出后保留数据 | 它本来就是文件                                     | `stor export`，并用 `stor import` 加载             |
 
-[加载数据](./loading_data.md) 展示了如何打开文件、用参数运行查询，以及用 [`into sqlite`](/commands/docs/into_sqlite.md) 写出表格，还包括 `into sqlite` 为每种 Nushell 类型选取的 SQLite 列类型。当你 `get` 一张表时，`select`、`first` 等部分过滤器会成为 SQL 查询的一部分，内存数据库也是如此，正如[来自 SQLite 文件的表格](/lang-guide/chapters/filters/selecting_data.md) 所述。
+[加载数据](./loading_data.md#sqlite) 展示了如何打开文件、用参数运行查询，以及用 [`into sqlite`](/commands/docs/into_sqlite.md) 写出表格，还包括 `into sqlite` 为每种 Nushell 类型选取的 SQLite 列类型。当你 `get` 一张表时，`select`、`first` 等部分过滤器会成为 SQL 查询的一部分，内存数据库也是如此，正如[来自 SQLite 文件的表格](/lang-guide/chapters/filters/selecting_data.md#tables-from-a-sqlite-file) 所述。
 
 两种数据库是同一种值，`describe` 会把它显示为 `SQLiteDatabase`。`query db`、`schema`、`get` 和 `columns` 都能接受任一种。`query db` 和 `schema` 对任何其他输入都会报 `Can't convert to database` 错误。
 
@@ -131,7 +131,7 @@ stor open | query db "select name, age from people"
 
 ### 值的存储方式
 
-`stor insert` 和 `stor update` 转换值的方式与 `into sqlite` 相同，如[加载数据](./loading_data.md) 中的表格所示。`into sqlite` 无法为其创建列的范围（range）会存储为 JSON 文本，例如 `"1..3"`。闭包会报错。
+`stor insert` 和 `stor update` 转换值的方式与 `into sqlite` 相同，如[加载数据](./loading_data.md#sqlite) 中的表格所示。`into sqlite` 无法为其创建列的范围（range）会存储为 JSON 文本，例如 `"1..3"`。闭包会报错。
 
 随后 SQLite 应用列的类型。放进 `INTEGER` 列的数字字符串会存为整数，放进 `str` 列的整数会存为文本。不是数字的字符串仍是文本，即便在 `INTEGER` 列中，SQLite 也不会拒绝它。
 
@@ -243,7 +243,7 @@ if ($saved | path exists) { stor import --file-name $saved | ignore }
 
 由于 `stor export` 不会覆盖，先删除旧文件：`rm --force $saved; stor export --file-name $saved`。
 
-## 用 schema 查看数据库
+## 用 `schema` 查看数据库
 
 [`schema`](/commands/docs/schema.md) 描述数据库文件或内存数据库中的表。它返回一个记录，内含一个 `tables` 记录，其中每张表有一个条目。每个条目包含四个列表：
 

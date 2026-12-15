@@ -1,6 +1,6 @@
 # 使用终端
 
-大多数 Nushell 命令处理数据，把绘制交给显示层。本页的命令则直接处理终端本身。它们测量终端、向终端提问、读取用户输入、清屏，并产生面向终端的文本：网格、超链接和更短的转义序列。要判断输出到底是否发往终端，参见[检查终端](./stdout_stderr_exit_codes.md)。颜色在[为字符串着色](./working_with_strings.md) 和[着色与主题](./coloring_and_theming.md) 中介绍。关于机器而非终端的信息，例如 `sys` 命令，参见[系统实用手册](/zh-CN/cookbook/system.md)。
+大多数 Nushell 命令处理数据，把绘制交给显示层。本页的命令则直接处理终端本身。它们测量终端、向终端提问、读取用户输入、清屏，并产生面向终端的文本：网格、超链接和更短的转义序列。要判断输出到底是否发往终端，参见[检查终端](./stdout_stderr_exit_codes.md)。颜色在[为字符串着色](./working_with_strings.md) 和[着色与主题](./coloring_and_theming.md) 中介绍。关于机器而非终端的信息，例如 `sys` 命令，参见[系统实用手册](/cookbook/system.md)。
 
 ## 终端的大小
 
@@ -112,7 +112,7 @@ seq 1 12 | grid --width 30
 # => ╰───┴──────────┴──────────╯
 ```
 
-不是字符串的值（例如你所指定列中的 int）是类型不匹配错误。不带列名传入的记录或表格同样如此。缺少某列是 "Cannot find column" 错误。`ls` 不用 `ansi link` 也能让文件名可点击；参见 [`ls.clickable_links`](./config_reference.md)。
+不是字符串的值（例如你所指定列中的 int）是类型不匹配错误。不带列名传入的记录或表格同样如此。缺少某列是 "Cannot find column" 错误。`ls` 不用 `ansi link` 也能让文件名可点击；参见 [`ls.clickable_links`](./config_reference.md#ls)。
 
 ## 缩短转义序列
 

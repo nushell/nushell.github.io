@@ -46,7 +46,7 @@ $env.LAST_EXIT_CODE
 
 非零的退出码会被视为错误。在脚本中，执行会在失败的那条命令处停止，其后的行不会运行。（在 REPL 中，可以在失败的命令之后单独一行输入 `$env.LAST_EXIT_CODE`，如上所示。）
 
-Nushell 不会为非零退出码打印自己的错误消息，所以你只能看到该命令打印的内容。把 `$env.config.display_errors.exit_code` 设为 `true`，还可以额外得到一个指向失败命令的 Nushell 错误。控制流的 [`try` 一节](./control_flow.md)说明了这两个 `display_errors` 设置，以及脚本以这种方式停止时会打印什么：
+Nushell 不会为非零退出码打印自己的错误消息，所以你只能看到该命令打印的内容。把 `$env.config.display_errors.exit_code` 设为 `true`，还可以额外得到一个指向失败命令的 Nushell 错误。控制流的 [`try` 一节](./control_flow.md#try)说明了这两个 `display_errors` 设置，以及脚本以这种方式停止时会打印什么：
 
 ```nu
 ^cat unknown.txt

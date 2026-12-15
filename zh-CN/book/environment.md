@@ -46,7 +46,7 @@ $env.FOO = 'BAR'
 
 ```nu
 $env.PATH = ($env.PATH | prepend '/path/you/want/to/add')
-# or, with a Windows path:
+# 或者使用 Windows 路径：
 # $env.PATH = ($env.PATH | prepend 'C:\path\you\want\to\add')
 ```
 
@@ -100,7 +100,7 @@ $env.FOO
 # => BAR
 ```
 
-有时，你可能想访问一个可能未设置的环境变量。可以考虑使用[可选操作符](navigating_structured_data.md)来避免报错：
+有时，你可能想访问一个可能未设置的环境变量。可以考虑使用[可选操作符](navigating_structured_data.md#可选操作符)来避免报错：
 
 ```nu
 $env.NOT_SET | describe
@@ -180,7 +180,7 @@ $env.FOO
 # => BAZ
 ```
 
-另请参阅：[在自定义命令中更改环境](./custom_commands.html)。
+另请参阅：[在自定义命令中更改环境](./custom_commands.md#在自定义命令中更改环境)。
 
 ## 更改目录
 
@@ -216,7 +216,7 @@ $env.PWD = '/tmp'
 
 Nushell 启动时会把 `PWD` 设置为其进程启动时的目录；继承来的、指向不同目录的 `PWD` 变量会被替换。外部命令始终在 `$env.PWD` 中启动。
 
-关于 `FILE_PWD` 和 `CURRENT_FILE` 具体在何时设置，参见 [`$env.CURRENT_FILE`](./special_variables.md)。
+关于 `FILE_PWD` 和 `CURRENT_FILE` 具体在何时设置，参见 [`$env.CURRENT_FILE`](./special_variables.md#env-current-file)。
 
 ## 一次性环境变量
 
@@ -335,7 +335,7 @@ $env.ENV_CONVERSIONS = {
 
 ```nu
 $env.FOO = 'a-b-c'
-$env.ENV_CONVERSIONS = $env.ENV_CONVERSIONS  # re-apply the conversions to the existing variables
+$env.ENV_CONVERSIONS = $env.ENV_CONVERSIONS  # 将转换重新应用到现有变量
 $env.FOO
 # => ╭───┬───╮
 # => │ 0 │ a │
@@ -394,7 +394,7 @@ $env.XDG_DATA_DIRS
 外部命令会得到它运行那一刻 `$env` 中的变量（被隐藏的除外），每个值都被转换为字符串：
 
 - 在 `ENV_CONVERSIONS` 中有 `to_string` 闭包的值会变成该闭包的结果。
-- `PATH`（Windows 上为 `Path`）作为列表会按 [`$env.PATH`](./special_variables.md) 中所述连接。
+- `PATH`（Windows 上为 `Path`）作为列表会按 [`$env.PATH`](./special_variables.md#env-path) 中所述连接。
 - 字符串和 glob 原样传递。
 - 布尔值、整数和浮点数变成其文本形式，例如 `true` 和 `42`。
 - 日期变成 RFC 3339 文本，例如 `2026-03-01T14:30:00.000Z`。
