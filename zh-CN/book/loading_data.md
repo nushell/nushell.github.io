@@ -831,7 +831,7 @@ open foo.db | query db "select * from some_table where age > ?" --params [26]
 # => ╰───┴───────┴─────╯
 ```
 
-`query db` 在 [`stor open`](/commands/docs/stor_open.md) 返回的内存数据库上以相同方式工作，并会对不是数据库的输入报错，如[使用 SQLite](/book/working_with_sqlite.md#database-files-and-the-in-memory-database)所述。
+`query db` 在 [`stor open`](/commands/docs/stor_open.md) 返回的内存数据库上以相同方式工作，并会对不是数据库的输入报错，如[使用 SQLite](./working_with_sqlite.md#数据库文件与内存数据库)所述。
 
 `into sqlite` 也接受记录，记录变成一行。不加 `--table-name` 时表名为 `main`。若数据库文件已存在，`into sqlite` 会往里添加；若表已存在，新行会追加到表中。已有表的列不会改变，所以带有该表没有的列的行会以 `has no column named` 错误失败。
 
