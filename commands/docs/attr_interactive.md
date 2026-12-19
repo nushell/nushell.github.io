@@ -2,7 +2,7 @@
 title: attr interactive
 categories: |
   core
-version: 0.117.0
+version: 0.118.0
 core: |
   Attribute marking a completer as interactive.
 usage: |
@@ -44,6 +44,6 @@ def open-file [path: string@pick-file] { open $path }
 ```
 
 ## Notes
-An interactive completer runs on the line-editor thread, with the terminal to itself, instead of on the background completion worker. This lets it drive a terminal picker such as `fzf` or `input list`, which need stdin and the TTY. Every other completer stays on the worker, so it never blocks the line editor and its result can be cached; only completers that must own the terminal should opt in.
+An interactive completer runs on the line-editor thread, with the terminal to itself, instead of on the background completion worker. Commands that read from or control the terminal (`fzf`, `input*`, `term query`, `explore`, `keybindings listen`, `rm -i`, `cp -i`, `mv -i`, `exec`, `clear`) require `@interactive` in completers. Every other completer stays on the worker, so it never blocks the line editor and its result can be cached; output printed from non-interactive completers, menu sources, highlighters, and hinters is printed above the prompt. A menu `source` whose last call is an `@interactive` command keeps its `print` output inline with its picker; other menu sources print above the prompt after the source returns. Only completers that must own the terminal (and menu sources that need inline `print` with a picker) should opt in.
 
 The attribute only chooses where a completer runs; it does not make the command one. Attach it as usual, `arg: type@name` or `@complete 'name'`; and the completion engine calls it with the `token` record when you press Tab. Called directly it is an ordinary command, so declare `token: record`: that way `pick-file foo` is rejected at the call site instead of failing deep inside the body on `$token.text`. To try a completer by hand, get a real record from `commandline complete --input`.

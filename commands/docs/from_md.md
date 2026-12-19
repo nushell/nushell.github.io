@@ -2,7 +2,7 @@
 title: from md
 categories: |
   formats
-version: 0.117.0
+version: 0.118.0
 formats: |
   Convert markdown text into human-friendly structured rows. Use --verbose for the full AST.
 usage: |
@@ -61,4 +61,20 @@ Use --verbose to get the full AST; the first node type is h1.
 ```nu
 > '# Title' | from md --verbose | get 0.type
 h1
+```
+
+Extract a single Markdown table with plain-text cells, keeping cell values as strings.
+```nu
+> [{a: 1, b: 2}, {a: 3, b: 4}] | to md | from md --verbose
+    | where type == table_cell
+    | group-by attrs.row | values
+    | each {get children | each {get attrs.value | str join} | wrap cell | transpose -id}
+    | headers
+╭───┬───┬───╮
+│ # │ a │ b │
+├───┼───┼───┤
+│ 0 │ 1 │ 2 │
+│ 1 │ 3 │ 4 │
+╰───┴───┴───╯
+
 ```

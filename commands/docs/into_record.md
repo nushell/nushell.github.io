@@ -2,7 +2,7 @@
 title: into record
 categories: |
   conversions
-version: 0.117.0
+version: 0.118.0
 conversions: |
   Convert value to a record.
 usage: |
@@ -97,6 +97,24 @@ convert date to record.
 │ nanosecond  │ 0      │
 │ timezone    │ +02:00 │
 ╰─────────────┴────────╯
+```
+
+convert a date with a time zone to record. The offset tells apart the two 1:30s of the day the clocks go back.
+```nu
+> 2025-11-02T01:30-05:00[America/New_York] | into record
+╭─────────────┬──────────────────╮
+│ year        │ 2025             │
+│ month       │ 11               │
+│ day         │ 2                │
+│ hour        │ 1                │
+│ minute      │ 30               │
+│ second      │ 0                │
+│ millisecond │ 0                │
+│ microsecond │ 0                │
+│ nanosecond  │ 0                │
+│ timezone    │ America/New_York │
+│ offset      │ -05:00           │
+╰─────────────┴──────────────────╯
 ```
 
 convert date components to table columns.

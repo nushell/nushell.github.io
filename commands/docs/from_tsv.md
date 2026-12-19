@@ -2,7 +2,7 @@
 title: from tsv
 categories: |
   formats
-version: 0.117.0
+version: 0.118.0
 formats: |
   Parse text as .tsv and create table.
 usage: |
@@ -31,7 +31,8 @@ contributors: false
  -  `--escape, -e {string}`: An escape character for strings containing the quote character.
  -  `--noheaders, -n`: Don't treat the first row as column names.
  -  `--flexible`: Allow the number of fields in records to be variable.
- -  `--no-infer`: No field type inferencing.
+ -  `--infer`: Convert fields that parse as numbers into ints and floats. Every field is a string otherwise.
+ -  `--no-infer`: Keep every field a string (deprecated: this is the default now).
  -  `--trim, -t {string}`: Drop leading and trailing whitespaces around headers names and/or field values.
 
 
@@ -42,15 +43,33 @@ contributors: false
 | string | table  |
 ## Examples
 
-Convert tab-separated data to a table.
+Convert tab-separated data to a table. Every field is a string.
 ```nu
 > "ColA	ColB
 1	2" | from tsv
 ╭───┬──────┬──────╮
 │ # │ ColA │ ColB │
 ├───┼──────┼──────┤
-│ 0 │    1 │    2 │
+│ 0 │ 1    │ 2    │
 ╰───┴──────┴──────╯
+
+```
+
+Convert tab-separated data to a table, turning fields that parse as numbers into ints and floats.
+```nu
+> "ColA	ColB
+1	2.5" | from tsv --infer
+╭───┬──────┬──────╮
+│ # │ ColA │ ColB │
+├───┼──────┼──────┤
+│ 0 │    1 │ 2.50 │
+╰───┴──────┴──────╯
+
+```
+
+Open a TSV file and turn fields that parse as numbers into ints and floats. `open data.tsv` alone keeps every field a string.
+```nu
+> open --raw data.tsv | from tsv --infer
 
 ```
 
@@ -96,3 +115,6 @@ Create a tsv file without header columns and open it, removing all unnecessary w
 > $'a1(char tab)b1(char tab)c1(char nl)a2(char tab)b2(char tab)c2' | save tsv-data | open tsv-data | from tsv --trim fields
 
 ```
+
+## Notes
+Every field is read as a string, so values like `007` or `1E5` stay as written. Pass `--infer` to turn fields that parse as numbers into ints and floats, or convert the columns you need afterwards, e.g. `update id { into int }`. `open` and `http get` run this command without flags, so read the file or response with `--raw` to use `--infer`.

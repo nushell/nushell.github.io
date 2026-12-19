@@ -2,7 +2,7 @@
 title: nu-check
 categories: |
   strings
-version: 0.117.0
+version: 0.118.0
 strings: |
   Validate and parse Nushell input content.
 usage: |
@@ -79,3 +79,10 @@ Parse a string as script
 > $'two(char nl)lines' | nu-check
 
 ```
+
+
+## Subcommands:
+
+| name                                                       | description                                                                        | type     |
+| ---------------------------------------------------------- | ---------------------------------------------------------------------------------- | -------- |
+| [`nu-check examples`](/commands/docs/nu-check_examples.md) | Run a module's `@example`s that have a `--result` and compare each output with it. | built-in |

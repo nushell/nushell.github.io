@@ -2,11 +2,11 @@
 title: history session
 categories: |
   history
-version: 0.117.0
+version: 0.118.0
 history: |
-  Get the command history session.
+  Get the current history session id (0 when history isolation is off).
 usage: |
-  Get the command history session.
+  Get the current history session id (0 when history isolation is off).
 editLink: false
 contributors: false
 ---
@@ -14,7 +14,7 @@ contributors: false
 
 # `history session` for [history](/commands/categories/history.md)
 
-<div class='command-title'>Get the command history session.</div>
+<div class='command-title'>Get the current history session id (0 when history isolation is off).</div>
 
 ## Command Type
 

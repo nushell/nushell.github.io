@@ -2,7 +2,7 @@
 title: http
 categories: |
   network
-version: 0.117.0
+version: 0.118.0
 network: |
   Various commands for working with http methods.
 usage: |
@@ -26,7 +26,8 @@ contributors: false
 
 ## Flags
 
- -  `--content-type, -t {any}`: The MIME type of content to post.
+ -  `--method {string}`: Select GET, HEAD, OPTIONS, DELETE, POST, PUT, or PATCH (case-insensitive). POST, PUT, and PATCH require a body; DELETE accepts one. GET, HEAD, and OPTIONS ignore piped input and reject a positional body. Piped `null` counts as no body; a piped body without --method is ignored for legacy GET selection.
+ -  `--content-type, -t {any}`: The MIME type of the request body.
  -  `--user, -u {any}`: The username when authenticating.
  -  `--password, -p {any}`: The password when authenticating.
  -  `--max-time, -m {duration}`: Max duration before timeout occurs.
@@ -40,20 +41,22 @@ contributors: false
                 - headers.response: list of received headers
                 - body: the http body of the response
                 - status: the http status of the response.
- -  `--allow-errors, -e`: Do not fail if the server returns an error code.
+ -  `--allow-errors, -e`: Do not fail on transport errors (timeout, DNS failure, refused connection) or server error codes; returns nothing (or under --full a record with an error field; status is null when no response arrived).
+ -  `--pool`: Using a global pool as a client.
  -  `--redirect-mode, -R {string}`: What to do when encountering redirects. Default: 'follow'. Valid options: 'follow' ('f'), 'manual' ('m'), 'error' ('e').
+ -  `--unix-socket, -U {path}`: Connect to the specified Unix socket instead of using TCP.
 
 ## Parameters
 
  -  `URL`: The URL to fetch the contents from.
- -  `data`: The contents of the post body. Required unless part of a pipeline.
+ -  `data`: The request body. For POST, PUT, and PATCH, required unless part of a pipeline.
 
 
 ## Input/output types:
 
-| input   | output |
-| ------- | ------ |
-| nothing | any    |
+| input | output |
+| ----- | ------ |
+| any   | any    |
 ## Examples
 
 Get content from example.com with default verb.
@@ -74,8 +77,20 @@ Get content from example.com with explicit verb.
 
 ```
 
+Select a request method from a variable.
+```nu
+> let method = 'put'; http --method $method https://www.example.com 'body'
+
+```
+
+Send a JSON body from the pipeline with a selected method.
+```nu
+> {name: 'updated'} | to json | http --method patch https://www.example.com
+
+```
+
 ## Notes
-Without a subcommand but with a URL provided, it performs a GET request by default or a POST request if data is provided. You can use one of the following subcommands. Using this command as-is will only display this help message.
+Use one of the HTTP subcommands or --method to select a method.
 
 ## Subcommands:
 

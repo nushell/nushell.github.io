@@ -2,7 +2,7 @@
 title: kill
 categories: |
   platform
-version: 0.117.0
+version: 0.118.0
 platform: |
   Kill a process using its process ID.
 usage: |

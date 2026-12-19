@@ -2,11 +2,11 @@
 title: length
 categories: |
   filters
-version: 0.117.0
+version: 0.118.0
 filters: |
-  Count the number of items in an input list, rows in a table, or bytes in binary data.
+  Count the number of items in an input list or range, rows in a table, or bytes in binary data.
 usage: |
-  Count the number of items in an input list, rows in a table, or bytes in binary data.
+  Count the number of items in an input list or range, rows in a table, or bytes in binary data.
 editLink: false
 contributors: false
 ---
@@ -14,7 +14,7 @@ contributors: false
 
 # `length` for [filters](/commands/categories/filters.md)
 
-<div class='command-title'>Count the number of items in an input list, rows in a table, or bytes in binary data.</div>
+<div class='command-title'>Count the number of items in an input list or range, rows in a table, or bytes in binary data.</div>
 
 ## Command Type
 
@@ -30,6 +30,7 @@ contributors: false
 | input              | output |
 | ------------------ | ------ |
 | list&lt;any&gt;          | int    |
+| range              | int    |
 | binary             | int    |
 | nothing            | int    |
 | SQLiteQueryBuilder | int    |
@@ -39,6 +40,12 @@ Count the number of items in a list
 ```nu
 > [1 2 3 4 5] | length
 5
+```
+
+Count the number of items in a range
+```nu
+> 1..10 | length
+10
 ```
 
 Count the number of rows in a table

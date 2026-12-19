@@ -2,7 +2,7 @@
 title: compact
 categories: |
   filters
-version: 0.117.0
+version: 0.118.0
 filters: |
   Creates a table with non-empty rows.
 usage: |
@@ -30,7 +30,7 @@ contributors: false
 
 ## Parameters
 
- -  `...rest`: The columns to compact from the table.
+ -  `...rest`: The columns (or cell paths) to compact from the table.
 
 
 ## Input/output types:
@@ -58,6 +58,19 @@ Filter out all records where 'World' is null
 ├───┼───────┼───────┤
 │ 0 │       │     3 │
 ╰───┴───────┴───────╯
+
+```
+
+Filter out all records where a nested value is null
+```nu
+> [{labels: {c: 1}} {labels: {c: null}}] | compact labels.c
+╭───┬───────────╮
+│ # │  labels   │
+├───┼───────────┤
+│ 0 │ ╭───┬───╮ │
+│   │ │ c │ 1 │ │
+│   │ ╰───┴───╯ │
+╰───┴───────────╯
 
 ```
 

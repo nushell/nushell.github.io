@@ -2,7 +2,7 @@
 title: idx
 categories: |
   filesystem
-version: 0.117.0
+version: 0.118.0
 filesystem: |
   Manage in-memory file index state.
 usage: |
@@ -31,7 +31,7 @@ contributors: false
 | ------- | ------ |
 | nothing | string |
 ## Notes
-Use one of the subcommands: init, status, find, search, watch, drop, dirs, files. By default `idx init` enables filesystem watching so the index updates as files change; pass `--no-watch` for a static index. Use `idx watch` to stream change events from that live index into a pipeline.
+Use one of the subcommands: init, status, find, search, watch, save, load, drop, dirs, files. By default `idx init` enables filesystem watching so the index updates as files change; pass `--no-watch` for a static index. Use `idx watch` to stream change events from that live index into a pipeline. Use `idx save` and `idx load` to reuse an index in a later session without scanning the directory again.
 
 ## Subcommands:
 
@@ -42,6 +42,8 @@ Use one of the subcommands: init, status, find, search, watch, drop, dirs, files
 | [`idx files`](/commands/docs/idx_files.md)   | List indexed files, or fuzzy-match files by query.                      | built-in |
 | [`idx find`](/commands/docs/idx_find.md)     | Search idx with fuzzy matching across files and directories by default. | built-in |
 | [`idx init`](/commands/docs/idx_init.md)     | Initialize the in-memory idx index for a path.                          | built-in |
+| [`idx load`](/commands/docs/idx_load.md)     | Load an index saved by `idx save` without scanning the directory.       | built-in |
+| [`idx save`](/commands/docs/idx_save.md)     | Save the current idx index to a file.                                   | built-in |
 | [`idx search`](/commands/docs/idx_search.md) | Search indexed file contents.                                           | built-in |
 | [`idx status`](/commands/docs/idx_status.md) | Show status information for the global in-memory idx runtime.           | built-in |
 | [`idx watch`](/commands/docs/idx_watch.md)   | Stream filesystem change events from the live idx index.                | built-in |

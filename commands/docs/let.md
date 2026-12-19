@@ -2,7 +2,7 @@
 title: let
 categories: |
   core
-version: 0.117.0
+version: 0.118.0
 core: |
   Create a variable and give it a value.
 usage: |
@@ -53,6 +53,45 @@ Set a variable based on the condition (no output).
 ```nu
 > let x = if false { -1 } else { 1 }
 
+```
+
+Take a record apart into variables, renaming one field.
+```nu
+> let {$name, size: $bytes} = {name: 'a.txt', size: 10}; $bytes
+10
+```
+
+Take the first item of a list and keep the rest.
+```nu
+> let [$first, ..$rest] = [1 2 3]; $rest
+╭───┬───╮
+│ 0 │ 2 │
+│ 1 │ 3 │
+╰───┴───╯
+
+```
+
+Take apart a table with one row. A table is a list of records, so the pattern is a record pattern inside a list pattern.
+```nu
+> let [{$user, $host}] = "alice@example.com" | parse "{user}@{host}"; $host
+example.com
+```
+
+Bind null for a field that may be missing, and keep the other fields.
+```nu
+> let {$a, $b?, ..$rest} = {a: 1, c: 3}; {b: $b, rest: $rest}
+╭──────┬───────────╮
+│ b    │           │
+│      │ ╭───┬───╮ │
+│ rest │ │ c │ 3 │ │
+│      │ ╰───┴───╯ │
+╰──────┴───────────╯
+```
+
+Give a field that may be missing or null a default.
+```nu
+> let {$host, $port = 8080} = {host: 'localhost'}; $port
+8080
 ```
 
 Set a variable to the output of a pipeline.

@@ -2,7 +2,7 @@
 title: fill
 categories: |
   conversions
-version: 0.117.0
+version: 0.118.0
 conversions: |
   Fill and align text in columns.
 usage: |
@@ -26,9 +26,9 @@ contributors: false
 
 ## Flags
 
- -  `--width, -w {int}`: The width of the output. Defaults to 1.
+ -  `--width, -w {int}`: The width of the output in terminal columns. Defaults to 1.
  -  `--alignment, -a {string}`: The alignment of the output. Defaults to Left (left (l), right (r), center/middle (c/m), centerright/middleright (cr/mr)).
- -  `--character, -c {string}`: The character to fill with. Defaults to ' ' (space).
+ -  `--character, -c {string}`: The character to fill with; it should be one terminal column wide. Defaults to ' ' (space).
 
 
 ## Input/output types:
@@ -62,6 +62,12 @@ Fill an empty string with 10 '─' characters.
 ```nu
 > '' | fill --character '─' --width 10
 ──────────
+```
+
+Fill CJK text to 8 terminal columns. Each of these characters takes two.
+```nu
+> '日本' | fill --character '.' --width 8
+日本....
 ```
 
 Fill a number on the left side to a width of 5 with the character '0'.

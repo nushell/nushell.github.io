@@ -2,7 +2,7 @@
 title: to dotenv
 categories: |
   formats
-version: 0.117.0
+version: 0.118.0
 formats: |
   Convert a record into .env text.
 usage: |

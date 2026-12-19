@@ -2,7 +2,7 @@
 title: polars as-datetime
 categories: |
   dataframe
-version: 0.117.0
+version: 0.118.0
 dataframe: |
   Converts string to datetime.
 usage: |

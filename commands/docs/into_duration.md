@@ -2,7 +2,7 @@
 title: into duration
 categories: |
   conversions
-version: 0.117.0
+version: 0.118.0
 conversions: |
   Convert value to a duration.
 usage: |
@@ -107,6 +107,12 @@ Convert a floating point number of an arbitrary unit to duration.
 ```nu
 > 1.234 | into duration --unit sec
 1sec 234ms
+```
+
+Convert a number string with spaces around it, like the output of an external command.
+```nu
+> ' 15 ' | into duration --unit sec
+15sec
 ```
 
 Convert a record to a duration.

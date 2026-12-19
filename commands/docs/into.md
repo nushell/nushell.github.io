@@ -2,7 +2,7 @@
 title: into
 categories: |
   conversions
-version: 0.117.0
+version: 0.118.0
 conversions: |
   Commands to convert data from one type to another.
 usage: |

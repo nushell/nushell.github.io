@@ -2,7 +2,7 @@
 title: url join
 categories: |
   network
-version: 0.117.0
+version: 0.118.0
 network: |
   Convert a record to a URL string.
 usage: |
@@ -91,3 +91,15 @@ Outputs a URL representing the contents of this record.
     } | url join
 http://www.pixiv.net:1234/user#frag
 ```
+
+Use the first '#' as the delimiter and the second as part of the fragment.
+```nu
+> {scheme: 'https', host: 'example.org', path: '/docs', fragment: '##intro'} | url join
+https://example.org/docs##intro
+```
+
+## Notes
+A leading '#' in `fragment` is the delimiter. Both 'intro' and '#intro' produce '#intro'.
+Use '##intro' for a fragment whose data starts with '#'.
+
+`url parse` removes the delimiter, so `url parse | url join` drops one '#' when the fragment data starts with '#'.

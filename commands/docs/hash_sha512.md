@@ -2,7 +2,7 @@
 title: hash sha512
 categories: |
   hash
-version: 0.117.0
+version: 0.118.0
 hash: |
   Hash a value using the sha512 hash algorithm.
 usage: |
@@ -77,13 +77,13 @@ Return the sha512 hash of a file's contents
 Return the sha512 hash of a list of strings
 ```nu
 > [abc def ghi] | hash sha512
-╭───┬────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│ 0 │ ddaf35a193617abacc417349ae20413112e6fa4e89a97ea20a9eeee64b55d39a2192992a274fc1a836ba3c23a3feebbd454d44 │
-│   │ 23643ce80e2a9ac94fa54ca49f                                                                             │
-│ 1 │ 40a855bf0a93c1019d75dd5b59cd8157608811dd75c5977e07f3bc4be0cad98b22dde4db9ddb429fc2ad3cf9ca379fedf6c1dc │
-│   │ 4d4bb8829f10c2f0ee04a66663                                                                             │
-│ 2 │ 366aead3bed29b6d1de2b8d211e791e5dc7a9611b3d4c61c9323128d746e670a69e9690ce5620efc3b36f6d1b655ce36a72a2f │
-│   │ bed4927448b668f1e3f341c0d9                                                                             │
-╰───┴────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+╭───┬────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ 0 │ ddaf35a193617abacc417349ae20413112e6fa4e89a97ea20a9eeee64b55d39a2192992a274fc1a836ba3c23a3feebbd454d4423643ce8 │
+│   │ 0e2a9ac94fa54ca49f                                                                                             │
+│ 1 │ 40a855bf0a93c1019d75dd5b59cd8157608811dd75c5977e07f3bc4be0cad98b22dde4db9ddb429fc2ad3cf9ca379fedf6c1dc4d4bb882 │
+│   │ 9f10c2f0ee04a66663                                                                                             │
+│ 2 │ 366aead3bed29b6d1de2b8d211e791e5dc7a9611b3d4c61c9323128d746e670a69e9690ce5620efc3b36f6d1b655ce36a72a2fbed49274 │
+│   │ 48b668f1e3f341c0d9                                                                                             │
+╰───┴────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 
 ```

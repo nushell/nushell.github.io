@@ -2,7 +2,7 @@
 title: gstat
 categories: |
   prompt
-version: 0.117.0
+version: 0.118.0
 prompt: |
   Get the git status of a repo
 usage: |
@@ -34,10 +34,19 @@ See the [Plugins](/book/plugins.html) chapter in the book for more information.
 ## Flags
 
  -  `--no-tag`: Disable git tag resolving.
+ -  `--exact-tag`: Only report a tag that is on HEAD, without searching for the nearest one. --no-tag overrides it.
 
 ## Parameters
 
  -  `path`: Path to repo.
+
+## Examples
+
+Get the tag on HEAD, or no_tag, without searching for the nearest tag
+```nu
+> gstat --exact-tag | get tag
+
+```
 
 ## Notes
 Every count is -1 outside a git repository. Inside one, the status counts (idx_*, wt_*, ignored and conflicts) are -1 when the status can't be read, for example with a split or sparse index or in a bare repository. wt_renamed counts unstaged renames, a deleted file paired with a similar untracked file, which then don't count as wt_deleted or wt_untracked; a renamed file that was also edited counts in wt_modified too. An ignored directory counts once in ignored.

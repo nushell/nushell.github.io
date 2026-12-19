@@ -2,7 +2,7 @@
 title: match
 categories: |
   core
-version: 0.117.0
+version: 0.118.0
 core: |
   Conditionally run a block on a matched value.
 usage: |
@@ -53,6 +53,12 @@ Match on a value in range.
 ```nu
 > match 3 { 1..10 => 'yes!' }
 yes!
+```
+
+A range matches any number between its ends, as `in` does, not only the numbers it counts through.
+```nu
+> match 2.5 { 0..<1 => 'low', 1..<5 => 'middle', _ => 'high' }
+middle
 ```
 
 Match on a constant expression.

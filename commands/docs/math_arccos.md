@@ -2,7 +2,7 @@
 title: math arccos
 categories: |
   math
-version: 0.117.0
+version: 0.118.0
 math: |
   Returns the arccosine of the number.
 usage: |
@@ -34,6 +34,7 @@ contributors: false
 | input        | output      |
 | ------------ | ----------- |
 | number       | float       |
+| range        | list&lt;float&gt; |
 | list&lt;number&gt; | list&lt;float&gt; |
 ## Examples
 

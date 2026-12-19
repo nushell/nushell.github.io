@@ -2,7 +2,7 @@
 title: overlay hide
 categories: |
   core
-version: 0.117.0
+version: 0.118.0
 core: |
   Hide an active overlay.
 usage: |
@@ -68,14 +68,16 @@ Hide the last activated overlay.
 
 ```
 
-Keep the current working directory when removing an overlay.
+Keep an environment variable when removing an overlay.
 ```nu
 > overlay new spam
-    cd some-dir
-    overlay hide --keep-env [ PWD ] spam
+    $env.FOO = "foo"
+    overlay hide --keep-env [ FOO ] spam
 
 ```
 
 ## Notes
+The current directory stays the same, and the overlay's other environment variables go away unless you name them in `--keep-env`.
+
 This command is a parser keyword. For details, check:
   https://www.nushell.sh/book/thinking_in_nu.html

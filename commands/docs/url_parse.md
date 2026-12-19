@@ -2,7 +2,7 @@
 title: url parse
 categories: |
   network
-version: 0.117.0
+version: 0.118.0
 network: |
   Parse a URL string into structured data.
 usage: |
@@ -35,11 +35,12 @@ contributors: false
 
 ## Input/output types:
 
-| input  | output |
-| ------ | ------ |
-| string | record |
-| table  | table  |
-| record | record |
+| input        | output       |
+| ------------ | ------------ |
+| string       | record       |
+| list&lt;string&gt; | list&lt;record&gt; |
+| table        | table        |
+| record       | record       |
 ## Examples
 
 Parses a URL.
@@ -79,4 +80,25 @@ Resolves a relative URL against a base URL.
 │ fragment │                  │
 │ params   │ [list 0 items]   │
 ╰──────────┴──────────────────╯
+```
+
+Parses the URLs in a table column.
+```nu
+> [[url]; ['https://example.com/a']] | url parse url
+╭───┬───────────────────────────────╮
+│ # │              url              │
+├───┼───────────────────────────────┤
+│ 0 │ ╭──────────┬────────────────╮ │
+│   │ │ scheme   │ https          │ │
+│   │ │ username │                │ │
+│   │ │ password │                │ │
+│   │ │ host     │ example.com    │ │
+│   │ │ port     │                │ │
+│   │ │ path     │ /a             │ │
+│   │ │ query    │                │ │
+│   │ │ fragment │                │ │
+│   │ │ params   │ [list 0 items] │ │
+│   │ ╰──────────┴────────────────╯ │
+╰───┴───────────────────────────────╯
+
 ```

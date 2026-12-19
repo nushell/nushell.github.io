@@ -2,7 +2,7 @@
 title: format number
 categories: |
   conversions
-version: 0.117.0
+version: 0.118.0
 conversions: |
   Format a number.
 usage: |

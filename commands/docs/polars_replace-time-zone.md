@@ -2,7 +2,7 @@
 title: polars replace-time-zone
 categories: |
   dataframe
-version: 0.117.0
+version: 0.118.0
 dataframe: |
   Replace the timezone information in a datetime column.
 usage: |
