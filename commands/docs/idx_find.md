@@ -2,7 +2,7 @@
 title: idx find
 categories: |
   filesystem
-version: 0.117.0
+version: 0.118.0
 filesystem: |
   Search idx with fuzzy matching across files and directories by default.
 usage: |

@@ -2,7 +2,7 @@
 title: ps
 categories: |
   system
-version: 0.117.0
+version: 0.118.0
 system: |
   View information about system processes.
 usage: |

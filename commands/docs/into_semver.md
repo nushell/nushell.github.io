@@ -2,7 +2,7 @@
 title: into semver
 categories: |
   conversions
-version: 0.117.0
+version: 0.118.0
 conversions: |
   Convert a value (string, record, or semver) to a semantic version.
 usage: |

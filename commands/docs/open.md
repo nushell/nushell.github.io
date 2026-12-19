@@ -2,7 +2,7 @@
 title: open
 categories: |
   filesystem
-version: 0.117.0
+version: 0.118.0
 filesystem: |
   Load a file into a cell, converting to table if possible (avoid by appending '--raw').
 usage: |
@@ -51,6 +51,12 @@ Open a file, with structure (based on file extension or SQLite database header).
 Open a file, as raw bytes.
 ```nu
 > open myfile.json --raw
+
+```
+
+Open several files as one byte stream, like `cat`.
+```nu
+> open --raw first.txt second.txt
 
 ```
 

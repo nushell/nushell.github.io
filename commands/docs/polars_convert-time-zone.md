@@ -2,7 +2,7 @@
 title: polars convert-time-zone
 categories: |
   dataframe
-version: 0.117.0
+version: 0.118.0
 dataframe: |
   Convert datetime to target timezone.
 usage: |

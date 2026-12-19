@@ -2,7 +2,7 @@
 title: tui progress
 categories: |
   viewers
-version: 0.117.0
+version: 0.118.0
 viewers: |
   Add a progress bar.
 usage: |

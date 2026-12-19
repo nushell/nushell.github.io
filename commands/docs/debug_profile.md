@@ -2,7 +2,7 @@
 title: debug profile
 categories: |
   debug
-version: 0.117.0
+version: 0.118.0
 debug: |
   Profile pipeline elements in a closure.
 usage: |
@@ -105,4 +105,4 @@ For a better understanding of how instructions map to source code, see the `view
 
 Note: In some cases, the ordering of pipeline elements might not be intuitive. For example,
 `[ a bb cc ] | each { $in | str length }` involves some implicit collects and lazy evaluation
-confusing the id/parent_id hierarchy. The --expr flag is helpful for investigating these issues.
+confusing the id/parent_id hierarchy.

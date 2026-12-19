@@ -2,7 +2,7 @@
 title: type
 categories: |
   core
-version: 0.117.0
+version: 0.118.0
 core: |
   Give a name to a type annotation.
 usage: |
@@ -65,7 +65,7 @@ painting it red
 ## Notes
 This command is a parser keyword. The parser replaces the name with its type wherever the name is used as a type: in parameters, input/output types, variable annotations and other types. The alias is visible from its definition to the end of the block.
 
-A completer belongs to a parameter, not to its type, so `type` takes no `@completer`. Write it on the parameter instead, as in `color: Color@[red green blue]`.
+A completer belongs to a parameter, not to its type, so `type` takes no `@completer`. Write it on the parameter instead, as in `def paint [color: Color@[red green blue]] {}`.
 
 `type` is reserved, so a custom command or alias can't be named `type`. To run an external `type` command, use `^type`.
 

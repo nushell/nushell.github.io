@@ -2,7 +2,7 @@
 title: polars quantile
 categories: |
   lazyframe
-version: 0.117.0
+version: 0.118.0
 lazyframe: |
   Aggregates the columns to the selected quantile.
 usage: |

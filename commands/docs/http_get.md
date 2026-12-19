@@ -2,7 +2,7 @@
 title: http get
 categories: |
   network
-version: 0.117.0
+version: 0.118.0
 network: |
   Fetch the contents from a URL.
 usage: |
@@ -33,7 +33,7 @@ contributors: false
  -  `--raw, -r`: Fetch contents as text rather than a table.
  -  `--insecure, -k`: Allow insecure server connections when using SSL.
  -  `--full, -f`: Returns the full response instead of only the body.
- -  `--allow-errors, -e`: Do not fail if the server returns an error code.
+ -  `--allow-errors, -e`: Do not fail on transport errors (timeout, DNS failure, refused connection) or server error codes; returns nothing (or under --full a record with an error field; status is null when no response arrived).
  -  `--pool`: Using a global pool as a client.
  -  `--redirect-mode, -R {string}`: What to do when encountering redirects. Default: 'follow'. Valid options: 'follow' ('f'), 'manual' ('m'), 'error' ('e').
  -  `--unix-socket, -U {path}`: Connect to the specified Unix socket instead of using TCP.

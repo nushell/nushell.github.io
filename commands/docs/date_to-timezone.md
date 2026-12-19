@@ -2,7 +2,7 @@
 title: date to-timezone
 categories: |
   date
-version: 0.117.0
+version: 0.118.0
 date: |
   Convert a date to a given time zone.
 usage: |
@@ -57,6 +57,12 @@ Get the current date in Hawaii.
 
 ```
 
+Get a date in New York, keeping the time zone.
+```nu
+> 2025-03-29T16:33:00Z | date to-timezone America/New_York
+Sat, 29 Mar 2025 12:33:00 -0400 [America/New_York] (2 years ago)
+```
+
 Get a date in a different time zone, from a string.
 ```nu
 > "2020-10-10 10:00:00 +02:00" | date to-timezone "+0500"
@@ -90,4 +96,4 @@ Convert a list of date strings to a given time zone.
 ```
 
 ## Notes
-Use 'date list-timezone' to list all supported time zones.
+Use 'date list-timezone' to list all supported time zones. With an IANA name, the date keeps the time zone: arithmetic follows its daylight saving time changes, and `format date '%Z'` prints its abbreviation. 'local' keeps the system time zone in the same way when the system names it, through the TZ environment variable or /etc/localtime. 'UTC', offsets, and 'local' without a name give a date at an offset.

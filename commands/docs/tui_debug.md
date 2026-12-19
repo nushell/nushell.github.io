@@ -2,7 +2,7 @@
 title: tui debug
 categories: |
   viewers
-version: 0.117.0
+version: 0.118.0
 viewers: |
   Render a TUI without a terminal and return the screen plus the resolved layout, focus order, and pages.
 usage: |
@@ -69,7 +69,7 @@ Stop replaying once a condition holds
 ```
 
 ## Notes
-Use this to test a TUI in a script or CI, or to see why it looks the way it does. The result record has the same fields as `tui run` (action, focused, selected, page, values, rows, live) plus:
+Use this to test a TUI in a script or CI, or to see why it looks the way it does. The result record has the same fields as `tui run` (action, focused, selected, page, values, rows, live, context) plus:
 - `screen`: the painted buffer as a string
 - `widgets`: the widget tree with each widget's layout `rect`, `focusable`, and per-kind fields: tables show `resolved_columns` and filtered `rows`; searches show their `query`; previews and `--from` widgets show the `source` they follow; lists show the `search_scope` that filters them
 - `focus`: the tab order and the default focus

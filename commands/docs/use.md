@@ -2,7 +2,7 @@
 title: use
 categories: |
   core
-version: 0.117.0
+version: 0.118.0
 core: |
   Use definitions from a module, making them available in your shell.
 usage: |
@@ -76,6 +76,8 @@ foobaz
 ## Notes
 See `help std` for the standard library module.
 See `help modules` to list all available modules.
+
+Running `use` again reads the module's file again if it changed. Commands, constants and submodules deleted from the file go away.
 
 This command is a parser keyword. For details, check:
   https://www.nushell.sh/book/thinking_in_nu.html

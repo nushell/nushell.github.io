@@ -2,7 +2,7 @@
 title: random pass
 categories: |
   random
-version: 0.117.0
+version: 0.118.0
 random: |
   Generate a cryptologically secure password.
 usage: |
@@ -31,8 +31,8 @@ contributors: false
  -  `--no-lowercase, -l`: Exclude lowercase letters a-z.
  -  `--no-numbers, -n`: Exclude numbers 0-9.
  -  `--no-symbols, -s`: Exclude symbols like !@#$%.
- -  `--include-ambiguous`: Include ambiguous characters O, 0, l, 1.
- -  `--include-similar`: Include similar characters i, l, 1.
+ -  `--include-ambiguous`: Include ambiguous characters O, 0, l, 1, which are left out by default.
+ -  `--include-similar`: Include similar characters i, l, 1, which are left out by default.
  -  `--require-each-type`: Guarantee at least one char from each enabled character type.
 
 

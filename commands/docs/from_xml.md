@@ -2,7 +2,7 @@
 title: from xml
 categories: |
   formats
-version: 0.117.0
+version: 0.118.0
 formats: |
   Parse text as .xml and create record.
 usage: |
@@ -29,6 +29,7 @@ contributors: false
  -  `--keep-comments`: Add comment nodes to result.
  -  `--allow-dtd`: Allow parsing documents with DTDs (may result in exponential entity expansion).
  -  `--keep-pi`: Add processing instruction nodes to result.
+ -  `--namespaces`: Keep namespace prefixes in tag and attribute names and add `xmlns` declarations to `attributes`.
 
 
 ## Input/output types:
@@ -44,28 +45,54 @@ Converts xml formatted string to record.
 <note>
   <remember>Event</remember>
 </note>' | from xml
-╭────────────┬───────────────────────────────────────────────────────────────────────────────────────────────╮
-│ tag        │ note                                                                                          │
-│ attributes │ {record 0 fields}                                                                             │
-│            │ ╭───┬──────────┬───────────────────┬────────────────────────────────────╮                     │
-│ content    │ │ # │   tag    │    attributes     │              content               │                     │
-│            │ ├───┼──────────┼───────────────────┼────────────────────────────────────┤                     │
-│            │ │ 0 │ remember │ {record 0 fields} │ ╭───┬─────┬────────────┬─────────╮ │                     │
-│            │ │   │          │                   │ │ # │ tag │ attributes │ content │ │                     │
-│            │ │   │          │                   │ ├───┼─────┼────────────┼─────────┤ │                     │
-│            │ │   │          │                   │ │ 0 │     │            │ Event   │ │                     │
-│            │ │   │          │                   │ ╰───┴─────┴────────────┴─────────╯ │                     │
-│            │ ╰───┴──────────┴───────────────────┴────────────────────────────────────╯                     │
-╰────────────┴───────────────────────────────────────────────────────────────────────────────────────────────╯
+╭────────────┬───────────────────────────────────────────────────────────────────────────╮
+│ tag        │ note                                                                      │
+│ attributes │ {record 0 fields}                                                         │
+│            │ ╭───┬──────────┬───────────────────┬────────────────────────────────────╮ │
+│ content    │ │ # │   tag    │    attributes     │              content               │ │
+│            │ ├───┼──────────┼───────────────────┼────────────────────────────────────┤ │
+│            │ │ 0 │ remember │ {record 0 fields} │ ╭───┬─────┬────────────┬─────────╮ │ │
+│            │ │   │          │                   │ │ # │ tag │ attributes │ content │ │ │
+│            │ │   │          │                   │ ├───┼─────┼────────────┼─────────┤ │ │
+│            │ │   │          │                   │ │ 0 │     │            │ Event   │ │ │
+│            │ │   │          │                   │ ╰───┴─────┴────────────┴─────────╯ │ │
+│            │ ╰───┴──────────┴───────────────────┴────────────────────────────────────╯ │
+╰────────────┴───────────────────────────────────────────────────────────────────────────╯
+```
+
+Keeps namespace prefixes in names and declares them in attributes with --namespaces.
+```nu
+> '<root xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>Note</dc:title></root>' | from xml --namespaces
+╭────────────┬───────────────────────────────────────────────────────────────────────────╮
+│ tag        │ root                                                                      │
+│            │ ╭──────────┬──────────────────────────────────╮                           │
+│ attributes │ │ xmlns:dc │ http://purl.org/dc/elements/1.1/ │                           │
+│            │ ╰──────────┴──────────────────────────────────╯                           │
+│            │ ╭───┬──────────┬───────────────────┬────────────────────────────────────╮ │
+│ content    │ │ # │   tag    │    attributes     │              content               │ │
+│            │ ├───┼──────────┼───────────────────┼────────────────────────────────────┤ │
+│            │ │ 0 │ dc:title │ {record 0 fields} │ ╭───┬─────┬────────────┬─────────╮ │ │
+│            │ │   │          │                   │ │ # │ tag │ attributes │ content │ │ │
+│            │ │   │          │                   │ ├───┼─────┼────────────┼─────────┤ │ │
+│            │ │   │          │                   │ │ 0 │     │            │ Note    │ │ │
+│            │ │   │          │                   │ ╰───┴─────┴────────────┴─────────╯ │ │
+│            │ ╰───┴──────────┴───────────────────┴────────────────────────────────────╯ │
+╰────────────┴───────────────────────────────────────────────────────────────────────────╯
 ```
 
 ## Notes
-Every XML entry is represented via a record with tag, attribute and content fields.
+Every XML entry is represented via a record with tag, attributes and content fields.
 To represent different types of entries different values are written to this fields:
-1. Tag entry: `{tag: <tag name> attrs: {<attr name>: "<string value>" ...} content: [<entries>]}`
-2. Comment entry: `{tag: '!' attrs: null content: "<comment string>"}`
-3. Processing instruction (PI): `{tag: '?<pi name>' attrs: null content: "<pi content string>"}`
-4. Text: `{tag: null attrs: null content: "<text>"}`.
+1. Tag entry: `{tag: <tag name> attributes: {<attr name>: "<string value>" ...} content: [<entries>]}`
+2. Comment entry: `{tag: '!' attributes: null content: "<comment string>"}`
+3. Processing instruction (PI): `{tag: '?<pi name>' attributes: null content: "<pi content string>"}`
+4. Text: `{tag: null attributes: null content: "<text>"}`.
+
+By default names are the local names, without prefix, and namespace declarations are not shown.
+With `--namespaces`, names keep the prefix as it is written in the source (`dc:title`), and each
+`xmlns` or `xmlns:<prefix>` key is added to `attributes` on the element that declares it, before its
+other attributes. The result can be passed to `to xml`. A sub-record keeps its prefixes but not the
+`xmlns` keys of its ancestors, so add those to its `attributes` before passing it to `to xml`.
 
 Unlike to xml command all null values are always present and text is never represented via plain
 string. This way content of every tag is always a table and is easier to parse

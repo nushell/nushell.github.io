@@ -2,7 +2,7 @@
 title: polars selector
 categories: |
   expression
-version: 0.117.0
+version: 0.118.0
 expression: |
   Create column selectors for use in polars commands.
 usage: |

@@ -2,7 +2,7 @@
 title: each
 categories: |
   filters
-version: 0.117.0
+version: 0.118.0
 filters: |
   Run a closure on each row of the input list, creating a new list with the results.
 usage: |
@@ -81,6 +81,17 @@ Iterate over each element, producing a list showing indexes of any 2s.
 ╭───┬───────────────╮
 │ 0 │ found 2 at 1! │
 ╰───┴───────────────╯
+
+```
+
+Take each row apart with a pattern in the closure's parameter.
+```nu
+> [1 2 3] | enumerate | each {|{$index, $item}| $"($index): ($item)" }
+╭───┬──────╮
+│ 0 │ 0: 1 │
+│ 1 │ 1: 2 │
+│ 2 │ 2: 3 │
+╰───┴──────╯
 
 ```
 

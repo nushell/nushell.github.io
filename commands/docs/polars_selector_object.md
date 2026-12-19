@@ -2,7 +2,7 @@
 title: polars selector object
 categories: |
   expression
-version: 0.117.0
+version: 0.118.0
 expression: |
   Select all object columns.
 usage: |

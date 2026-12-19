@@ -2,7 +2,7 @@
 title: hide
 categories: |
   core
-version: 0.117.0
+version: 0.118.0
 core: |
   Hide definitions in the current scope.
 usage: |
@@ -52,6 +52,12 @@ Hide a custom command.
 Hide a type alias.
 ```nu
 > type Id = int; hide Id
+
+```
+
+Hide what a module brought in, with or without its prefix.
+```nu
+> module spam { export def foo [] { "foo" } }; use spam *; hide spam
 
 ```
 

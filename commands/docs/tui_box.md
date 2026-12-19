@@ -2,7 +2,7 @@
 title: tui box
 categories: |
   viewers
-version: 0.117.0
+version: 0.118.0
 viewers: |
   Group widgets inside a titled, bordered box.
 usage: |

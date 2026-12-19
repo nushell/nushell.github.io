@@ -2,7 +2,7 @@
 title: into datetime
 categories: |
   conversions
-version: 0.117.0
+version: 0.118.0
 conversions: |
   Convert text or timestamp into a datetime.
 usage: |
@@ -26,8 +26,9 @@ contributors: false
 
 ## Flags
 
- -  `--timezone, -z {string}`: Specify timezone to interpret timestamps and formatted datetime input. Valid options: 'UTC' ('u'), 'LOCAL' ('l') or any of `date list-timezone`.
- -  `--offset, -o {int}`: Specify timezone by offset from UTC to interpret timestamps and formatted datetime input, like '+8', '-4'.
+ -  `--timezone, -z {string}`: Specify the timezone of the result: a date or time without an offset is read in it, and timestamps and strings with an offset are converted to it. A datetime input is returned unchanged. Valid options: 'UTC' ('u'), 'LOCAL' ('l') or any of `date list-timezone`. With one of those names, or with 'LOCAL' when the system names its time zone, the result keeps the time zone.
+ -  `--offset, -o {int}`: Specify the timezone as hours from UTC, like '+8', '-4'. It works like --timezone and takes precedence over it.
+ -  `--unit, -u {string}`: Read integer Unix timestamps in sec, ms, us (µs) or ns (default). Cannot be combined with --format.
  -  `--format, -f {string}`: Specify expected format of INPUT string to parse to datetime. Use --list to see options, or --formats for the formats read without one.
  -  `--list, -l`: Show all possible variables for use in --format flag.
  -  `--formats`: Show the formats read without --format, with an example of each.
@@ -43,9 +44,12 @@ contributors: false
 | -------------- | -------------- |
 | datetime       | datetime       |
 | int            | datetime       |
+| duration       | datetime       |
 | string         | datetime       |
-| list&lt;string&gt;   | list&lt;datetime&gt; |
 | list&lt;datetime&gt; | list&lt;datetime&gt; |
+| list&lt;string&gt;   | list&lt;datetime&gt; |
+| list&lt;int&gt;      | list&lt;datetime&gt; |
+| list&lt;duration&gt; | list&lt;datetime&gt; |
 | table          | table          |
 | nothing        | table          |
 | record         | record         |
@@ -75,6 +79,12 @@ Convert a date-time in an IANA time zone.
 ```nu
 > '2025-04-18 04:04:32 America/New_York' | into datetime
 Fri, 18 Apr 2025 04:04:32 -0400 (2 years ago)
+```
+
+Read a date-time without an offset as a time at UTC+8.
+```nu
+> '26-11-2026 05:00:00' | into datetime --offset 8
+Thu, 26 Nov 2026 05:00:00 +0800 (3 weeks ago)
 ```
 
 Convert a relative date.
@@ -119,6 +129,18 @@ Convert standard (seconds) unix timestamp to a UTC datetime.
 Sat, 27 Feb 2021 13:55:40 +0000 (5 years ago)
 ```
 
+Convert a Unix timestamp in milliseconds to a UTC datetime.
+```nu
+> 1614434140123 | into datetime --unit ms
+Sat, 27 Feb 2021 13:55:40 +0000 (5 years ago)
+```
+
+Convert a duration since the Unix epoch to a UTC datetime.
+```nu
+> 1614434140123 | into duration --unit ms | into datetime
+Sat, 27 Feb 2021 13:55:40 +0000 (5 years ago)
+```
+
 Using a datetime as input simply returns the value.
 ```nu
 > 2021-02-27T13:55:40 | into datetime
@@ -129,6 +151,12 @@ Using a record as input.
 ```nu
 > {year: 2025, month: 3, day: 30, hour: 12, minute: 15, second: 59, timezone: '+02:00'} | into datetime
 Sun, 30 Mar 2025 10:15:59 +0000 (2 years ago)
+```
+
+Using a record with a time zone name, which the date keeps.
+```nu
+> {year: 2025, month: 3, day: 29, hour: 12, minute: 33, timezone: 'America/New_York'} | into datetime
+Sat, 29 Mar 2025 12:33:00 -0400 [America/New_York] (2 years ago)
 ```
 
 Convert list of timestamps to datetimes.
@@ -153,4 +181,4 @@ Passing a list of datetimes through is a no-op.
 ```
 
 ## Notes
-Without --format, a string is a date, a time, or a date with a time after T, a space or a comma, and an offset or time zone can follow the time. Parts left out come from today, and a time without an offset is local time. An int, or a string of digits, is nanoseconds since 1970-01-01 UTC. Run `into datetime --formats` to list each format with an example.
+Without --format, a string is a date, a time, or a date with a time after T, a space or a comma, and an offset or time zone can follow the time. Parts left out come from today, and a time without an offset is local time, or in the zone --timezone or --offset names. By default, an int or a string of digits counts nanoseconds since 1970-01-01 UTC. Use --unit to change the unit of integer timestamps. Run `into datetime --formats` to list each format with an example.

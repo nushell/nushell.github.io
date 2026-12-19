@@ -2,7 +2,7 @@
 title: polars when
 categories: |
   expression
-version: 0.117.0
+version: 0.118.0
 expression: |
   Creates and modifies a when expression.
 usage: |

@@ -2,11 +2,11 @@
 title: tui preview
 categories: |
   viewers
-version: 0.117.0
+version: 0.118.0
 viewers: |
-  Show text for the selected table, tree, or select row. Arrow keys stay on the source.
+  Show text or an image for the selected table, tree, or select row. Tab to it to scroll the text or zoom and pan the image.
 usage: |
-  Show text for the selected table, tree, or select row. Arrow keys stay on the source.
+  Show text or an image for the selected table, tree, or select row. Tab to it to scroll the text or zoom and pan the image.
 editLink: false
 contributors: false
 ---
@@ -14,7 +14,7 @@ contributors: false
 
 # `tui preview` for [viewers](/commands/categories/viewers.md)
 
-<div class='command-title'>Show text for the selected table, tree, or select row. Arrow keys stay on the source.</div>
+<div class='command-title'>Show text or an image for the selected table, tree, or select row. Tab to it to scroll the text or zoom and pan the image.</div>
 
 ## Command Type
 
@@ -28,14 +28,19 @@ contributors: false
 
  -  `--title {string}`: Border title, in place of the widget's name. Counts, state, or the previewed file follow in parentheses.
  -  `--border {string}`: Border lines, named like `table --theme` (rounded, double, heavy, ...).
+ -  `--image-fit {string}`: How an image is sized in its pane: fit (shrink to the pane, never grow), scale (fill the pane), crop (one pixel per pixel, clipped). Default: fit.
+ -  `--image-width {oneof<int, string>}`: Widest an image may be: cells, or a percentage of the pane like "50%".
+ -  `--image-height {oneof<int, string>}`: Tallest an image may be: cells, or a percentage of the pane like "50%".
  -  `--from {string}`: Table, tree, or select id to follow.
  -  `--max-bytes {int}`: Maximum bytes to read from a file (default 65536).
+ -  `--on-change {closure(any)}`: A hook run when the file on show changes (for rows with no `name` column, the row), with the state record (`values.<id>.row` is the new row); what it returns is this pane's part of the app context (`views.<id>`) until `{action: context, id}` hooks change it.
+ -  `--threads, -t`: Read the file or run the closure on a thread, so a slow source (a PDF rasteriser) does not hold up the list.
  -  `--id {string}`: Widget id.
  -  `--focus`: Start with this widget focused.
 
 ## Parameters
 
- -  `transform`: No parameters: transform file text (`$in`). One parameter: produce text from the row.
+ -  `transform`: No parameters: transform file text (`$in`). One parameter: produce text from the row. Two: the row and the context.
 
 
 ## Input/output types:
@@ -59,12 +64,26 @@ Preview a value from the row instead of a file
 
 ```
 
+Images at most half the pane wide, never scaled up
+```nu
+> ls | tui split [(tui table) (tui preview --image-width "50%")] | tui run
+
+```
+
 ## Notes
 Without a closure, the row's `name` (or the row itself when it is a string) is read as a file path, up to `--max-bytes`. Directories and binary files show a short note.
 
-A closure with no parameters transforms that file text: it receives the contents as `$in`, with `content_type` in pipeline metadata, so `{ nu-highlight }` colors source files.
+An image file (PNG, JPEG, GIF, WebP, BMP, ICO, TIFF) is drawn with the terminal's graphics protocol: Kitty, Sixel, or iTerm2, else as colored half blocks. `--image-fit` sizes it in the pane and `--image-width` / `--image-height` cap that size; every mode keeps the aspect ratio. Images decode on a thread, so the list keeps moving while a large one loads.
 
-A closure with one parameter is the source: it receives the selected row and whatever it returns is shown. Nothing is read from disk, so any column or computed value can be previewed: `{|row| $row.event | to nuon }` or `{|row| open --raw $row.path }`.
+With `--threads`, the file read or the closure runs on a thread and the pane says `(loading...)` until it is done, so holding an arrow key over slow sources keeps the list moving. Moving on before it finishes interrupts the closure and kills any external it started. Images always decode on a thread.
+
+The pane takes focus with Tab or a click. Text then scrolls with the arrows, `j`/`k`, PageUp/PageDown, Home/End. An image zooms with `+`/`-`, pans with the arrows or `hjkl`, and `0` shows it as first drawn; the zoom and pan are in the widget's `image` value and reset when the previewed file changes. `$env.config.tui.image_protocol` forces a protocol, or `none` to describe images as text. Under Kitty each widget transmits its images under one id, so a new image replaces the last one in the terminal, and the id is freed when the TUI exits. `tui image` shows a fixed image the same way.
+
+A closure with no parameters transforms that file text: it receives the contents as `$in`, with `content_type` in pipeline metadata, so `{ nu-highlight }` colors source files. Images skip it.
+
+A closure with one parameter is the source: it receives the selected row and whatever it returns is shown. Nothing is read from disk, so any column or computed value can be previewed: `{|row| $row.event | to nuon }` or `{|row| open --raw $row.path }`. Bytes it returns are drawn as an image when they are one.
+
+A second parameter receives the context: the app's `tui context` record with this pane's own part laid over, `views.<id>` of it. When the file on show changes (for rows with no `name` column, the row), that part starts over as what the `--on-change` hook returns (`{|s| {page: 1} }`, or nothing without one), until a hook returns `{action: context, id: <this id>, value: {...}}`, which merges into it; a change to any key the closure sees runs it again. That is how a key turns a PDF page: `{|row, ctx| ... -f $ctx.page ...}`. The context and the text scroll are in the widget's value as `context` and `scroll`; a `hint` string in the context replaces the status bar hint while the pane is focused, and `{action: scroll, id, line}` moves the text.
 
 The preview follows the focused list, else the nearest one in the same container. `--from` names one explicitly.
 

@@ -2,7 +2,7 @@
 title: to csv
 categories: |
   formats
-version: 0.117.0
+version: 0.118.0
 formats: |
   Convert table into .csv text .
 usage: |
@@ -27,6 +27,8 @@ contributors: false
 ## Flags
 
  -  `--separator, -s {string}`: A character to separate columns, defaults to ','.
+ -  `--quote, -q {string}`: A quote character to wrap fields that need quoting, defaults to '"'.
+ -  `--escape, -e {string}`: An escape character for fields containing the quote character, instead of the default doubled-quote escaping.
  -  `--noheaders, -n`: Do not output the columns names as the first row.
  -  `--columns {list<string>}`: The names (in order) of the columns to use.
 
@@ -68,5 +70,21 @@ Outputs a CSV stream with column names pre-determined.
 > [[foo bar baz]; [1 2 3]] | to csv --columns [baz foo]
 baz,foo
 3,1
+
+```
+
+Outputs a CSV string, quoting fields with a custom character.
+```nu
+> [[foo]; ['a,b']] | to csv --quote '|'
+foo
+|a,b|
+
+```
+
+Outputs a CSV string, escaping quotes in fields with a custom character instead of doubling them.
+```nu
+> [[foo]; ['say "hi"']] | to csv --escape '\'
+foo
+"say \"hi\""
 
 ```

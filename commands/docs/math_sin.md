@@ -2,7 +2,7 @@
 title: math sin
 categories: |
   math
-version: 0.117.0
+version: 0.118.0
 math: |
   Returns the sine of the number.
 usage: |
@@ -34,8 +34,20 @@ contributors: false
 | input        | output      |
 | ------------ | ----------- |
 | number       | float       |
+| range        | list&lt;float&gt; |
 | list&lt;number&gt; | list&lt;float&gt; |
 ## Examples
+
+Apply the sine to a range of angles in degrees
+```nu
+> 0..90..180 | math sin --degrees | math round --precision 4
+╭───┬──────╮
+│ 0 │ 0.00 │
+│ 1 │ 1.00 │
+│ 2 │ 0.00 │
+╰───┴──────╯
+
+```
 
 Apply the sine to π/2
 ```nu

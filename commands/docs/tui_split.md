@@ -2,7 +2,7 @@
 title: tui split
 categories: |
   viewers
-version: 0.117.0
+version: 0.118.0
 viewers: |
   Lay out child widgets side by side (or stacked with --vertical) with draggable dividers.
 usage: |

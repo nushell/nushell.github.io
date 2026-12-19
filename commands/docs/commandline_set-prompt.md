@@ -2,7 +2,7 @@
 title: commandline set-prompt
 categories: |
   core
-version: 0.117.0
+version: 0.118.0
 core: |
   Replace the current prompt and repaint it in place, without disturbing the line being edited.
 usage: |
@@ -26,15 +26,16 @@ contributors: false
 
 ## Flags
 
- -  `--right, -r {string}`: Text for the right prompt, i.e. `$env.PROMPT_COMMAND_RIGHT`.
- -  `--indicator, -i {string}`: Text for the prompt indicator in the default/emacs edit mode, i.e. `$env.PROMPT_INDICATOR`.
- -  `--vi-insert {string}`: Text for the prompt indicator in vi insert mode, i.e. `$env.PROMPT_INDICATOR_VI_INSERT`.
- -  `--vi-normal {string}`: Text for the prompt indicator in vi normal mode, i.e. `$env.PROMPT_INDICATOR_VI_NORMAL`.
- -  `--multiline, -m {string}`: Text for the multiline continuation indicator, i.e. `$env.PROMPT_MULTILINE_INDICATOR`.
+ -  `--right, -r {string}`: Text for the right prompt, i.e. `$env.config.prompt.right`.
+ -  `--indicator, -i {string}`: Text for the prompt indicator in the default/emacs edit mode, i.e. `$env.config.prompt.indicator`.
+ -  `--vi-insert {string}`: Text for the prompt indicator in vi insert mode, i.e. `$env.config.prompt.vi_insert`.
+ -  `--vi-normal {string}`: Text for the prompt indicator in vi normal mode, i.e. `$env.config.prompt.vi_normal`.
+ -  `--vi-visual {string}`: Text for the prompt indicator in vi visual mode, i.e. `$env.config.prompt.vi_visual`.
+ -  `--multiline, -m {string}`: Text for the multiline continuation indicator, i.e. `$env.config.prompt.multiline`.
 
 ## Parameters
 
- -  `prompt`: The rendered prompt text to display, i.e. `$env.PROMPT_COMMAND`. If left-out, we read from pipeline input.
+ -  `prompt`: The rendered prompt text to display, i.e. `$env.config.prompt.left`. If left-out, we read from pipeline input.
 
 
 ## Input/output types:
@@ -63,9 +64,9 @@ Replace the default/emacs indicator.
 
 ```
 
-Replace the vi insert and normal mode indicators independently.
+Replace the vi insert, normal and visual mode indicators independently.
 ```nu
-> job spawn { sleep 1sec; commandline set-prompt --vi-insert ": " --vi-normal "n " }
+> job spawn { sleep 1sec; commandline set-prompt --vi-insert "i " --vi-normal "n " --vi-visual "v " }
 
 ```
 
@@ -93,12 +94,12 @@ streaming prompts: we render the prompt as we know it up front, and each
 `commandline set-prompt` updates our idea of what the prompt "is" for the
 segments that have finished computing. The line and cursor are preserved.
 
-`--indicator` sets only the default/emacs indicator. Use `--vi-insert` and
-`--vi-normal` to set the vi mode indicators independently.
+`--indicator` sets only the default/emacs indicator. Use `--vi-insert`,
+`--vi-normal` and `--vi-visual` to set the vi mode indicators independently.
 
 The pushed prompt lasts only until the next prompt is drawn. The exception is a
 push from code that runs while the next prompt is built (a `pre_prompt` or
-`env_change` hook, or a prompt closure such as `$env.PROMPT_COMMAND`), or from a
+`env_change` hook, or a prompt closure such as `$env.config.prompt.left`), or from a
 job that code starts: it shows on that prompt even if it lands before the prompt
 is drawn.
 

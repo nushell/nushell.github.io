@@ -2,7 +2,7 @@
 title: transpose
 categories: |
   filters
-version: 0.117.0
+version: 0.118.0
 filters: |
   Transposes the table contents so rows become columns and columns become rows.
 usage: |
@@ -28,7 +28,7 @@ contributors: false
 
  -  `--header-row, -r`: Use the first input column as the table header-row (or keynames when combined with --as-record).
  -  `--ignore-titles, -i`: Don't transpose the column names into values.
- -  `--as-record, -d`: Transfer to record if the result is a table and contains only one row.
+ -  `--as-record, -d`: Transfer to record if the result is a table and contains only one row, or is empty.
  -  `--keep-last, -l`: On repetition of record fields due to `header-row`, keep the last value obtained.
  -  `--keep-all, -a`: On repetition of record fields due to `header-row`, keep all the values obtained.
 

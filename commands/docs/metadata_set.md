@@ -2,7 +2,7 @@
 title: metadata set
 categories: |
   debug
-version: 0.117.0
+version: 0.118.0
 debug: |
   Set the metadata for items in the stream.
 usage: |

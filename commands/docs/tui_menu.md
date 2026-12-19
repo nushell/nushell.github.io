@@ -2,7 +2,7 @@
 title: tui menu
 categories: |
   viewers
-version: 0.117.0
+version: 0.118.0
 viewers: |
   Add a menu bar with mnemonics, dropdown items, and actions.
 usage: |

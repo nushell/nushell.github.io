@@ -2,7 +2,7 @@
 title: polars selector ends-with
 categories: |
   expression
-version: 0.117.0
+version: 0.118.0
 expression: |
   Select columns that end with the given substring(s).
 usage: |
