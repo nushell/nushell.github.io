@@ -69,7 +69,7 @@ function filterHeaders(root: OrganizedHeader): OrganizedHeader {
   };
 }
 
-function generateItem(header: OrganizedHeader): Item {
+function generateItem(header: OrganizedHeader, depth: number = 0): Item {
   let slug = '#' + header.element?.id;
   let content = header.element?.querySelector('span')?.innerHTML;
 
@@ -78,7 +78,9 @@ function generateItem(header: OrganizedHeader): Item {
 
   return {
     label: `<em><a href="${slug}">${content}</a></em>`,
-    children: header.children.map(generateItem),
+    children: header.children.map((child) => generateItem(child, depth + 1)),
+    // show the top-level sections with what is in them, fold everything below
+    open: depth <= 1,
   };
 }
 
