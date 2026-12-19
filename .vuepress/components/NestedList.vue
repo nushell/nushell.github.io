@@ -6,7 +6,12 @@
       :class="{ foldable: item.children?.length }"
     >
       <details v-if="item.children?.length" :open="item.open">
-        <summary><span v-html="item.label"></span></summary>
+        <summary>
+          <span v-html="item.label"></span>
+          <span v-if="!item.open" class="count">
+            ({{ item.children.length }})</span
+          >
+        </summary>
         <NestedList :items="item.children" />
       </details>
       <span v-else v-html="item.label"></span>
@@ -41,5 +46,9 @@ export interface Item {
 summary {
   margin-left: -1.1em;
   cursor: pointer;
+}
+
+.count {
+  opacity: 0.6;
 }
 </style>
