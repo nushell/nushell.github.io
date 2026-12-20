@@ -250,9 +250,11 @@ tutor list
 # => - var
 # => - block
 # => - conditional
+# => - for
 # => - custom-command
 # => - closure
 # => - pipeline-input
+# => - error-handling
 # => - shorthand
 # => - shortcut
 # =>
