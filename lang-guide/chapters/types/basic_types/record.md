@@ -127,7 +127,7 @@ A pair's key is converted to a string, so `[[1 one] [true yes]]` gives the keys 
 
 `into record` also takes a value apart into its components:
 
-- A date gives `year`, `month`, `day`, `hour`, `minute`, `second`, `millisecond`, `microsecond` and `nanosecond` as ints, and `timezone` as a string such as `+02:00`. Each sub-second field holds only its own three digits, so `.123456789` seconds is 123 milliseconds, 456 microseconds and 789 nanoseconds.
+- A date gives `year`, `month`, `day`, `hour`, `minute`, `second`, `millisecond`, `microsecond` and `nanosecond` as ints, and `timezone` as a string such as `+02:00`. A [date with a time zone](datetime.md#dates-with-a-time-zone) gives the zone name in `timezone` and adds an `offset` field. Each sub-second field holds only its own three digits, so `.123456789` seconds is 123 milliseconds, 456 microseconds and 789 nanoseconds.
 - A duration gives one field for each unit it uses, from `week` down to `nanosecond`, and a `sign` field of `+` or `-`. Units that are zero are left out, and the largest unit is `week`: `90min` gives `{hour: 1, minute: 30, sign: +}`. A zero duration gives `{second: 0, sign: +}`.
 - A `semver` gives the six fields described in [SemVer](../other_types/custom_value.md#semver), plus `pre_identifiers` and `build_identifiers`, which split the pre-release and build metadata at the dots and turn numeric parts into ints. `"1.2.3-rc.1" | into semver | into record | get pre_identifiers` is `[rc, 1]`.
 

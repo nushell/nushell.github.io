@@ -105,7 +105,7 @@ Some details of how `each` treats its input and output:
   # => ╰───┴────╯
   ```
 
-  `each while` takes less input than `each`: a list, a table, or a byte stream from an external command, which it splits into chunks the same way. A range, a `null` or any other single value is a type error.
+  `each while` takes less input than `each`: a list, a table, a range, or a byte stream from an external command, which it splits into chunks the same way. A `null` or any other single value is a type error.
 
 ## Indexes with `enumerate`
 

@@ -98,15 +98,15 @@ Float arithmetic doesn't overflow with an error. See [Infinity and NaN](float.md
 
 [`into int`](/commands/docs/into_int.md) accepts these input types:
 
-| Input      | Result                                                                                                                         |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `float`    | The value truncated toward zero, so `-1.9` gives `-1`. Use `math round`, `math floor` or `math ceil` to round instead.         |
-| `bool`     | `1` for `true`, `0` for `false`                                                                                                |
-| `filesize` | The number of bytes                                                                                                            |
-| `duration` | The number of nanoseconds                                                                                                      |
-| `datetime` | Nanoseconds since 1970-01-01T00:00:00Z. A date before 1677-09-21 or after 2262-04-11 is an error, because the count won't fit. |
-| `string`   | The number the text holds (see below)                                                                                          |
-| `binary`   | The bytes read as one number (see below)                                                                                       |
+| Input      | Result                                                                                                                                                                           |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `float`    | The value truncated toward zero, so `-1.9` gives `-1`. Use `math round`, `math floor` or `math ceil` to round instead. `NaN`, `inf` and floats outside the int range are errors. |
+| `bool`     | `1` for `true`, `0` for `false`                                                                                                                                                  |
+| `filesize` | The number of bytes                                                                                                                                                              |
+| `duration` | The number of nanoseconds                                                                                                                                                        |
+| `datetime` | Nanoseconds since 1970-01-01T00:00:00Z. A date before 1677-09-21 or after 2262-04-11 is an error, because the count won't fit.                                                   |
+| `string`   | The number the text holds (see below)                                                                                                                                            |
+| `binary`   | The bytes read as one number (see below)                                                                                                                                         |
 
 A string can hold a decimal number, or a hex, octal or binary number with a `0x`, `0o` or `0b` prefix. Leading and trailing whitespace is ignored, and so is the thousands separator of the system locale, so `"1,000"` is `1000` with an English locale. A decimal fraction or an exponent is truncated as a float would be: `"1.9"` gives `1`, and `"1e3"` gives `1000`. Unlike a literal, the text can't use `_` separators. Text that isn't a number is an error:
 
@@ -132,13 +132,30 @@ A string can hold a decimal number, or a hex, octal or binary number with a `0x`
 # => 1295
 ```
 
-With a radix other than 10, the string may have a sign and surrounding whitespace, but otherwise only digits of that base. The locale's thousands separator and a fraction aren't accepted, so `"1,000" | into int --radix 16` and `"ff.8" | into int --radix 16` are errors. A `0x`, `0o` or `0b` prefix takes precedence over `--radix`.
+With a radix other than 10, the string may have a sign and surrounding whitespace, but otherwise only digits of that base. The locale's thousands separator and a fraction aren't accepted, so `"1,000" | into int --radix 16` and `"ff.8" | into int --radix 16` are errors. A `0x`, `0o` or `0b` prefix is allowed when it matches the radix. With any other radix, its characters are read as digits. `b` is a digit in base 16, so `"0b10"` is 2832 there, while `x` isn't a digit in base 2:
+
+```nu
+"0x10" | into int --radix 16
+# => 16
+"0b10" | into int --radix 16
+# => 2832
+"0x10" | into int --radix 2
+# => Error: nu::shell::cant_convert
+# =>
+# =>   × Can't convert to int.
+# =>    ╭─[repl_entry #3:1:1]
+# =>  1 │ "0x10" | into int --radix 2
+# =>    · ───┬──
+# =>    ·    ╰── can't convert string to int
+# =>    ╰────
+# =>   help: invalid digit found in string
+```
+
+Before Nushell 0.118, the prefix took precedence over `--radix`.
 
 An int given `--radix` is written out in decimal, and those digits are read in the new base. A float is truncated to an int first. A digit that the base doesn't have, such as the `9` in `19 | into int --radix 8`, is an error:
 
 ```nu
-"0x10" | into int --radix 2
-# => 16
 10 | into int --radix 16
 # => 16
 10.7 | into int --radix 16

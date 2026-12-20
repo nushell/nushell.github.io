@@ -18,16 +18,16 @@ let t = [
 
 ## Rows by Position
 
-| Command                                                          | Keeps                                                     |
-| ---------------------------------------------------------------- | --------------------------------------------------------- |
-| [`first n`](/commands/docs/first.md), [`last n`](/commands/docs/last.md) | The first or last `n` rows (without `n`: a single item, not a list) |
-| [`take n`](/commands/docs/take.md), [`skip n`](/commands/docs/skip.md)   | The first `n` rows, or everything after them                   |
-| [`drop n`](/commands/docs/drop.md)                               | Everything except the last `n` rows                       |
-| [`slice range`](/commands/docs/slice.md)                         | The rows whose index is in the range                      |
-| [`select 0 2 ...`](/commands/docs/select.md)                     | The rows with the given indices                           |
-| [`drop nth 0 2 ...`](/commands/docs/drop_nth.md)                 | Every row except the given indices                        |
-| [`every n`](/commands/docs/every.md)                             | Every `n`th row, starting with the first (with `--skip`, all the others) |
-| [`take while`](/commands/docs/take_while.md), [`skip while`](/commands/docs/skip_while.md), [`take until`](/commands/docs/take_until.md), [`skip until`](/commands/docs/skip_until.md) | Rows up to, or from, the first row where a condition changes |
+| Command                                                                                                                                                                                | Keeps                                                                    |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| [`first n`](/commands/docs/first.md), [`last n`](/commands/docs/last.md)                                                                                                               | The first or last `n` rows (without `n`: a single item, not a list)      |
+| [`take n`](/commands/docs/take.md), [`skip n`](/commands/docs/skip.md)                                                                                                                 | The first `n` rows, or everything after them                             |
+| [`drop n`](/commands/docs/drop.md)                                                                                                                                                     | Everything except the last `n` rows                                      |
+| [`slice range`](/commands/docs/slice.md)                                                                                                                                               | The rows whose index is in the range                                     |
+| [`select 0 2 ...`](/commands/docs/select.md)                                                                                                                                           | The rows with the given indices                                          |
+| [`drop nth 0 2 ...`](/commands/docs/drop_nth.md)                                                                                                                                       | Every row except the given indices                                       |
+| [`every n`](/commands/docs/every.md)                                                                                                                                                   | Every `n`th row, starting with the first (with `--skip`, all the others) |
+| [`take while`](/commands/docs/take_while.md), [`skip while`](/commands/docs/skip_while.md), [`take until`](/commands/docs/take_until.md), [`skip until`](/commands/docs/skip_until.md) | Rows up to, or from, the first row where a condition changes             |
 
 ```nu
 $t | first 2
@@ -51,7 +51,7 @@ Ranges in `slice` include their end. Use `..<` to exclude it, and a negative sta
 ```
 
 ```nu
-[a b c d e] | slice (-2)..
+[a b c d e] | slice -2..
 # => ╭───┬───╮
 # => │ 0 │ d │
 # => │ 1 │ e │
@@ -61,7 +61,7 @@ Ranges in `slice` include their end. Use `..<` to exclude it, and a negative sta
 The end can be negative too, and a range that runs past the end of the input stops at the last item. A range that starts past the end, or ends before it starts, gives an empty list:
 
 ```nu
-[a b c d e] | slice (-3)..-2
+[a b c d e] | slice -3..-2
 # => ╭───┬───╮
 # => │ 0 │ c │
 # => │ 1 │ d │
@@ -73,7 +73,16 @@ The end can be negative too, and a range that runs past the end of the input sto
 # => ╰───┴───╯
 ```
 
-[`drop nth`](/commands/docs/drop_nth.md) also takes a range as its first argument, open-ended or not, followed by more indices. Indices past the end are ignored. A range as _input_, such as `0..5 | drop nth 1`, comes back as a list:
+A range with a step picks every step-th row:
+
+```nu
+[a b c d e] | slice 0..2..4 | to nuon
+# => [a, c, e]
+```
+
+Before Nushell 0.118, `slice` ignored the step, and a negative start needed parentheses, as in `slice (-2)..`.
+
+[`drop nth`](/commands/docs/drop_nth.md) also takes a range as its first argument, open-ended or not, followed by more indices. Negative ends and steps work as in `slice`, so `drop nth -2..` drops the last two rows. Indices past the end are ignored. A range as _input_, such as `0..5 | drop nth 1`, comes back as a list:
 
 ```nu
 [a b c d e f] | drop nth 1..3 5
@@ -115,7 +124,7 @@ The end can be negative too, and a range that runs past the end of the input sto
 # =>    ╰────
 ```
 
-`first` and `last` without a count return `nothing` for empty input. Add `--strict` to make that an error instead. For a range, `last n` returns a list.
+`first` and `last` without a count return `nothing` for empty input, and with a count they return an empty list. Add `--strict` to make empty input an error in both cases. Input with fewer items than the count isn't an error. For a range, `last n` returns a list.
 
 The same five commands work on binary data: a `binary` value, or a byte stream such as the output of `open --raw` or an external command. There they count bytes, and the count can be a filesize like `2b` or `1kib` as well as an `int`. A filesize count with any other input is an error. Without a count, `first` and `last` return a single byte as an `int`:
 
@@ -171,7 +180,7 @@ Put `--include` before the condition. The condition takes everything after it, e
 # => [b, e]
 ```
 
-`every 0` is treated as `every 1`, so it keeps every row, and `every 0 --skip` returns an empty list. A negative stride is a `needs_positive_value` error. `every` reads a stream lazily. A range is rejected when the pipeline is parsed; a range literal has its own step instead, as in `0..3..12`.
+`every 0` is treated as `every 1`, so it keeps every row, and `every 0 --skip` returns an empty list. A negative stride is a `needs_positive_value` error. `every` reads a stream lazily. It takes a range too, so `1..5 | every 2` is `[1, 3, 5]`. A range literal can also have its own step, as in `0..3..12`.
 
 ## Columns by Name
 
@@ -298,14 +307,14 @@ Column names are matched case-sensitively. Add `!` after a member (or pass `--ig
 
 When you [`open`](/commands/docs/open.md) a SQLite database and `get` one of its tables, Nushell doesn't read the table yet. It gives you a query that hasn't run, which `describe` shows as `SQLiteQueryBuilder`. A few filters add to that query, so SQLite does the work and only the rows you asked for are read:
 
-| Command                                  | Becomes part of the SQL query as   |
-| ---------------------------------------- | ---------------------------------- |
-| `select` with plain column names         | the column list                    |
-| `first n`                                | `LIMIT n`                          |
-| `last n`                                 | the last `n` rows by `rowid`       |
-| `skip n`                                 | `OFFSET n`                         |
-| `length`                                 | `COUNT(*)`                         |
-| `uniq` with no flags                     | `SELECT DISTINCT`                  |
+| Command                          | Becomes part of the SQL query as |
+| -------------------------------- | -------------------------------- |
+| `select` with plain column names | the column list                  |
+| `first n`                        | `LIMIT n`                        |
+| `last n`                         | the last `n` rows by `rowid`     |
+| `skip n`                         | `OFFSET n`                       |
+| `length`                         | `COUNT(*)`                       |
+| `uniq` with no flags             | `SELECT DISTINCT`                |
 
 `select` returns another query, so it can be followed by one of the others. The others run the query and return an ordinary table, or a number for `length`:
 

@@ -68,7 +68,10 @@ There are 3 forms of valid type signatures in Nu:
   # =>    ·  │                   ╰── the value is a list<oneof<int, string>>
   # =>    ·  ╰── expected list<int>, got list<oneof<int, string>>
   # =>    ╰────
+  # =>   help: item `1`: expected int, got string
   ```
+
+  The help names the items or fields that don't fit. The position counts from 0.
 
 - Union: `oneof<int, string>` matches a value of any of the listed types.
 
@@ -208,6 +211,7 @@ type Color = string@[red green blue]
 # =>    ·              ───────────┬───────────
 # =>    ·                         ╰── Type specifications do not support custom completers
 # =>    ╰────
+# =>   help: A custom completer goes after the whole parameter type, as in `bar: oneof<string>@baz`
 ```
 
 Where a type alias is visible, and how modules export and import one, is covered under [`type`](../declarations.md#type) in Declarations.

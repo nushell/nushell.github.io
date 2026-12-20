@@ -169,6 +169,13 @@ Closures are used in Nu extensively as parameters to iteration style commands li
 
    A missing required argument is a `nu::shell::missing_parameter` error. Extra arguments with no `...rest` parameter to take them are ignored.
 
+   A parameter can also be a [pattern](../../declarations.md#destructuring) that takes a record or list apart:
+
+   ```nu
+   [[name size]; [a.txt 12] [b.txt 30]] | each {|{$name, $size}| $"($name): ($size)" } | to nuon
+   # => ["a.txt: 12", "b.txt: 30"]
+   ```
+
 ## Common commands that can be used with a `closure`
 
 - [`all`](/commands/docs/all.md)

@@ -51,14 +51,14 @@
    # => ╰───┴───╯
    ```
 
-   The second value sets the direction too, so a second value below the start counts down. The step form also works with an exclusive end:
+   The step form also works with an exclusive end:
 
    ```nu
-   10..8..0 | each {} | to nuon
-   # => [10, 8, 6, 4, 2, 0]
    1..3..<9 | each {} | to nuon
    # => [1, 3, 5, 7]
    ```
+
+   The second value has to be above the start, because [ranges only count up](#counting-down).
 
 1. Exclusive range - You can also use `..<` to have values up to, but not including, the range end.
 
@@ -110,27 +110,16 @@
    # => [0, 1, 2]
    ```
 
-   A negative start works where an expression begins (`-2..0`), but not as a command argument, where a word that starts with `-` is read as a flag:
+   The start can be negative, also in a command argument:
 
    ```nu
-   [a b c d e] | slice -2..
-   # => Error: nu::parser::unknown_flag
-   # =>
-   # =>   × The `slice` command doesn't have flag `-2`.
-   # =>    ╭─[repl_entry #1:1:22]
-   # =>  1 │ [a b c d e] | slice -2..
-   # =>    ·                      ┬
-   # =>    ·                      ╰── unknown flag
-   # =>    ╰────
-   # =>   help: Use `--help` to see available flags
-   ```
-
-   Put the number in parentheses, or pass it in a variable:
-
-   ```nu
-   [a b c d e] | slice (-2).. | to nuon
+   -2..0 | each {} | to nuon
+   # => [-2, -1, 0]
+   [a b c d e] | slice -2.. | to nuon
    # => [d, e]
    ```
+
+   Before Nushell 0.118, a command read an argument such as `-2..` as a flag, so it had to be written `(-2)..`.
 
 1. The start, second and end values must be numbers. A range of strings or dates is a parse error:
 
@@ -167,7 +156,7 @@
    # =>    ╰────
    ```
 
-1. When no second value is given, the step is `1` (or `-1` when counting down). The exception is a float range whose start and end are less than `1` apart. Its step is based on the order of magnitude of the difference:
+1. When no second value is given, the step is `1`. The exception is a float range whose start and end are less than `1` apart. Its step is based on the order of magnitude of the difference:
 
    ```nu
    0.1..0.3
@@ -178,17 +167,11 @@
    # => ╰───┴──────╯
    ```
 
-1. Ranges can also work backward:
+1. Ranges only count up. To count down, pipe the range to [`reverse`](/commands/docs/reverse.md). See [Counting down](#counting-down).
 
    ```nu
-   5..1
-   # => ╭───┬───╮
-   # => │ 0 │ 5 │
-   # => │ 1 │ 4 │
-   # => │ 2 │ 3 │
-   # => │ 3 │ 2 │
-   # => │ 4 │ 1 │
-   # => ╰───┴───╯
+   1..5 | reverse | to nuon
+   # => [5, 4, 3, 2, 1]
    ```
 
 1. The start value is optional. The default start value is `0`.
@@ -220,18 +203,154 @@
    # => ╰───┴───╯
    ```
 
-1. Conversion - A range may be converted to a `list` using:
+1. Conversion - Spread a range to get a `list`:
 
    ```nu
-   1..5 | each {||} | describe
-   # => list<int> (stream)
+   [...(1..5)] | describe
+   # => list<int>
    ```
 
-   A range stays a `range` when it is assigned to a variable or passed through `collect`. Most filter commands, such as `each`, `take` and `append`, produce a list from it.
+   The parentheses are needed. `[...1..5]` is a list that holds the string `...1..5`.
+
+   A range stays a `range` when it is assigned to a variable or passed through `collect`. Filter commands such as `each`, `take` and `append` produce a list from it. The next section covers where a range can stand in for a list without a conversion.
+
+## Ranges as lists
+
+A range with an end works as input to commands that take a list, in a spread, and with `++`. It is also equal to the list it counts through:
+
+```nu
+1..5 | skip 1 | to nuon
+# => [2, 3, 4, 5]
+[0 ...(1..3) 9] | to nuon
+# => [0, 1, 2, 3, 9]
+(1..3) ++ [0] | to nuon
+# => [1, 2, 3, 0]
+(1..3) == [1 2 3]
+# => true
+```
+
+A custom command with the input type `list<int>` accepts a range from the pipeline too:
+
+```nu
+def total []: list<int> -> int { math sum }
+1..4 | total
+# => 10
+```
+
+A parameter or variable annotated `list<int>` does not. Its type has to match, and a range is a `range`:
+
+```nu
+def total [numbers: list<int>] { $numbers | math sum }
+total 1..4
+# => Error: nu::parser::parse_mismatch_with_full_string_msg
+# =>
+# =>   × Parse mismatch: expected list<int>.
+# =>    ╭─[repl_entry #2:1:7]
+# =>  1 │ total 1..4
+# =>    ·       ──┬─
+# =>    ·         ╰── expected list<int>
+# =>    ╰────
+# =>   help: Check the syntax around this position — a typo, missing delimiter, or wrong separator is common.
+total [...(1..4)]
+# => 10
+```
+
+Some commands that work on tables or on single values, such as `transpose`, `join` and `str length`, still reject a range.
+
+Before Nushell 0.118, spreading a range, `++` with a range, and piping one to commands such as `skip`, `reverse` or `window` were errors.
+
+## Counting down
+
+A range holds the numbers from its start up to its end. When the end is below the start, the range is empty. The parser warns about it when both ends are literals:
+
+```nu
+5..1
+# => Warning: nu::parser::range_counts_up
+# =>
+# =>   ⚠ Ranges count up
+# =>    ╭─[repl_entry #1:1:1]
+# =>  1 │ 5..1
+# =>    · ──┬─
+# =>    ·   ╰── this range is empty, since its end is below its start
+# =>    ╰────
+# =>   help: To count down, count up and reverse: `1..5 | reverse`.
+# =>
+# => ╭────────────╮
+# => │ empty list │
+# => ╰────────────╯
+```
+
+There is no warning when an end is a variable or an expression, or when the end is negative as in `1..-1`. Such a range is empty without any message, so `0..($n - 1)` holds nothing when `$n` is 0:
+
+```nu
+let n = 0
+0..($n - 1) | each {} | to nuon
+# => []
+```
+
+A second value below the start would make the step count down, which is an error:
+
+```nu
+let next = 8
+10..$next..0
+# => Error: nu::shell::range_counts_up
+# =>
+# =>   × Ranges count up
+# =>    ╭─[repl_entry #2:1:1]
+# =>  1 │ 10..$next..0
+# =>    · ──────┬─────
+# =>    ·       ╰── this range's step counts down
+# =>    ╰────
+# =>   help: To count down, count up and reverse: `1..5 | reverse`.
+```
+
+Before Nushell 0.118, `5..1` counted down from 5 to 1, `1..-1` held `1`, `0` and `-1`, and `10..8..0` counted down in steps of 2. Write `1..5 | reverse`, `-1..1 | reverse` and `0..2..10 | reverse` instead.
+
+## Testing whether a number is in a range
+
+[`in`](/lang-guide/chapters/operators.md#other-operators), `has` and a [`match` range pattern](/lang-guide/chapters/flow_control/match.md) ask whether a number lies between the two ends of the range. The number doesn't have to be one the range counts through:
+
+```nu
+2.5 in 1..3
+# => true
+3 in 1..<3
+# => false
+```
+
+A range with a step is an error there, because it could mean either question. To ask whether counting the range reaches a number, spread it into a list:
+
+```nu
+7 in [...(1..3..9)]
+# => true
+4 in [...(1..3..9)]
+# => false
+```
+
+## Ranges as positions
+
+[`slice`](/commands/docs/slice.md), [`str substring`](/commands/docs/str_substring.md), [`bytes at`](/commands/docs/bytes_at.md), [`drop nth`](/commands/docs/drop_nth.md), [`str index-of --range`](/commands/docs/str_index-of.md) and [`detect columns --combine-columns`](/commands/docs/detect_columns.md) take a range of positions. Only in these commands does a negative number count back from the end of the input:
+
+```nu
+[a b c d e] | slice 1..-1 | to nuon
+# => [b, c, d, e]
+[a b c d e] | slice -3..-2 | to nuon
+# => [c, d]
+[a b c d e] | drop nth 1..-2 | to nuon
+# => [a, e]
+```
+
+`slice`, `str substring`, `bytes at` and `drop nth` also follow the step of the range. The other two need one unbroken stretch, so they reject a range with a step.
+
+```nu
+[a b c d e] | slice 0..2..-1 | to nuon
+# => [a, c, e]
+"abcdef" | str substring 0..2..5
+# => ace
+```
 
 ## Range errors
 
-Some ranges parse but can't produce any values. Nushell reports them when the range is evaluated, not when it is parsed, so a bad range inside an `if` branch that never runs causes no error. Each one fails with the same error, which underlines either the value at fault or the whole range:
+Some ranges parse but can't be counted. Nushell reports them when the range is evaluated, not when it is parsed, so a bad range inside an `if` branch that never runs causes no error. A step that counts down has [its own error](#counting-down). The others all fail with this one, which underlines the value at fault:
 
 ```nu
 1..1..5
@@ -248,6 +367,4 @@ Some ranges parse but can't produce any values. Nushell reports them when the ra
 These ranges fail:
 
 - The second value equals the start, as in `1..1..5`. The step would be zero.
-- The second value is on the other side of the start from the end, as in `1..2..-5` or `5..1..10`. Counting would never reach the end.
-- A float range has equal start and end and no second value, as in `1.0..1.0` or `1..1.0`. An int range with equal bounds is fine: `1..1` yields `[1]`.
 - A float range starts at `inf`, `-inf` or `NaN` (`inf..5`), has a second value that isn't finite (`1..inf..5`), or ends at `NaN` (`1..2..NaN`). An end of `inf` is allowed and makes an endless range, like `1..`.

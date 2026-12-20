@@ -34,7 +34,7 @@ See also: [`match` command help](/commands/docs/match.md) and [Control Flow - `m
 | Pattern                                              | Matches                                                                          |
 | ---------------------------------------------------- | -------------------------------------------------------------------------------- |
 | `3`, `'text'`, `true`, `null`, `1sec`, `5kb`         | A value equal to the literal. A bare word such as `foo` is a string.             |
-| `1..10`, `5..`, `1..<5`, `1..3..9`                   | A number the range contains, which is its start plus whole steps up to its end   |
+| `1..10`, `5..`, `1..<5`                              | Any number between the ends of the range                                         |
 | `(40 + 2)`, `($some_const)`                          | The value of a parse-time constant expression                                    |
 | `$name`                                              | Any value, and binds it to `$name` for the guard and the arm                     |
 | `_`                                                  | Any value (catch-all)                                                            |
@@ -43,8 +43,12 @@ See also: [`match` command help](/commands/docs/match.md) and [Control Flow - `m
 | `[$first, ..$rest]`, `[.., $last]`, `[$a, ..$m, $z]` | A list with at least the listed items; `..$rest` binds the items `..` stands for |
 | `{name: $n, type: file}`                             | A record that has at least these fields, with matching values                    |
 | `{$name}`                                            | Shorthand for `{name: $name}`                                                    |
+| `{"first name": $n}`                                 | A field whose name needs quotes                                                  |
+| `{name: $n, size: $s?}`, `[$a, $b?]`                 | The same, but `$s` or `$b` is `null` when the field or item is missing           |
+| `{$host, $port = 80}`                                | The same, but `$port` is `80` when the field is missing                          |
+| `{$name, ..$rest}`                                   | A record with a `name` field; `..$rest` binds a record of the other fields       |
 
-List and record patterns can be nested, and a pattern can be followed by an `if` guard.
+List and record patterns can be nested, and a pattern can be followed by an `if` guard. `let`, `mut`, `const`, `for` and closure parameters take list and record patterns too. See [Destructuring](../declarations.md#destructuring).
 
 ## Language Notes
 
@@ -126,20 +130,23 @@ List and record patterns can be nested, and a pattern can be followed by an `if`
    # => ╰───┴────────────╯
    ```
 
-1. A range pattern matches the numbers the range would produce if you iterated over it, which are its start plus whole steps, up to its end. `1..3..9` stands for 1, 3, 5, 7 and 9, so it doesn't match `4`. The default step is 1, so a float matches `1..3` only when it is a whole number of steps from the start, as `2.0` is and `2.5` isn't. A range whose end is lower than its start counts down, so `5..1` contains `3`:
+1. A range pattern matches any number between the ends of the range, so `1..3` matches `2.5`. With floats, neighboring patterns such as `0..9` and `10..99` leave a gap, and `9.5` matches neither. Use `..<` so that each range ends where the next one starts:
 
    ```nu
-   [1 4 7 2.0 2.5] | each {|n| match $n { 1..3..9 => 'in 1..3..9', 1..3 => 'in 1..3', _ => 'no match' } }
+   [1 9.5 10 120] | each {|n| match $n { 0..<10 => 'one digit', 10..<100 => 'two digits', 100.. => 'more' } }
    # => ╭───┬────────────╮
-   # => │ 0 │ in 1..3..9 │
-   # => │ 1 │ no match   │
-   # => │ 2 │ in 1..3..9 │
-   # => │ 3 │ in 1..3    │
-   # => │ 4 │ no match   │
+   # => │ 0 │ one digit  │
+   # => │ 1 │ one digit  │
+   # => │ 2 │ two digits │
+   # => │ 3 │ more       │
    # => ╰───┴────────────╯
    ```
 
-   To test whether a number falls anywhere between two bounds, use a guard: `$n if $n >= 1 and $n <= 3`.
+   A range without a start begins at 0, so `..5` doesn't match `-1`, and the parser warns about it. Use a guard to match every number up to 5, as in `$n if $n <= 5`.
+
+   A range with a step, such as `1..3..9`, is a parse error in a pattern. To match only the numbers such a range counts through, use a guard with a list: `$n if $n in [...(1..3..9)]`.
+
+   Before Nushell 0.118, a range pattern matched only the numbers the range counts through, so `1..3` didn't match `2.5`.
 
 1. A list pattern without `..` must have exactly as many items as the list:
 
@@ -184,6 +191,13 @@ List and record patterns can be nested, and a pattern can be followed by an `if`
    # => finished
    ```
 
+   A list pattern also takes a range of ints apart. There, `..$rest` binds a range:
+
+   ```nu
+   match 1..5 { [$first, ..$rest] => {first: $first, rest: $rest} } | to nuon
+   # => {first: 1, rest: 2..5}
+   ```
+
    A list pattern can hold only one `..`. A second one is a parse error, `` `..` can only be used once per list pattern``. Each nested list pattern gets its own, so `[[.., 2], ..]` is allowed.
 
 1. A record pattern ignores extra fields, but every field it names must be present. Literal field values let you dispatch on a "tag" field:
@@ -207,6 +221,17 @@ List and record patterns can be nested, and a pattern can be followed by an `if`
    # => │ 2 │ unhandled resize │
    # => ╰───┴──────────────────╯
    ```
+
+1. `?` after a variable makes its field optional, and `=` gives the field a default. `..$rest` collects the fields the pattern doesn't name:
+
+   ```nu
+   match {host: localhost} { {$host, $port = 80, $user?} => [$host $port $user] } | to nuon
+   # => [localhost, 80, null]
+   match {name: a.txt, size: 1, type: file} { {$name, ..$rest} => $rest } | to nuon
+   # => {size: 1, type: file}
+   ```
+
+   In a list pattern, `?` works the same way, but `=` doesn't. A bare `=` there is the string `"="`, so `[$a, $b = 5]` matches a four-item list whose third item is `=`.
 
 1. A guard is checked only after its pattern matches, and it can use the variables the pattern bound. If the guard is `false`, matching continues with the next arm:
 

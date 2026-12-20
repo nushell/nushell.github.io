@@ -144,6 +144,25 @@ let data = [
 
   Notice that the first row/column can be swapped without changing the meaning, but swapping the position of the two row indices results in a different path.
 
+1. When Nushell knows the type of a value, it also knows the type of a cell path on it, and checks that type while parsing. Nothing in this script runs:
+
+   ```nu
+   let r = {a: 5}
+   print start
+   let x: string = $r.a
+   # => Error: nu::parser::type_mismatch
+   # =>
+   # =>   × Type mismatch.
+   # =>    ╭─[repl_entry #1:3:17]
+   # =>  2 │ print start
+   # =>  3 │ let x: string = $r.a
+   # =>    ·                 ──┬─
+   # =>    ·                   ╰── expected string, found int
+   # =>    ╰────
+   ```
+
+   `$r.a | str length` is a parse error for the same reason. The type of a path with a `?` member includes `nothing`. A field that isn't in the record is still an error only when the code runs. This check is the [experimental option](/book/configuration.md#experimental-options) `cell-path-types`, which is on by default since Nushell 0.118.
+
 1. `cell-path` can be used as a type annotation.
 
    Example: A pure-Nushell implementation of the versatile `get` command.

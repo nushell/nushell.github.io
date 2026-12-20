@@ -8,7 +8,7 @@ try { <block> } catch {|err| <on error> } finally {|value| <always> }
 
 Both `catch` and `finally` are optional, but if both are given, `catch` comes first.
 
-Each must start on the same line as the `}` before it. On the next line, `catch` or `finally` is a separate command that fails with a "Command not found" error after the `try` has already run without it. A bare `try` swallows the original error, and the cleanup in `finally` never runs. See the `else` example in [Control Flow](/book/control_flow.md#if), which fails the same way.
+Each must start on the same line as the `}` before it. On the next line, `catch` or `finally` is a separate command that fails with a "Command not found" error after the `try` has already run without it. A bare `try` swallows the original error, and the cleanup in `finally` never runs. The same mistake with [`else`](/book/control_flow.md#if) is a parse error, so there nothing runs.
 
 See also: [`try` command help](/commands/docs/try.md), [Control Flow - `try`](/book/control_flow.md#try) and [Creating Your Own Errors](/book/creating_errors.md) in the Book.
 
@@ -20,12 +20,12 @@ $n
 
 ## The Result of `try`
 
-| Outcome                            | Value of the `try` expression            |
-| ---------------------------------- | ---------------------------------------- |
-| The block succeeds                 | The block's value                        |
-| An error occurs, `catch` is given  | The `catch` closure's value              |
-| An error occurs, no `catch`        | `null` (the error is swallowed)          |
-| An error occurs, only `finally`    | The error is re-raised after `finally` runs |
+| Outcome                           | Value of the `try` expression               |
+| --------------------------------- | ------------------------------------------- |
+| The block succeeds                | The block's value                           |
+| An error occurs, `catch` is given | The `catch` closure's value                 |
+| An error occurs, no `catch`       | `null` (the error is swallowed)             |
+| An error occurs, only `finally`   | The error is re-raised after `finally` runs |
 
 The output of `finally` is always discarded.
 
@@ -34,18 +34,34 @@ try { 1 / 0 } | describe
 # => nothing
 ```
 
+### `$env.LAST_EXIT_CODE` after a handled error
+
+When `try` handles an error, with or without `catch`, `$env.LAST_EXIT_CODE` keeps the exit code of the failure. For an error that has no exit code of its own, it is 1:
+
+```nu
+try { ^sh -c "exit 7" }
+$env.LAST_EXIT_CODE
+# => 7
+try { 1 / 0 } catch { "handled" }
+# => handled
+$env.LAST_EXIT_CODE
+# => 1
+```
+
+The code stays until another command sets one. To clear it, run `$env.LAST_EXIT_CODE = 0` after the `try`. Before Nushell 0.118, `try` without `catch` left the old code in place.
+
 ## The Error Record
 
 The `catch` closure receives a record describing the error, both as its parameter and as `$in`:
 
-| Field       | Contents                                                                              |
-| ----------- | ------------------------------------------------------------------------------------- |
-| `msg`       | The error message                                                                     |
-| `debug`     | The Rust debug representation of the error                                            |
-| `raw`       | The error itself. Returning it from `catch` re-raises the original error              |
-| `rendered`  | The error as Nushell would print it (a string)                                        |
-| `details`   | A record with `msg`, `labels`, `code`, `url`, `help` and `inner` (see below)          |
-| `exit_code` | Only for a failed external command. The exit code, or minus the signal number         |
+| Field       | Contents                                                                      |
+| ----------- | ----------------------------------------------------------------------------- |
+| `msg`       | The error message                                                             |
+| `debug`     | The Rust debug representation of the error                                    |
+| `raw`       | The error itself. Returning it from `catch` re-raises the original error      |
+| `rendered`  | The error as Nushell would print it (a string)                                |
+| `details`   | A record with `msg`, `labels`, `code`, `url`, `help` and `inner` (see below)  |
+| `exit_code` | Only for a failed external command. The exit code, or minus the signal number |
 
 ```nu
 try { 1 / 0 } catch {|err| [$err.msg $err.details.code] }
@@ -156,7 +172,7 @@ The `span` numbers depend on everything Nushell has parsed so far, so yours will
    # => outer finally
    ```
 
-1. [`exit`](/commands/docs/exit.md) is not an error that `catch` can handle. `catch` never runs for it, and the script ends with the given exit code, after any `finally` blocks have run:
+1. [`exit`](/commands/docs/exit.md) is not an error that `catch` can handle. `catch` never runs for it, and the script ends with the given exit code, after any `finally` blocks have run. This is also true inside a closure, such as one given to `each` or to `do -i`:
 
    ```nu
    # exit.nu
@@ -241,7 +257,31 @@ The `span` numbers depend on everything Nushell has parsed so far, so yours will
    # => consuming 3
    ```
 
-   Without `catch` and `finally`, the stream passes through and the lines alternate. A `try` with a `catch` around an endless stream never returns. External commands get one exception. When the block ends with an external command and the next command takes its stderr, as [`complete`](/commands/docs/complete.md) and `save --stderr` do, `try` still reads all of the output and waits for the external to exit, but it passes stdout and stderr on separately so that the next command receives both. A non-zero exit code is still caught.
+   Without `catch` and `finally`, the stream passes through and the lines alternate. An error in a later item then leaves the `try` with the stream, and the command that reads the item raises it:
+
+   ```nu
+   try { 1..3 | each {|x| if $x == 2 { error make {msg: boom} } else { $x } } } | last
+   # => Error: nu::shell::error
+   # =>
+   # =>   × boom
+   # =>    ╭─[repl_entry #1:1:7]
+   # =>  1 │ try { 1..3 | each {|x| if $x == 2 { error make {msg: boom} } else { $x } } } | last
+   # =>    ·       ──┬─                                     ───────────
+   # =>    ·         ╰── source value
+   # =>    ╰────
+   ```
+
+   Add a `catch` to handle such an error. Before Nushell 0.118, commands such as `last`, `skip` and `ignore` dropped it without a message.
+
+   `catch` runs the same way when the result is piped into `ignore`, `save` or `tee`, also when the `try` is the last statement of a custom command. Before Nushell 0.118, an error from the last command of the block could skip `catch` there:
+
+   ```nu
+   def load [] { try { error make {msg: boom} } catch { print "using defaults" } }
+   load | ignore
+   # => using defaults
+   ```
+
+   A `try` with a `catch` around an endless stream never returns. External commands get one exception. When the block ends with an external command and the next command takes its stderr, as [`complete`](/commands/docs/complete.md) and `save --stderr` do, `try` still reads all of the output and waits for the external to exit, but it passes stdout and stderr on separately so that the next command receives both. A non-zero exit code is still caught.
 
 1. Parse errors cannot be caught. The whole entry or script is parsed before anything runs, so a syntax error inside a `try` block stops everything:
 
