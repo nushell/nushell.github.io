@@ -102,10 +102,14 @@ Nushell sets it, so it can't be assigned or hidden. See [Automatic variables](./
 `CURRENT_FILE` and `FILE_PWD` are set at these times:
 
 - When you run a script with `nu script.nu` or [`run`](/commands/docs/run.md), for the whole run.
-- While [`source`](/commands/docs/source.md) runs a file. Afterwards the caller's values come back, so a command defined in the sourced file doesn't see the file's path when you call it later.
-- While [`use`](/commands/docs/use.md) or [`overlay use`](/commands/docs/overlay_use.md) runs a module's `export-env` block. A module without `export-env` doesn't set them at all.
+- While [`source`](/commands/docs/source.md) or [`source-env`](/commands/docs/source-env.md) runs a file.
+- While [`use`](/commands/docs/use.md) or [`overlay use`](/commands/docs/overlay_use.md) runs a module's `export-env` blocks. A module without `export-env` doesn't set them at all.
 
-Outside these cases, don't rely on either variable. Read it as `$env.CURRENT_FILE?` where it may be missing.
+When the file or module has been loaded, the caller's values come back, or the variables are unset again if the caller had none. A command defined in the file therefore doesn't see the file's path when you call it later. In a script, `$env.CURRENT_FILE` names the script again after a `use` line. Outside these cases, don't rely on either variable. Read it as `$env.CURRENT_FILE?` where it may be missing.
+
+::: tip Note
+Before Nushell 0.118, `use` and `overlay use` left both variables set to the module's values. If a script reads `$env.FILE_PWD` after `use` to find the module's directory, export the directory from the module instead, with `export const dir = path self .`.
+:::
 
 When code needs the path of the file it is written in, use `path self`. It runs at parse time, so it always names the file that contains it. Given a path, it resolves that path from the file's directory, so in `/home/me/scripts/tool.nu` this sets `helpers` to `/home/me/scripts/helpers.nu`:
 
@@ -152,9 +156,9 @@ To start Nushell with a different home directory, set `HOME` in the environment 
 
 ### `$env.HTTP_PROXY` and other proxy variables
 
-The [`http`](/commands/docs/http.md) commands send their requests through a proxy when `HTTP_PROXY`, `HTTPS_PROXY`, or `ALL_PROXY` is set. Nushell takes the first of the three that is set, in that order, and uses it for every request, whether the URL starts with `http://` or `https://`. So with both `HTTP_PROXY` and `HTTPS_PROXY` set, HTTPS requests also go through `HTTP_PROXY`. Like every name in `$env`, these ignore case, so `http_proxy` and `HTTP_PROXY` are the same variable.
+The [`http`](/commands/docs/http.md) commands send their requests through a proxy when `HTTP_PROXY`, `HTTPS_PROXY`, or `ALL_PROXY` is set. Nushell takes the first of the three that is set, in that order, and uses it for every request, whether the URL starts with `http://` or `https://`. So with both `HTTP_PROXY` and `HTTPS_PROXY` set, HTTPS requests also go through `HTTP_PROXY`. The lowercase names `http_proxy`, `https_proxy`, `all_proxy`, and `no_proxy` work too. On Linux and macOS, where the two spellings are different variables, the lowercase one wins when both are set.
 
-The value is the proxy's URL, such as `http://proxy.example.com:8080`. The scheme can be `http`, `https`, `socks4`, `socks4a`, `socks5`, `socks`, or `socks5h`, and a value without one is treated as `http`. A user name and password in the URL (`http://user:password@proxy.example.com:8080`) are sent to the proxy. If Nushell can't use the value as a proxy URL, for example `ftp://proxy.example.com`, it ignores it and connects directly.
+The value is the proxy's URL, such as `http://proxy.example.com:8080`. The scheme can be `http`, `https`, `socks4`, `socks4a`, `socks5`, `socks`, or `socks5h`, and a value without one is treated as `http`. A user name and password in the URL (`http://user:password@proxy.example.com:8080`) are sent to the proxy. Nushell percent-decodes them first, so write a `%` in a password as `%25` and an `@` as `%40`. Credentials that don't decode to valid UTF-8 make the request fail with `Invalid proxy credentials`. If Nushell can't use the value as a proxy URL, for example `ftp://proxy.example.com`, it ignores it and connects directly.
 
 `NO_PROXY` lists hosts that skip the proxy, separated by commas. Each entry is one of:
 
@@ -185,11 +189,11 @@ try {
 # => 2
 ```
 
-In the REPL, it is `0` when Nushell starts, and after each line it holds the exit code of that line, which is the external command's own code, or `1` when a Nushell error stopped the line. In `nu -c` and in a script, it doesn't exist until something sets it, so reading `$env.LAST_EXIT_CODE` there is an error. Use `$env.LAST_EXIT_CODE?` to get `null` instead.
+In the REPL, it is `0` when Nushell starts, and after each line it holds the exit code that the line set, which is the external command's own code, or `1` when a Nushell error stopped the line. A line that sets no code resets it to `0`. A failure that `try` handled still counts, so after `try { ^false }` it is `1`. A `pre_prompt`, `pre_execution`, or `env_change` [hook](./hooks.md) that fails also sets it. In `nu -c` and in a script, it doesn't exist until something sets it, so reading `$env.LAST_EXIT_CODE` there is an error. Use `$env.LAST_EXIT_CODE?` to get `null` instead.
 
 A few commands treat it in their own way:
 
-- [`try`](/commands/docs/try.md) with a `catch` sets it to the exit code of the error it caught, which is `1` for a Nushell error. A `try` without `catch` doesn't set it, even when the block fails.
+- [`try`](/commands/docs/try.md) sets it to the exit code of the error it handled, with or without a `catch`. The code is `1` for a Nushell error. It stays until another command sets a code. To clear it, assign `$env.LAST_EXIT_CODE = 0`, for example in the `catch` block.
 - [`complete`](/commands/docs/complete.md) doesn't set it. Read the exit code from its `exit_code` column.
 - [`do --ignore-errors`](/commands/docs/do.md) sets it to `0` when it hides the failure of an external command. It doesn't set the value for a Nushell error inside it.
 
@@ -267,16 +271,17 @@ Any value turns it on, including `0` and `false`. Nushell checks its global envi
 
 ### `$env.NU_EXPERIMENTAL_OPTIONS`
 
-A comma-separated list of experimental options to turn on or off when Nushell starts, such as `native-clip,pipefail=false`. Nushell reads it once, before any configuration file, so it has to be in the environment that starts `nu`. It is ignored with `-n`, and for `nu -c` and scripts unless they also load configuration files. See [Configuration - Experimental options](./configuration.md#experimental-options).
+A comma-separated list of experimental options to turn on or off when Nushell starts, such as `dc-glob,pipefail=false`. Nushell reads it once, before any configuration file, so it has to be in the environment that starts `nu`. It is ignored with `-n`, and for `nu -c` and scripts unless they also load configuration files. See [Configuration - Experimental options](./configuration.md#experimental-options).
 
-These are the options in Nushell 0.117.0:
+These are the options in Nushell 0.118.0:
 
 - `pipefail` (opt-out): a pipeline fails when any external command in it fails. See [Pipelines - Failing External Commands in a Pipeline](./pipelines.md#failing-external-commands-in-a-pipeline).
 - `reorder-cell-paths` (opt-out): in a cell path, Nushell selects a row before a column, so `$table.name.0` reads `$table.0.name` and doesn't build the whole `name` column first. With the option off, `$table.name.0` also fails when a later row has no `name` column.
 - `enforce-runtime-annotations` (opt-out): Nushell checks the type annotation of `let` and `mut`, and of a later assignment to a `mut` variable, against the value when the code runs, not only when it is parsed. `let x: int = ('"a"' | from json)` fails with a type mismatch. With the option off, `$x` holds the string.
 - `dc-glob` (opt-in): one glob engine expands patterns for every command, [`glob`](/commands/docs/glob.md) included. Commands such as `ls`, `rm`, and `cp` then accept `{a,b}` alternatives, as in `ls *.{txt,md}`, and `glob dir/**` lists only the directories below `dir`, not the files.
-- `native-clip` (opt-in): adds the built-in `clip copy` and `clip paste` commands. See [Standard Library](./standard_library.md).
-- `cell-path-types` (opt-in): the parser works out the type of a cell path, which is otherwise `any`. Type errors then show up before the code runs. For example, `let r = {a: 1}; $r.a | str length` fails to parse because `str length` doesn't take an int. Parsing can get slower.
+- `native-clip` (opt-out): adds the built-in `clip copy` and `clip paste` commands. See [Native clipboard commands](./standard_library/clip.md#native-clipboard-commands).
+- `cell-path-types` (opt-out): the parser works out the type of a cell path, which is otherwise `any`. Type errors then show up before the code runs. For example, `let r = {a: 1}; $r.a | str length` fails to parse because `str length` doesn't take an int.
+- `frame-painter` (opt-out): the line editor works out every cell of the prompt, the line, the hint, and an open menu before it writes them to the terminal. If the prompt, a menu, or the cursor looks wrong, turn the option off to compare, and report the problem in the [tracking issue](https://github.com/nushell/nushell/issues/19722).
 - `example` (deprecated): a placeholder with no effect. Naming it prints a warning that it will be removed.
 
 ### `$env.NU_LIB_DIRS`
@@ -572,7 +577,7 @@ $ans
 # => ╰───────────┴──────────────────╯
 ```
 
-`max_last_result_size` can't be negative. Assigning a negative size is an `invalid_config` error. A result larger than `max_last_result_size` is truncated, and displaying `$ans.last` then prints a `nu::shell::last_result_truncated` warning. Running `$ans` (or `$ans.<field>`) by itself updates `exit_code`, `duration`, and `command`, but keeps the previous `last` value. `ans` is a reserved name, so `let ans = ...` is an error.
+`max_last_result_size` can't be negative. Assigning a negative size is an `invalid_config` error. A result larger than `max_last_result_size` is truncated, and displaying `$ans.last` then prints a `nu::shell::last_result_truncated` warning. If a stream stopped before its end, for example because you pressed <kbd>Ctrl</kbd>+<kbd>C</kbd>, `$ans.last` holds what arrived until then, and reading `$ans` warns that the result may be incomplete. Running `$ans` (or `$ans.<field>`) by itself updates `exit_code`, `duration`, and `command`, but keeps the previous `last` value. `ans` is a reserved name, so `let ans = ...` is an error.
 
 ## `$NU_LIB_DIRS`
 

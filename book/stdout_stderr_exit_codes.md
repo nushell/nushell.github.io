@@ -46,6 +46,17 @@ The second way is to use the [`complete`](/commands/docs/complete.md) command.
 
 A non-zero exit code is treated as an error. In a script, execution stops at the failing command, and the lines after it do not run. (In the REPL, type `$env.LAST_EXIT_CODE` on its own line after the failing command, as above.)
 
+`$env.LAST_EXIT_CODE` keeps the code of a failure until another command sets it, even when [`try`](./control_flow.md#try) has handled the failure. A Nushell error that has no exit code sets it to `1`. Reset the variable yourself when a later check should start clean:
+
+```nu
+try { ^sh -c "exit 7" }
+$env.LAST_EXIT_CODE
+# => 7
+$env.LAST_EXIT_CODE = 0
+```
+
+Before Nushell 0.118, a `try` without a `catch` left the old value in place.
+
 Nushell doesn't print an error message of its own for a non-zero exit code, so you only see what the command printed. Set `$env.config.display_errors.exit_code` to `true` to also get a Nushell error that points at the failing command. The [`try` section of Control Flow](./control_flow.md#try) explains both `display_errors` settings and what a script prints when it stops this way:
 
 ```nu
@@ -161,7 +172,7 @@ $env.LAST_EXIT_CODE
 
 `try` catches this error like any other.
 
-When a script runs an external command, <kbd>Ctrl</kbd>+<kbd>C</kbd> reaches Nushell as well. If the external catches the signal and exits normally, the script still stops, with `Operation interrupted` at its next command.
+When a script runs an external command, <kbd>Ctrl</kbd>+<kbd>C</kbd> reaches Nushell as well. If the external catches the signal and exits normally, the script still stops with `Operation interrupted`. When such an external runs inside `try`, its `finally` block runs to the end first. `catch` doesn't run.
 
 ## Using the [`complete`](/commands/docs/complete.md) command
 
@@ -256,6 +267,7 @@ cat unknown.txt out+err> log.log
 ```
 
 Note that `out` can be shortened to just `o`, and `err` can be shortened to just `e`. So, the following examples are equivalent to the previous ones above:
+
 ```nu
 cat unknown.txt o> out.log e> err.log
 
@@ -276,18 +288,19 @@ open out.log
 
 The combined forms can name the streams in either order, so `e+o>` and `err+out>` do the same as `o+e>`. This table lists every redirection operator, including the [pipe redirections](#pipe-redirections) described below:
 
-| Operators                                         | Effect                                           |
-| ------------------------------------------------- | ------------------------------------------------ |
-| `o>`, `out>`                                      | Write stdout to a file, replacing its contents   |
-| `o>>`, `out>>`                                    | Append stdout to a file                          |
-| `e>`, `err>`                                      | Write stderr to a file, replacing its contents   |
-| `e>>`, `err>>`                                    | Append stderr to a file                          |
-| `o+e>`, `out+err>`, `e+o>`, `err+out>`            | Write both streams to one file                   |
-| `o+e>>`, `out+err>>`, `e+o>>`, `err+out>>`        | Append both streams to one file                  |
-| `e>\|`, `err>\|`                                  | Pipe stderr to the next command                  |
-| `o+e>\|`, `out+err>\|`, `e+o>\|`, `err+out>\|`    | Pipe both streams to the next command            |
+| Operators                                      | Effect                                         |
+| ---------------------------------------------- | ---------------------------------------------- |
+| `o>`, `out>`                                   | Write stdout to a file, replacing its contents |
+| `o>>`, `out>>`                                 | Append stdout to a file                        |
+| `e>`, `err>`                                   | Write stderr to a file, replacing its contents |
+| `e>>`, `err>>`                                 | Append stderr to a file                        |
+| `o+e>`, `out+err>`, `e+o>`, `err+out>`         | Write both streams to one file                 |
+| `o+e>>`, `out+err>>`, `e+o>>`, `err+out>>`     | Append both streams to one file                |
+| `e>\|`, `err>\|`                               | Pipe stderr to the next command                |
+| `o+e>\|`, `out+err>\|`, `e+o>\|`, `err+out>\|` | Pipe both streams to the next command          |
 
 Also, any expression can be used for the file path, as long as it is a string value:
+
 ```nu
 use std
 cat unknown.txt o+e> (std null-device)
@@ -298,6 +311,7 @@ cat unknown.txt o+e> (std null-device)
 A path that isn't a string, such as the number in `o> (1 + 1)`, is a `cant_convert` error. A leading `~` in the path expands to your home directory, and a relative path starts from the current directory. The path is never treated as a glob, so `o> *.log` writes to a file named `*.log`. The directory has to exist already, so a path such as `missing/out.log` fails with a `not_found` error.
 
 Semicolons follow defined pipeline behavior. In the following example, the first external command prints to stdout, and the second external command stdout becomes the output of the parentheses-subexpression and gets piped into `test.txt`.
+
 ```nu
 (nu -c 'print hello'; nu -c 'print world') o> test.txt
 # => hello
@@ -306,6 +320,7 @@ open test.txt
 ```
 
 To combine the output, scope them into a block and execute it with `do`:
+
 ```nu
 let text = "hello\nworld"
 do { $text | head -n 1; $text | tail -n 1 } o> out.txt
@@ -315,6 +330,7 @@ open out.txt
 ```
 
 This external command behavior is in contrast to native Nushell expressions where the first command's stdout gets discarded:
+
 ```nu
 ('hello'; 'world') o> test.txt
 open test.txt
@@ -381,6 +397,7 @@ Because a failing external makes the whole pipeline fail (see [Exit Code](#exit-
 :::
 
 Unlike file redirections, pipe redirections do not apply to all commands inside an expression. Rather, only the last command in the expression is affected. For example, only the second `nu` command in the snippet below will have its stdout and stderr redirected by the pipe, so only its output is converted to uppercase.
+
 ```nu
 (nu -c 'print -e one'; nu -c 'print -e two') o+e>| str uppercase
 # => one

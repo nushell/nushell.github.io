@@ -109,6 +109,41 @@ assert even $a
 
 For an error that points at more than one argument, pass a list of these records with `--error-labels`. [`std/assert`](./standard_library/assert.md#assert) has an example.
 
+## Testing the Examples of a Module
+
+The examples in a command's help can serve as tests. [`nu-check examples`](/commands/docs/nu-check_examples.md) runs every [`@example`](./custom_commands.md#adding-attributes-to-custom-commands-via-attr) of a module that has a `--result`, and compares what the code returns with that result. With this `math.nu`:
+
+```nu
+@example "double 2" { double 2 } --result 4
+@example "double 5" { double 5 } --result 11
+@example "no result" { double 4 }
+export def double [n: int] { $n * 2 }
+```
+
+```nu
+nu-check examples math.nu | select command description status expected actual
+# => ╭───┬─────────────┬─────────────┬────────┬──────────┬────────╮
+# => │ # │   command   │ description │ status │ expected │ actual │
+# => ├───┼─────────────┼─────────────┼────────┼──────────┼────────┤
+# => │ 0 │ math double │ double 2    │ pass   │        4 │      4 │
+# => │ 1 │ math double │ double 5    │ fail   │       11 │     10 │
+# => ╰───┴─────────────┴─────────────┴────────┴──────────┴────────╯
+```
+
+The `status` is `pass`, `fail`, or `error` when the example itself fails. `actual` then holds the error message. The `example` column, left out above, has the code. An example without a `--result` isn't run, and commands that the module doesn't export are skipped.
+
+The argument is a module file, a module directory, or a module name such as `std/iter`. The examples run with the default configuration, and the variables and definitions they create don't reach your session. Files they write and external commands they start are real, though.
+
+`nu-check examples` doesn't fail when an example does, so a script has to check the table:
+
+```nu
+let failed = nu-check examples math.nu | where status != pass
+if ($failed | is-not-empty) {
+    print $failed
+    exit 1
+}
+```
+
 ## Running the Tests
 
 Now that we are able to write tests by calling commands from `std/assert`, it would be great to be able to run them and see our tests fail when there is an issue and pass when everything is correct :)

@@ -29,7 +29,7 @@ open status.txt
 # => i am inevitable
 ```
 
-The closure runs on a copy of the caller's variables and environment, so a change it makes, such as setting `$env.FOO`, doesn't come back. Whatever the closure returns is thrown away, and so is the output of the external commands it runs. Only [`print`](/commands/docs/print.md) reaches the terminal. If the closure fails, Nushell prints the error, unless the job was killed or the [`display_errors`](./config_reference.md#display-errors) settings hide it. A job can spawn jobs of its own.
+The closure runs on a copy of the caller's variables and environment, so a change it makes, such as setting `$env.FOO`, doesn't come back. Whatever the closure returns is thrown away, and so is the output of the external commands it runs. Only [`print`](/commands/docs/print.md) reaches the terminal. At the prompt, what a job prints appears above the line you're typing, and the line stays as it was. If the closure fails, Nushell prints the error, unless the job was killed or the [`display_errors`](./config_reference.md#display-errors) settings hide it. A job can spawn jobs of its own.
 
 Spawn a job with `--auto-kill` (`-k`) when it is fine to stop it without notice, such as a file watcher. [Exit Behavior](#exit-behavior) explains how `exit` treats such a job.
 
@@ -187,6 +187,14 @@ job recv --timeout 0sec
 ```
 
 [`job send`](/commands/docs/job_send.md) never waits for the receiver. The message goes straight into the mailbox. Sending to a job that doesn't exist is an error, such as `Job 99 not found`.
+
+A stream is sent as a stream. Its values are produced only when the receiver reads them, so the commands in front of `job send` may run much later, or never if nobody reads the message. To do the work first and send the finished result, [`collect`](/commands/docs/collect.md) it:
+
+```nu
+job spawn {
+    1..3 | each {|n| sleep 1sec; $n * 10 } | collect | job send 0
+}
+```
 
 Without `--timeout`, [`job recv`](/commands/docs/job_recv.md) waits until a matching message arrives, and <kbd>Ctrl</kbd>+<kbd>C</kbd> interrupts the wait. When the timeout runs out first, it fails with `nu::shell::job::recv_timeout`. A timeout of `0sec` succeeds only when a matching message is already in the mailbox. Inside [`par-each`](/commands/docs/par-each.md), only one thread at a time can wait in `job recv`. The other threads wait for their turn in no particular order, whatever their timeouts.
 

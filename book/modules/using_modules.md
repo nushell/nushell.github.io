@@ -124,7 +124,7 @@ The path to the module can be:
 
   On other systems, `$extras` is `null`, and the `use` line does nothing, whatever members follow it. [`overlay use`](/commands/docs/overlay_use.md), [`source`](/commands/docs/source.md) and [`source-env`](/commands/docs/source-env.md) treat `null` the same way. The value has to be known at parse time, so a `let` variable holding `null` is a `not_a_constant` error, as it is for any `use` path.
 
-If you edit a module and import it again in the same session, the form of the path decides whether Nushell reads the files again. A path such as `use ./spam.nu`, `use spam.nu` or `use ./pkg` reads them again and gives you the new definitions. A bare name such as `use spam` or `use pkg`, once Nushell has loaded a module by that name, refers to the loaded copy and ignores your edits. Commands you imported earlier stay defined, even after you delete them from the file. Here `spam.nu` starts out exporting a `hi` that returns `one` and a `gone` command:
+If you edit a module and import it again in the same session, Nushell reads the files that have changed and gives you the new definitions. That includes files that the module imports itself, and it works the same for a path, as in `use ./spam.nu`, and for the name of a module you have already loaded, as in `use spam`. Names you imported earlier move to the new version, and definitions you deleted from the file are gone. Here `spam.nu` starts out exporting a `hi` that returns `one` and a `gone` command:
 
 ```nu
 use ./spam.nu
@@ -133,15 +133,20 @@ spam hi
 'export def hi [] { "two" }' | save -f spam.nu
 use spam
 spam hi
-# => one
-use ./spam.nu
-spam hi
 # => two
 spam gone
-# => still here
+# => Error: nu::shell::external_command
+# =>
+# =>   × External command failed
+# =>    ╭─[repl_entry #7:1:1]
+# =>  1 │ spam gone
+# =>    · ──┬─
+# =>    ·   ╰── Command `spam` not found
+# =>    ╰────
+# =>   help: Did you mean `spam hi`?
 ```
 
-Start a new shell to drop the old definitions.
+A command that you defined yourself under the same name after the import stays as it is. If the changed file has a parse error, `use` shows it.
 
 ### Module Definitions
 
@@ -263,7 +268,9 @@ c hi
 # => hi from c
 ```
 
-`use a b c hi` would import just the `hi` command. A `*` or a list ends the pattern, so it has to be the last item. `use a * b` and `use a [b] c` fail with `nu::parser::wrong_import_pattern`. The names in a list have to be written out. A spread such as `use a [...$names]` is the same error ("cannot spread in an import pattern"), even when `$names` is a constant.
+A name that the module doesn't export is an `Export not found` error.
+
+`use a b c hi` would import just the `hi` command. A `*` or a list ends the pattern, so it has to be the last item. `use a * b` and `use a [b] c` fail with `nu::parser::wrong_import_pattern`. The names in a list have to be written out. A spread such as `use a ...$names` or `use a [...$names]` is the same error ("cannot spread in an import pattern"), even when `$names` is a constant.
 
 ### Submodules
 
@@ -391,8 +398,8 @@ the [`hide`](/commands/docs/hide.md) command.
 
 The `hide` command also accepts import patterns, similar to [`use`](/commands/docs/use.md), but interprets them slightly differently. `hide` checks what the first name refers to in this order:
 
-1. If the name is a module name, it hides all of its exports prefixed with the module name. A command or alias with the same name as a module that is in scope can't be hidden this way.
-2. If the name is a custom command or alias, the `hide` command hides it directly. Commands and aliases share one set of names, so `hide` hides whichever definition the name refers to at that point. If that was an alias defined in an inner block over a command from an outer scope, the command is visible again afterwards.
+1. If the name is a module name, it hides everything you imported from that module, whether with `use greet` or `use greet *`. A command that you defined yourself under the same name after the import stays. A command or alias with the same name as a module that is in scope can't be hidden this way.
+2. If the name is a custom command or alias, the `hide` command hides it directly. Commands and aliases share one set of names, so `hide` hides whichever definition the name refers to at that point. If that was an alias defined in an inner block over a command from an outer scope, the command is visible again afterwards. In the body of a command, `hide` also hides that command itself, so `def ls [] { hide ls; ls }` calls the built-in `ls`.
 3. Otherwise, if the name is a [type alias](#importing-type-aliases), `hide` hides the type alias.
 
 Type aliases have their own names, separate from commands. When a command and a type alias share a name, the first `hide` hides the command and a second one hides the type alias:
