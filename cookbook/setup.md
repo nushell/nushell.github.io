@@ -52,13 +52,13 @@ $env
 # => │ LANG            │ en_US.UTF-8        │
 # => │ NU_LIB_DIRS     │ [list 2 items]     │
 # => │ NU_PLUGIN_DIRS  │ [list 0 items]     │
-# => │ NU_VERSION      │ 0.116.0            │
+# => │ NU_VERSION      │ 0.118.0            │
 # => │ PATH            │ [list 3 items]     │
 # => │ PWD             │ /home/user         │
 # => │ SHELL           │ /usr/bin/nu        │
 # => │ TERM            │ xterm-256color     │
 # => │ USER            │ user               │
-# => │ config          │ {record 38 fields} │
+# => │ config          │ {record 40 fields} │
 # => ╰─────────────────┴────────────────────╯
 ```
 

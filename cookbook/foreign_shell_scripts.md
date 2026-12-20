@@ -24,17 +24,17 @@ exported environment variables:
 # This exits with an error because $env.VAR is not defined
 'export VAR="Hello"' | zsh -c $in
 print $env.VAR
-# => Error: nu::shell::column_not_found
+# => Error: nu::shell::env_variable_not_found
 # =>
-# =>   × Cannot find column 'VAR'
+# =>   × Environment variable 'VAR' not found
 # =>    ╭─[repl_entry #2:4:7]
 # =>  3 │ 'export VAR="Hello"' | zsh -c $in
 # =>  4 │ print $env.VAR
-# =>    ·       ────┬───┬
-# =>    ·           │   ╰── value originates here
-# =>    ·           ╰── column 'VAR' is missing in one or more values
+# =>    ·       ────┬───
+# =>    ·           ╰── environment variable not found
 # =>    ╰────
-# =>   help: If some rows have this column, try using 'VAR?' for optional access, or pre-fill using the `default` command
+# =>   help: use `$env.VAR?` to get `null` if it isn't set (add `?` after any
+# =>         members that follow it, too), or pipe it to `default <value>`
 ```
 
 This chapter presents two workarounds for getting around this issue, and the

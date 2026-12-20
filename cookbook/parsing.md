@@ -4,7 +4,7 @@ title: Parsing
 
 # Parsing
 
-*Nu* offers the ability to do some basic parsing, with different ways to achieve the same goal.
+_Nu_ offers the ability to do some basic parsing, with different ways to achieve the same goal.
 
 Builtin-functions that can be used include:
 
@@ -49,6 +49,12 @@ Alternatively, `detect columns --guess` works out the columns from their widths,
 df -h | detect columns --guess
 ```
 
+`--combine-columns` can join the two words of the header as well. Here `Mounted` and `on` are the columns 5 and 6. The joined column is named after the first word, so rename it:
+
+```nu
+df -h | detect columns --combine-columns 5..6 | rename --column {Mounted: "Mounted on"}
+```
+
 ### `detect columns` on less tidy output
 
 Without `--guess`, `detect columns` takes the first line as the headers and splits every line on runs of whitespace. Output from `ls -l` breaks both assumptions: its first line is a total, not headers, and the date takes up three space-separated columns. Three flags handle that:
@@ -68,7 +74,7 @@ $listing | detect columns --skip 1 --no-headers --combine-columns 5..7
 
 - `--skip <n>` (`-s`) drops the first `n` lines before anything else happens.
 - `--no-headers` (`-n`) reads the first line as data and names the columns `column0`, `column1`, and so on.
-- `--combine-columns <range>` (`-c`) joins the columns in the range into one, separated by spaces. The joined column keeps the first column's name, and the columns after it keep theirs, so the file name above is still `column8`. Negative numbers count from the end, so `-2..-1` joins the last two columns. Pipe the result to [`rename`](/commands/docs/rename.md) to give the columns real names.
+- `--combine-columns <range>` (`-c`) joins the columns in the range into one, separated by spaces. The joined column keeps the first column's name, and the columns after it keep theirs, so the file name above is still `column8`. Negative numbers count from the end, so `-2..-1` joins the last two columns. A range with a step is an error. Pipe the result to [`rename`](/commands/docs/rename.md) to give the columns real names.
 
 `--ignore-box-chars` (`-i`) is for text that is already drawn as a table, such as the output of `table --theme light` or `table --theme basic`. It drops lines made only of box drawing characters, such as `+------+` or `├──────┤`, and strips the borders from the other lines:
 

@@ -56,7 +56,7 @@ help http get
 # =>   -r, --raw: Fetch contents as text rather than a table.
 # =>   -k, --insecure: Allow insecure server connections when using SSL.
 # =>   -f, --full: Returns the full response instead of only the body.
-# =>   -e, --allow-errors: Do not fail if the server returns an error code.
+# =>   -e, --allow-errors: Do not fail on transport errors (timeout, DNS failure, refused connection) or server error codes; returns nothing (or under --full a record with an error field; status is null when no response arrived).
 # =>   --pool: Using a global pool as a client.
 # =>   -R, --redirect-mode <string>: What to do when encountering redirects. Default: 'follow'. Valid options: 'follow' ('f'), 'manual' ('m'), 'error' ('e').
 # =>   -U, --unix-socket <path>: Connect to the specified Unix socket instead of using TCP.
@@ -96,6 +96,8 @@ help http get
 # =>   Get from Docker daemon via Unix socket.
 # =>   > http get --unix-socket /var/run/docker.sock http://localhost/containers/json
 ```
+
+Press <kbd>Tab</kbd> after `help` to complete the name of a command. `help commands` and `help externs` complete names too.
 
 `help <name>` looks for an alias or command with that name first, and then for a module. For an alias, it shows what the alias expands to, followed by the help of the command it runs. A name that matches nothing is a `Not found` error.
 
@@ -151,7 +153,7 @@ help modules geo
 # => This module exports environment.
 ```
 
-A module name that isn't in scope is a `nu::shell::module_not_found` error. `help externs <name>` prints the same help as `help <name>`, with the extern's flags and parameters, and an unknown name is a `nu::shell::command_not_found` error.
+A module name that isn't in scope is a `nu::shell::module_not_found` error. `help externs <name>` prints the same help as `help <name>`, with the extern's flags and parameters, and an unknown name is a `nu::shell::command_not_found` error. `<name> --help` doesn't show the extern. It passes `--help` on to the external program, which prints its own help.
 
 ### Escapes and redirections
 
@@ -169,7 +171,9 @@ help pipe-and-redirect | where symbol == "e>|" | reject symbol
 ```
 
 ### Custom help command
-If you want to change the `help` output, you can create your own custom command named `help` and it will also be used for all `--help` invocations. An example of this is in the standard library.
+
+If you want to change the `help` output, you can create your own custom command named `help` and it will also be used when you pass `--help` to a built-in or custom command. An example of this is in the standard library.
+
 ```nu
 use std/help
 ```
