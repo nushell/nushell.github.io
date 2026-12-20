@@ -55,7 +55,7 @@ Example:
 {
   "Hello": {
     "protocol": "nu-plugin",
-    "version": "0.116.0",
+    "version": "0.118.0",
     "features": []
   }
 }
@@ -88,6 +88,22 @@ The connections are separate in order to facilitate ownership of the streams by 
 
 If local socket communication fails to initialize, the engine will abort, stop the plugin, and start it again with the stdio mode, even if the plugin supports local sockets. Whether local socket mode initialized successfully, and therefore the plugin is allowed to use stdio, can be observed when
 [`EngineInterface::is_using_stdio()`](https://docs.rs/nu-plugin/latest/nu_plugin/struct.EngineInterface.html#method.is_using_stdio) returns `false` for Rust plugins.
+
+#### `DateTimeZones` feature
+
+This feature, added in 0.118.0, says that the sender can read a time zone name in a [`Date`](#date).
+
+Example:
+
+```json
+{
+  "name": "DateTimeZones"
+}
+```
+
+Without it, a date only has an offset from UTC, such as `-04:00`. With it, a date can also name its [IANA time zone](https://www.iana.org/time-zones), as in `2025-03-29T12:33:00-04:00[America/New_York]`. Nushell and plugins that use the Rust SDK both advertise the feature.
+
+A sender **must** leave the name out unless the other side advertised `DateTimeZones` in its `Hello`, because older versions fail to read a date that has one.
 
 ## Input messages
 
@@ -128,16 +144,16 @@ Tell the plugin to run a command. The argument is the following map:
 | Field     | Type                                        | Description                                           |
 | --------- | ------------------------------------------- | ----------------------------------------------------- |
 | **name**  | string                                      | The name of the command to run                        |
-| **call**  | [`EvaluatedCall`](#run-plugin-call)           | Information about the invocation, including arguments |
+| **call**  | [`EvaluatedCall`](#run-plugin-call)         | Information about the invocation, including arguments |
 | **input** | [`PipelineDataHeader`](#pipelinedataheader) | Pipeline input to the command                         |
 
 <a name="evaluatedcall"></a>
 
 `EvaluatedCall` is a map:
 
-| Field          | Type                                                      | Description                                             |
-| -------------- | --------------------------------------------------------- | ------------------------------------------------------- |
-| **head**       | [`Span`](#span)                                           | The position of the beginning of the command execution. |
+| Field          | Type                                                            | Description                                             |
+| -------------- | --------------------------------------------------------------- | ------------------------------------------------------- |
+| **head**       | [`Span`](#span)                                                 | The position of the beginning of the command execution. |
 | **positional** | [`Value`](#value-types) array                                   | Positional arguments.                                   |
 | **named**      | 2-tuple (spanned string, [`Value`](#value-types) or null) array | Named arguments, such as switches.                      |
 
@@ -217,11 +233,11 @@ Ask the plugin for completion suggestions for an argument of one of its commands
 
 The inner `call` is a map:
 
-| Field           | Type             | Description                                                                         |
-| --------------- | ---------------- | ----------------------------------------------------------------------------------- |
-| **decl_id**     | unsigned integer | The declaration ID of the command.                                                  |
-| **head**        | [`Span`](#span)  | The span of the command name.                                                       |
-| **arguments**   | array            | One entry for each argument typed so far, in order.                                 |
+| Field           | Type             | Description                                                                        |
+| --------------- | ---------------- | ---------------------------------------------------------------------------------- |
+| **decl_id**     | unsigned integer | The declaration ID of the command.                                                 |
+| **head**        | [`Span`](#span)  | The span of the command name.                                                      |
+| **arguments**   | array            | One entry for each argument typed so far, in order.                                |
 | **parser_info** | map              | Extra expressions the parser stores for some built-in commands. Empty for plugins. |
 
 Each entry of `arguments` is a map with one key:
@@ -780,7 +796,9 @@ Example (for the closure `{|x| $x + 1}`):
     {
       "IrBlock": {
         "instructions": [
-          { "LoadVariable": { "dst": 0, "var_id": 74, "preserve_origin": false } },
+          {
+            "LoadVariable": { "dst": 0, "var_id": 30, "preserve_origin": false }
+          },
           { "LoadLiteral": { "dst": 1, "lit": { "Int": 1 } } },
           { "BinaryOp": { "lhs_dst": 0, "op": { "Math": "Add" }, "rhs": 1 } },
           { "Span": { "src_dst": 0 } },
@@ -808,7 +826,7 @@ Example (for the closure `{|x| $x + 1}`):
 ```nu
 view ir {|x| $x + 1}
 # => # 2 registers, 5 instructions, 0 bytes of data
-# =>    0: load-variable          %0, var 74
+# =>    0: load-variable          %0, var 30
 # =>    1: load-literal           %1, int(1)
 # =>    2: binary-op              %0, Math(Add), %1
 # =>    3: span                   %0
@@ -817,82 +835,83 @@ view ir {|x| $x + 1}
 
 The `IrBlock` map has these fields:
 
-| Field              | Type                   | Description                                                                                                  |
-| ------------------ | ---------------------- | ------------------------------------------------------------------------------------------------------------ |
-| **instructions**   | array                  | The instructions, run in order from index 0. Jumps and branches refer to these indexes.                      |
-| **spans**          | [`Span`](#span) array  | The source span of each instruction, at the same index.                                                      |
-| **data**           | byte array             | String and binary data that the instructions refer to. A `DataSlice`, `{"start": 0, "len": 3}`, is a range of these bytes. |
-| **comments**       | string array           | A comment for each instruction, used when printing the IR. Usually empty strings.                           |
-| **register_count** | unsigned integer       | How many registers the block uses. Registers are numbered from 0.                                            |
-| **file_count**     | unsigned integer       | How many files the block opens for redirection.                                                              |
+| Field              | Type                  | Description                                                                                                                |
+| ------------------ | --------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| **instructions**   | array                 | The instructions, run in order from index 0. Jumps and branches refer to these indexes.                                    |
+| **spans**          | [`Span`](#span) array | The source span of each instruction, at the same index.                                                                    |
+| **data**           | byte array            | String and binary data that the instructions refer to. A `DataSlice`, `{"start": 0, "len": 3}`, is a range of these bytes. |
+| **comments**       | string array          | A comment for each instruction, used when printing the IR. Usually empty strings.                                          |
+| **register_count** | unsigned integer      | How many registers the block uses. Registers are numbered from 0.                                                          |
+| **file_count**     | unsigned integer      | How many files the block opens for redirection.                                                                            |
 
 Versions before 0.117.0 also had an `ast` array, with one entry per instruction.
 
 Each instruction is an externally tagged enum. Most variants are maps that name their operands, where `dst`, `src`, `src_dst`, and similar fields are register numbers. `LoadLiteral` puts a literal in a register. Literals that hold text, such as `{"String": {"start": 0, "len": 3}}`, point into `data`. `Call` runs the command with the given `decl_id`, using the arguments that the `Push*` instructions before it collected. The full list of variants and their fields is in the [`Instruction`](https://docs.rs/nu-protocol/latest/nu_protocol/ir/enum.Instruction.html) and [`Literal`](https://docs.rs/nu-protocol/latest/nu_protocol/ir/enum.Literal.html) documentation, and `view ir` shows which ones a given block uses.
 
-::: details All instructions in 0.117.0
+::: details All instructions in 0.118.0
 A variant without fields is a bare string, such as `"PopErrorHandler"`. The others are maps of their fields.
 
-| Instruction          | Fields                             | Effect                                                                                   |
-| -------------------- | ---------------------------------- | ---------------------------------------------------------------------------------------- |
-| `Unreachable`        |                                    | Marks a code path that can't run. Reaching it is an error.                               |
-| `LoadLiteral`        | `dst`, `lit`                       | Loads a literal into `dst`.                                                              |
-| `LoadValue`          | `dst`, `val`                       | Loads a copy of a value, such as the result of constant evaluation, into `dst`.          |
-| `Move`               | `dst`, `src`                       | Moves the value from `src` to `dst`, leaving `src` empty.                                |
-| `Clone`              | `dst`, `src`                       | Copies a collected value from `src` to `dst`.                                            |
-| `Collect`            | `src_dst`                          | Collects a stream into a value, ignoring errors in the stream.                           |
-| `TryCollect`         | `src_dst`                          | Collects a stream into a value, failing on an error in the stream.                       |
-| `Span`               | `src_dst`                          | Gives the value the span of this instruction.                                            |
-| `Drop`               | `src`                              | Drops a value or stream without reading it.                                              |
-| `Drain`              | `src`                              | Reads a stream to its end and discards it, as `;` does.                                  |
-| `DrainIfEnd`         | `src`                              | Like `Drain`, but only for the last element of a pipeline.                               |
-| `LoadVariable`       | `dst`, `var_id`, `preserve_origin` | Loads a variable into `dst`.                                                             |
-| `StoreVariable`      | `var_id`, `src`                    | Stores `src` in a variable.                                                              |
-| `DropVariable`       | `var_id`                           | Removes a variable from the stack.                                                       |
-| `LoadEnv`            | `dst`, `key`                       | Loads an environment variable, failing if it doesn't exist.                              |
-| `LoadEnvOpt`         | `dst`, `key`                       | Loads an environment variable, or `nothing` if it doesn't exist.                         |
-| `StoreEnv`           | `key`, `src`                       | Sets an environment variable.                                                            |
-| `PushPositional`     | `src`                              | Adds a positional argument for the next `Call`.                                          |
-| `AppendRest`         | `src`                              | Adds a spread list of arguments for the next `Call`.                                     |
-| `PushFlag`           | `name`                             | Adds a switch for the next `Call`.                                                       |
-| `PushShortFlag`      | `short`                            | Adds a switch, by its short name, for the next `Call`.                                   |
-| `PushNamed`          | `name`, `src`                      | Adds a flag with a value for the next `Call`.                                            |
-| `PushShortNamed`     | `short`, `src`                     | Adds a flag with a value, by its short name, for the next `Call`.                        |
-| `PushParserInfo`     | `name`, `info`                     | Adds parser information for the next `Call`.                                             |
-| `RedirectOut`        | `mode`                             | Sets where the next `Call` sends stdout.                                                 |
-| `RedirectErr`        | `mode`                             | Sets where the next `Call` sends stderr.                                                 |
-| `CheckErrRedirected` | `src`                              | Fails if stderr wasn't redirected in the stream in `src`.                                |
-| `OpenFile`           | `file_num`, `path`, `append`       | Opens a file for a redirection.                                                          |
-| `WriteFile`          | `file_num`, `src`                  | Writes `src` to a redirection file.                                                      |
-| `CloseFile`          | `file_num`                         | Closes a redirection file.                                                               |
-| `Call`               | `decl_id`, `src_dst`               | Calls a command with `src_dst` as input, and puts its output in `src_dst`.               |
-| `StringAppend`       | `src_dst`, `val`                   | Appends a value to a string, for string interpolation.                                   |
-| `GlobFrom`           | `src_dst`, `no_expand`             | Turns a string into a glob.                                                              |
-| `ListPush`           | `src_dst`, `item`                  | Adds an item to a list.                                                                  |
-| `ListSpread`         | `src_dst`, `items`                 | Adds all the items of a list to a list.                                                  |
-| `RecordInsert`       | `src_dst`, `key`, `val`            | Adds a column to a record, failing if it exists.                                         |
-| `RecordSpread`       | `src_dst`, `items`                 | Adds all the columns of a record to a record.                                            |
-| `Not`                | `src_dst`                          | Negates a boolean.                                                                       |
-| `BinaryOp`           | `lhs_dst`, `op`, `rhs`             | Applies an [`Operator`](#operator) and puts the result in `lhs_dst`.                     |
-| `FollowCellPath`     | `src_dst`, `path`                  | Replaces a value with the value at a cell path.                                          |
-| `CloneCellPath`      | `dst`, `src`, `path`               | Copies the value at a cell path of `src` to `dst`.                                       |
-| `UpsertCellPath`     | `src_dst`, `path`, `new_value`     | Sets the value at a cell path.                                                           |
-| `UpdateVarCellPath`  | `var_id`, `cell_path`, `new_value` | Sets the value at a cell path of a mutable variable, in place.                           |
-| `Jump`               | `index`                            | Continues at instruction `index`.                                                        |
-| `BranchIf`           | `cond`, `index`                    | Jumps to `index` if `cond` is `true`.                                                    |
-| `BranchIfEmpty`      | `src`, `index`                     | Jumps to `index` if `src` is empty or `nothing`.                                         |
-| `Match`              | `pattern`, `src`, `index`          | Jumps to `index` and binds variables if `src` matches the pattern.                       |
-| `CheckMatchGuard`    | `src`                              | Fails if a `match` guard isn't a boolean.                                                |
-| `Iterate`            | `dst`, `stream`, `end_index`       | Puts the next item of `stream` in `dst`, or jumps to `end_index` at the end.             |
-| `UnwindJump`         | `index`, `handlers`                | Jumps to `index` after leaving `handlers` levels of `try`, as `break` and `continue` do. |
-| `OnError`            | `index`                            | Starts a `catch` handler at `index`.                                                     |
-| `OnErrorInto`        | `index`, `dst`                     | Starts a `catch` handler at `index` that receives the error in `dst`.                    |
-| `FinallyInto`        | `index`, `dst`                     | Starts a `finally` handler at `index`.                                                   |
-| `PopErrorHandler`    |                                    | Ends the innermost `catch` handler.                                                      |
-| `BeginFinally`       |                                    | Marks the start of a `finally` block.                                                    |
-| `EndFinally`         |                                    | Marks the end of a `finally` block.                                                      |
-| `ReturnEarly`        | `src`                              | Returns `src` early, running pending `finally` blocks first.                             |
-| `Return`             | `src`                              | Returns `src` from the block.                                                            |
+| Instruction          | Fields                             | Effect                                                                                                                      |
+| -------------------- | ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `Unreachable`        |                                    | Marks a code path that can't run. Reaching it is an error.                                                                  |
+| `LoadLiteral`        | `dst`, `lit`                       | Loads a literal into `dst`.                                                                                                 |
+| `LoadValue`          | `dst`, `val`                       | Loads a copy of a value, such as the result of constant evaluation, into `dst`.                                             |
+| `Move`               | `dst`, `src`                       | Moves the value from `src` to `dst`, leaving `src` empty.                                                                   |
+| `Clone`              | `dst`, `src`                       | Copies a collected value from `src` to `dst`.                                                                               |
+| `Collect`            | `src_dst`                          | Collects a stream into a value, ignoring errors in the stream.                                                              |
+| `TryCollect`         | `src_dst`                          | Collects a stream into a value, failing on an error in the stream.                                                          |
+| `Span`               | `src_dst`                          | Gives the value the span of this instruction.                                                                               |
+| `Drop`               | `src`                              | Drops a value or stream without reading it.                                                                                 |
+| `Drain`              | `src`                              | Reads a stream to its end and discards it, as `;` does.                                                                     |
+| `DrainIfEnd`         | `src`                              | Like `Drain`, but only for the last element of a pipeline.                                                                  |
+| `LoadVariable`       | `dst`, `var_id`, `preserve_origin` | Loads a variable into `dst`.                                                                                                |
+| `StoreVariable`      | `var_id`, `src`                    | Stores `src` in a variable.                                                                                                 |
+| `DropVariable`       | `var_id`                           | Removes a variable from the stack.                                                                                          |
+| `LoadEnv`            | `dst`, `key`                       | Loads an environment variable, failing if it doesn't exist.                                                                 |
+| `LoadEnvOpt`         | `dst`, `key`                       | Loads an environment variable, or `nothing` if it doesn't exist.                                                            |
+| `StoreEnv`           | `key`, `src`                       | Sets an environment variable.                                                                                               |
+| `PushPositional`     | `src`                              | Adds a positional argument for the next `Call`.                                                                             |
+| `AppendRest`         | `src`                              | Adds a spread list of arguments for the next `Call`.                                                                        |
+| `PushFlag`           | `name`                             | Adds a switch for the next `Call`.                                                                                          |
+| `PushShortFlag`      | `short`                            | Adds a switch, by its short name, for the next `Call`.                                                                      |
+| `PushNamed`          | `name`, `src`                      | Adds a flag with a value for the next `Call`.                                                                               |
+| `PushShortNamed`     | `short`, `src`                     | Adds a flag with a value, by its short name, for the next `Call`.                                                           |
+| `PushParserInfo`     | `name`, `info`                     | Adds parser information for the next `Call`.                                                                                |
+| `RedirectOut`        | `mode`                             | Sets where the next `Call` sends stdout.                                                                                    |
+| `RedirectErr`        | `mode`                             | Sets where the next `Call` sends stderr.                                                                                    |
+| `CheckErrRedirected` | `src`                              | Fails if stderr wasn't redirected in the stream in `src`.                                                                   |
+| `OpenFile`           | `file_num`, `path`, `append`       | Opens a file for a redirection.                                                                                             |
+| `WriteFile`          | `file_num`, `src`                  | Writes `src` to a redirection file.                                                                                         |
+| `CloseFile`          | `file_num`                         | Closes a redirection file.                                                                                                  |
+| `Call`               | `decl_id`, `src_dst`               | Calls a command with `src_dst` as input, and puts its output in `src_dst`.                                                  |
+| `StringAppend`       | `src_dst`, `val`                   | Appends a value to a string, for string interpolation.                                                                      |
+| `GlobFrom`           | `src_dst`, `no_expand`             | Turns a string into a glob.                                                                                                 |
+| `ListPush`           | `src_dst`, `item`                  | Adds an item to a list.                                                                                                     |
+| `ListSpread`         | `src_dst`, `items`                 | Adds all the items of a list to a list.                                                                                     |
+| `RecordInsert`       | `src_dst`, `key`, `val`            | Adds a column to a record, failing if it exists.                                                                            |
+| `RecordSpread`       | `src_dst`, `items`                 | Adds all the columns of a record to a record.                                                                               |
+| `Not`                | `src_dst`                          | Negates a boolean.                                                                                                          |
+| `BinaryOp`           | `lhs_dst`, `op`, `rhs`             | Applies an [`Operator`](#operator) and puts the result in `lhs_dst`.                                                        |
+| `FollowCellPath`     | `src_dst`, `path`                  | Replaces a value with the value at a cell path.                                                                             |
+| `CloneCellPath`      | `dst`, `src`, `path`               | Copies the value at a cell path of `src` to `dst`.                                                                          |
+| `UpsertCellPath`     | `src_dst`, `path`, `new_value`     | Sets the value at a cell path.                                                                                              |
+| `UpdateVarCellPath`  | `var_id`, `cell_path`, `new_value` | Sets the value at a cell path of a mutable variable, in place.                                                              |
+| `Jump`               | `index`                            | Continues at instruction `index`.                                                                                           |
+| `BranchIf`           | `cond`, `index`                    | Jumps to `index` if `cond` is `true`.                                                                                       |
+| `BranchIfEmpty`      | `src`, `index`                     | Jumps to `index` if `src` is empty or `nothing`.                                                                            |
+| `Match`              | `pattern`, `src`, `index`          | Jumps to `index` and binds variables if `src` matches the pattern.                                                          |
+| `Destructure`        | `pattern`, `src`                   | Binds the variables of a pattern, as in `let {$name} = $record`. Fails if the value in `src` doesn't fit. Added in 0.118.0. |
+| `CheckMatchGuard`    | `src`                              | Fails if a `match` guard isn't a boolean.                                                                                   |
+| `Iterate`            | `dst`, `stream`, `end_index`       | Puts the next item of `stream` in `dst`, or jumps to `end_index` at the end.                                                |
+| `UnwindJump`         | `index`, `handlers`                | Jumps to `index` after leaving `handlers` levels of `try`, as `break` and `continue` do.                                    |
+| `OnError`            | `index`                            | Starts a `catch` handler at `index`.                                                                                        |
+| `OnErrorInto`        | `index`, `dst`                     | Starts a `catch` handler at `index` that receives the error in `dst`.                                                       |
+| `FinallyInto`        | `index`, `dst`                     | Starts a `finally` handler at `index`.                                                                                      |
+| `PopErrorHandler`    |                                    | Ends the innermost `catch` handler.                                                                                         |
+| `BeginFinally`       |                                    | Marks the start of a `finally` block.                                                                                       |
+| `EndFinally`         |                                    | Marks the end of a `finally` block.                                                                                         |
+| `ReturnEarly`        | `src`                              | Returns `src` early, running pending `finally` blocks first.                                                                |
+| `Return`             | `src`                              | Returns `src` from the block.                                                                                               |
 
 :::
 
@@ -1128,16 +1147,16 @@ Example with incomparable values:
 
 A successful response to a [`GetCompletion` plugin call](#getcompletion-plugin-call). The body is either `null`, which tells the engine to fall back to its default completions, or an array of suggestions (which may be empty, meaning that there are no suggestions). Each suggestion is a map:
 
-| Field                 | Type                    | Description                                                                         |
-| --------------------- | ----------------------- | ----------------------------------------------------------------------------------- |
-| **value**             | string                  | The text that will replace the argument being completed.                            |
-| **display_override**  | string?                 | Text to display to the user instead of `value`.                                     |
-| **description**       | string?                 | A description of the suggestion.                                                    |
-| **extra**             | string array?           | Extra information, e.g. examples.                                                   |
-| **append_whitespace** | boolean                 | **Required.** Whether to append a space after the suggestion is accepted.           |
-| **match_indices**     | unsigned integer array? | Indices of the graphemes in the suggestion that matched the typed text.             |
-| **span**              | [`Span`](#span)?        | The part of the input buffer to replace, if different from the argument's span.     |
-| **kind**              | string or map?          | The kind of suggestion, such as `"File"` or `"Directory"`. See below.               |
+| Field                 | Type                    | Description                                                                     |
+| --------------------- | ----------------------- | ------------------------------------------------------------------------------- |
+| **value**             | string                  | The text that will replace the argument being completed.                        |
+| **display_override**  | string?                 | Text to display to the user instead of `value`.                                 |
+| **description**       | string?                 | A description of the suggestion.                                                |
+| **extra**             | string array?           | Extra information, e.g. examples.                                               |
+| **append_whitespace** | boolean                 | **Required.** Whether to append a space after the suggestion is accepted.       |
+| **match_indices**     | unsigned integer array? | Indices of the graphemes in the suggestion that matched the typed text.         |
+| **span**              | [`Span`](#span)?        | The part of the input buffer to replace, if different from the argument's span. |
+| **kind**              | string or map?          | The kind of suggestion, such as `"File"` or `"Directory"`. See below.           |
 
 Example:
 
@@ -1175,17 +1194,17 @@ Example:
 
 `kind` is `null` or one of these:
 
-| `kind`                                   | Reported by `commandline complete --detailed` as |
-| ---------------------------------------- | ------------------------------------------------ |
-| `"CellPath"`                             | `cell-path`                                      |
-| `"Directory"`                            | `directory`                                      |
-| `"File"`                                 | `file`                                           |
-| `"Flag"`                                 | `flag`                                           |
-| `"Module"`                               | `module`                                         |
-| `"Operator"`                             | `operator`                                       |
-| `"Variable"`                             | `variable`                                       |
-| `{"Command": [command_type, decl_id]}`   | `command`, with the command type as its `type`   |
-| `{"Value": type}`                        | `value`, with the type as its `type`             |
+| `kind`                                 | Reported by `commandline complete --detailed` as |
+| -------------------------------------- | ------------------------------------------------ |
+| `"CellPath"`                           | `cell-path`                                      |
+| `"Directory"`                          | `directory`                                      |
+| `"File"`                               | `file`                                           |
+| `"Flag"`                               | `flag`                                           |
+| `"Module"`                             | `module`                                         |
+| `"Operator"`                           | `operator`                                       |
+| `"Variable"`                           | `variable`                                       |
+| `{"Command": [command_type, decl_id]}` | `command`, with the command type as its `type`   |
+| `{"Value": type}`                      | `value`, with the type as its `type`             |
 
 In the `Command` form, `command_type` is one of `"Builtin"`, `"Custom"`, `"Keyword"`, `"External"`, `"Alias"`, or `"Plugin"`, and `decl_id` is a declaration ID or `null`. In the `Value` form, `type` is a type in the same form as in [signatures](#signature-plugin-call-response), such as `"Int"` or `{"List": "String"}`. Besides `commandline complete`, the Nushell language server uses `kind` to label suggestions in an editor.
 
@@ -1276,7 +1295,9 @@ If the plugin configuration was specified as a closure, the engine evaluates tha
             "Error": {
               "error": {
                 "msg": "boom",
-                "labels": [{ "text": "", "span": { "start": 170716, "end": 170729 } }],
+                "labels": [
+                  { "text": "", "span": { "start": 170716, "end": 170729 } }
+                ],
                 "code": null,
                 "url": null,
                 "help": null,
@@ -1408,7 +1429,7 @@ Moves the plugin to the foreground group for direct terminal access, in an opera
 
 This call responds with [`Empty` pipeline data](#empty-header-variant) on success when no action is required by the plugin. On Unix-like operating systems, if the response is [`Value` pipeline data](#value-header-variant), it contains an [`Int`](#int) which is the process group ID the plugin must join using `setpgid()` in order to be in the foreground.
 
-This call will fail with an error if the plugin is already in the foreground.
+This call will fail with an error if the plugin is already in the foreground. It also fails when the command runs somewhere that can't give it the terminal, such as in a hint closure, a completer, or the [MCP server](/book/mcp.md). The error is then "Interactive input is unavailable in this context".
 
 The plugin **should** call [`LeaveForeground`](#leaveforeground-engine-call) when it no longer needs to be in the foreground. Note that the plugin will also automatically be removed from the foreground when the plugin call response is received, even if the plugin call returns a stream.
 
@@ -1479,8 +1500,8 @@ Pass a [`Closure`](#closure) and arguments to the engine to be evaluated. Return
 
 | Field               | Type                                        | Description                                                            |
 | ------------------- | ------------------------------------------- | ---------------------------------------------------------------------- |
-| **closure**         | spanned [`Closure`](#closure)               | The closure to call, generally from a [`Value`](#value-types).               |
-| **positional**      | [`Value`](#value-types) array                     | Positional arguments for the closure.                                  |
+| **closure**         | spanned [`Closure`](#closure)               | The closure to call, generally from a [`Value`](#value-types).         |
+| **positional**      | [`Value`](#value-types) array               | Positional arguments for the closure.                                  |
 | **input**           | [`PipelineDataHeader`](#pipelinedataheader) | Input for the closure.                                                 |
 | **redirect_stdout** | boolean                                     | Whether to redirect stdout if the closure ends in an external command. |
 | **redirect_stderr** | boolean                                     | Whether to redirect stderr if the closure ends in an external command. |
@@ -1550,10 +1571,12 @@ Example:
 
 Pass a command's declaration ID (found via [`FindDecl`](#finddecl-engine-call)) and arguments to the engine to be called. Returns a [`PipelineData` response](#pipelinedata-engine-call-response) if successful with the output of the command, which may be a stream.
 
+Keywords that Nushell compiles into the code around them, such as `if`, `for`, and `match`, can't be called this way. The response is an error like "Can't call `if` indirectly".
+
 | Field               | Type                                        | Description                                                                     |
 | ------------------- | ------------------------------------------- | ------------------------------------------------------------------------------- |
 | **decl_id**         | unsigned integer                            | The ID of the declaration to call.                                              |
-| **call**            | [`EvaluatedCall`](#run-plugin-call)           | Arguments and head span for the call.                                           |
+| **call**            | [`EvaluatedCall`](#run-plugin-call)         | Arguments and head span for the call.                                           |
 | **input**           | [`PipelineDataHeader`](#pipelinedataheader) | Input for the command.                                                          |
 | **redirect_stdout** | boolean                                     | Whether to redirect stdout if the declared command ends in an external command. |
 | **redirect_stderr** | boolean                                     | Whether to redirect stderr if the declared command ends in an external command. |
@@ -1768,9 +1791,11 @@ Plugins can respond to signals sent from the engine, such as interrupts (Ctrl+C)
 ### `register_signal_handler`
 
 The `register_signal_handler` method allows a plugin to register a handler that will be called when a signal is received. This method accepts a closure with the following signature:
+
 ```rust
 |action: SignalAction| { ... }
 ```
+
 The closure will be invoked with the `SignalAction` variant received from the engine. This method returns an RAII guard that ensures the handler remains active until it is dropped.
 
 #### Example Usage
@@ -1835,7 +1860,7 @@ Most messages are encoded in the same way as their JSON analogue. For example, t
 {
   "Hello": {
     "protocol": "nu-plugin",
-    "version": "0.116.0",
+    "version": "0.118.0",
     "features": []
   }
 }
@@ -1850,7 +1875,7 @@ is encoded in the MessagePack format as:
     a8 "protocol"    // 8-character string
     a9 "nu-plugin"   // 9-character string
     a7 "version"     // 7-character string
-    a7 "0.116.0"     // 7-character string
+    a7 "0.118.0"     // 7-character string
     a8 "features"    // 8-character string
     90               // array, zero elements
 ```
@@ -2018,7 +2043,7 @@ Example:
 
 ### `Date`
 
-A date/time value, including the time zone, represented in [RFC 3339](https://www.rfc-editor.org/rfc/rfc3339) format. This is printed to the user according to their locale.
+A date/time value with its offset from UTC, in [RFC 3339](https://www.rfc-editor.org/rfc/rfc3339) format. This is printed to the user according to their locale. If both sides support the [`DateTimeZones` feature](#datetimezones-feature), the name of the time zone can follow in square brackets, as [RFC 9557](https://www.rfc-editor.org/rfc/rfc9557) defines it.
 
 | Field    | Type            |
 | -------- | --------------- |
@@ -2035,6 +2060,20 @@ Example:
 {
   "Date": {
     "val": "1996-12-19T16:39:57-08:00",
+    "span": {
+      "start": 181525,
+      "end": 181528
+    }
+  }
+}
+```
+
+With a time zone name:
+
+```json
+{
+  "Date": {
+    "val": "2025-03-29T12:33:00-04:00[America/New_York]",
     "span": {
       "start": 181525,
       "end": 181528
@@ -2061,7 +2100,9 @@ The range is encoded as a string, using Nu's range syntax:
 | `start..`          | From `start`, with no end.                                                                     |
 | `start..next..end` | From `start` to `end`, with a step of `next - start`. This also works with `..<end` or no end. |
 
-If any of the numbers contains a `.`, the range is a float range; otherwise, it is an int range. Nu always writes floats with a decimal point (`1.0`, not `1`) and only writes the step if it isn't 1. Nu also fills in parts that were left out in the source code, so `..5` is sent as `"0..5"`, and `5..1` (which counts down) is sent as `"5..4..1"`.
+If any of the numbers contains a `.`, the range is a float range; otherwise, it is an int range. Nu always writes floats with a decimal point (`1.0`, not `1`). It leaves out the step when it's the one the range would have without it, so `1..2..5` is sent as `"1..5"`. Nu also fills in a missing start, so `..5` is sent as `"0..5"`.
+
+[Ranges only count up](/lang-guide/chapters/types/basic_types/range.md#counting-down). `"5..1"` is a valid range with no values in it, and Nu fails to read a range whose second number isn't above the first, such as `"5..4..1"`. Before 0.118.0, Nu sent `5..1` as `"5..4..1"`.
 
 Examples:
 
@@ -2205,10 +2246,10 @@ Example:
 
 An associative key-value map. If records are contained in a list, this renders as a table. The keys are always strings, but the values may be any type.
 
-| Field    | Type                            |
-| -------- | ------------------------------- |
+| Field    | Type                                  |
+| -------- | ------------------------------------- |
 | **val**  | map: string ⇒ [`Value`](#value-types) |
-| **span** | [`Span`](#span)                 |
+| **span** | [`Span`](#span)                       |
 
 Example:
 
@@ -2251,10 +2292,10 @@ Example:
 
 A list of values of any type.
 
-| Field    | Type                    |
-| -------- | ----------------------- |
+| Field    | Type                          |
+| -------- | ----------------------------- |
 | **vals** | [`Value`](#value-types) array |
-| **span** | [`Span`](#span)         |
+| **span** | [`Span`](#span)               |
 
 Example:
 
@@ -2322,9 +2363,9 @@ A reference to a parsed block of Nushell code, with variables captured from scop
 
 `Closure` is defined as:
 
-| Field        | Type                                                          |
-| ------------ | ------------------------------------------------------------- |
-| **block_id** | unsigned integer                                              |
+| Field        | Type                                                                |
+| ------------ | ------------------------------------------------------------------- |
+| **block_id** | unsigned integer                                                    |
 | **captures** | array of pairs (unsigned integer `var_id`, [`Value`](#value-types)) |
 
 The plugin **should not** try to inspect the contents of the closure. It is recommended that this is only used as an argument to the [`EvalClosure` engine call](#evalclosure-engine-call). The exact representation of a closure is likely to change in the future to avoid serializing all of the captures.
@@ -2674,7 +2715,7 @@ Starts a byte stream. Expect [`Data`](#data) messages of the `Raw` variant with 
 | ------------ | ---------------------------------------- | ------------------------------------------------- |
 | **id**       | integer                                  | The stream identifier                             |
 | **span**     | [`Span`](#span)                          | The source code reference that caused the stream. |
-| **type**     | `ByteStreamType`      | The expected type of the stream.                  |
+| **type**     | `ByteStreamType`                         | The expected type of the stream.                  |
 | **metadata** | [`PipelineMetadata`](#pipelinemetadata)? | Metadata about the stream, or `null`.             |
 
 <a name="bytestreamtype"></a> Byte streams carry a `type` field with one of the three following strings:
@@ -2709,11 +2750,11 @@ Example:
 
 Metadata that can be attached to pipeline data, as shown by the [`metadata`](/commands/docs/metadata.md) command. It is a map:
 
-| Field            | Type                             | Description                                                                        |
-| ---------------- | -------------------------------- | ---------------------------------------------------------------------------------- |
-| **data_source**  | string or map                    | Where the data came from: `"None"`, `"HtmlThemes"`, or `{"FilePath": "<path>"}`.   |
-| **path_columns** | string array                     | Names of columns that contain file paths (e.g. `["name"]` for the output of `ls`). |
-| **content_type** | string?                          | The MIME type of the data, e.g. `"application/json"`.                              |
+| Field            | Type                                   | Description                                                                        |
+| ---------------- | -------------------------------------- | ---------------------------------------------------------------------------------- |
+| **data_source**  | string or map                          | Where the data came from: `"None"`, `"HtmlThemes"`, or `{"FilePath": "<path>"}`.   |
+| **path_columns** | string array                           | Names of columns that contain file paths (e.g. `["name"]` for the output of `ls`). |
+| **content_type** | string?                                | The MIME type of the data, e.g. `"application/json"`.                              |
 | **custom**       | map: string ⇒ [`Value`](#value-types)? | Other metadata, set by commands and plugins. Defaults to an empty map.             |
 
 `data_source` and `path_columns` are required.
@@ -2788,12 +2829,12 @@ Example:
 
 This struct describes the configuration of Nushell. It is quite large and frequently changing, so please refer to the Rust documentation if there is anything you need from it.
 
-It's a map with the same top-level keys as `$env.config`, 39 of them in 0.117.0: `filesize`, `table`, `ls`, `clip`, `color_config`, `footer_mode`, `float_precision`, `recursion_limit`, `use_ansi_coloring`, `completions`, `edit_mode`, `show_hints`, `hinter`, `status_line`, `history`, `keybindings`, `abbreviations`, `menus`, `hooks`, `rm`, `shell_integration`, `buffer_editor`, `show_banner`, `bracketed_paste`, `render_right_prompt_on_last_line`, `explore`, `tui`, `cursor_shape`, `datetime_format`, `error_style`, `error_lines`, `display_errors`, `use_kitty_protocol`, `highlight_resolved_externals`, `auto_cd_implicit`, `duration_max_unit`, `max_last_result_size`, `plugins`, and `plugin_gc`. The nested keys also follow `$env.config`, so the [configuration reference](/book/config_reference.md) describes what each one means. The values are serialized from Nushell's Rust types, though, so they don't always look like what `$env.config` shows:
+It's a map with the same top-level keys as `$env.config`, 40 of them in 0.118.0: `filesize`, `table`, `ls`, `clip`, `color_config`, `footer_mode`, `float_precision`, `recursion_limit`, `use_ansi_coloring`, `completions`, `edit_mode`, `show_hints`, `hinter`, `status_line`, `history`, `keybindings`, `abbreviations`, `menus`, `hooks`, `rm`, `shell_integration`, `buffer_editor`, `show_banner`, `bracketed_paste`, `auto_pairs`, `explore`, `tui`, `cursor_shape`, `datetime_format`, `error_style`, `error_lines`, `display_errors`, `use_kitty_protocol`, `highlight_resolved_externals`, `auto_cd_implicit`, `duration_max_unit`, `max_last_result_size`, `plugins`, `plugin_gc`, and `prompt`. The nested keys also follow `$env.config`, so the [configuration reference](/book/config_reference.md) describes what each one means. The values are serialized from Nushell's Rust types, though, so they don't always look like what `$env.config` shows:
 
 - A setting that takes one of a few words is the Rust variant name, which is capitalized: `"edit_mode": "Emacs"`, `"use_ansi_coloring": "Auto"`, `"history": {"file_format": "Plaintext", ...}`.
 - A setting with a choice of forms is a tagged map, such as `"footer_mode": {"RowCount": 25}` or `"trim": {"Wrap": {"try_to_keep_words": true}}` in `table`.
 - Durations are integers of nanoseconds, as in `"plugin_gc": {"default": {"enabled": true, "stop_after": 10000000000}, ...}`, except `table.batch_duration`, which uses the `{"secs": 1, "nanos": 0}` form. Filesizes, such as `max_last_result_size`, are integers of bytes.
-- Settings that can hold any Nushell value are [`Value`s](#value-types). These are `buffer_editor`, the hooks in `hooks`, the entries of `color_config`, `explore`, `tui`, and `plugins`, and the fields of each entry in `keybindings` and `menus`. For example, `"buffer_editor": {"Nothing": {"span": {"start": 0, "end": 0}}}`.
+- Settings that can hold any Nushell value are [`Value`s](#value-types). These are `buffer_editor`, the hooks in `hooks`, the entries of `color_config`, `explore`, `tui`, and `plugins`, the prompts and indicators in `prompt`, and the fields of each entry in `keybindings` and `menus`. For example, `"buffer_editor": {"Nothing": {"span": {"start": 0, "end": 0}}}`.
 
 ### `Ordering`
 
@@ -2811,7 +2852,7 @@ We serialize the Rust `Ordering` type as literal strings, for example:
 
 [Documentation](https://docs.rs/nu-protocol/latest/nu_protocol/ast/enum.Operator.html)
 
-Serialized with serde's default enum representation, as a map from the operator's group to its name. These are all of the operators in 0.117.0:
+Serialized with serde's default enum representation, as a map from the operator's group to its name. These are all of the operators in 0.118.0:
 
 | Serialized form                        | Nushell operator  |
 | -------------------------------------- | ----------------- |
@@ -2862,9 +2903,9 @@ A plugin receives an operator in the [`Operation`](#operation) custom value op o
 
 The `SignalAction` enum is used to specify actions that the plugin should take in response to signals from the engine.
 
-| Variant       | Description                                                                            |
-| ------------- | -------------------------------------------------------------------------------------- |
-| `Interrupt`   | Indicates an interrupt signal (e.g., Ctrl+C) was received. Plugins should pause, stop, or end their operation. |
-| `Reset`       | Indicates a reset signal from the engine’s `reset_signals` function. Plugins should reset any internal signal states. |
+| Variant     | Description                                                                                                           |
+| ----------- | --------------------------------------------------------------------------------------------------------------------- |
+| `Interrupt` | Indicates an interrupt signal (e.g., Ctrl+C) was received. Plugins should pause, stop, or end their operation.        |
+| `Reset`     | Indicates a reset signal from the engine’s `reset_signals` function. Plugins should reset any internal signal states. |
 
 This enum can be used in conjunction with `register_signal_handler` to perform specific tasks when each signal type is received.

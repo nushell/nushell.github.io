@@ -28,7 +28,7 @@ When launched in `local-socket` mode, `stdin` and `stdout` can also be used to i
 
 ```toml
 [dependencies]
-nu-plugin = { version = "0.116.0", default-features = false }
+nu-plugin = { version = "0.118.0", default-features = false }
 ```
 
 A plugin built this way leaves the [`LocalSocket` feature](plugin_protocol_reference.md#localsocket-feature) out of its `Hello` message, so Nu always runs it in `stdio` mode. If it's started with `--local-socket` anyway, it prints "local socket mode is not supported" to stderr and exits with status 1.
@@ -65,11 +65,11 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-nu-plugin = "0.116.0"
-nu-protocol = "0.116.0"
+nu-plugin = "0.118.0"
+nu-protocol = "0.118.0"
 ```
 
-Use the same version for both crates, matching the version of Nushell you want to use the plugin with. Nushell checks this version when it launches the plugin. Before 1.0, the minor version has to match: a plugin built with `nu-plugin` 0.116.0 works with any Nushell 0.116.x, but not with 0.115 or 0.117.
+Use the same version for both crates, matching the version of Nushell you want to use the plugin with. Nushell checks this version when it launches the plugin. Before 1.0, the minor version has to match: a plugin built with `nu-plugin` 0.118.0 works with any Nushell 0.118.x, but not with 0.117 or 0.119. If you're updating an older plugin, see [Moving a plugin to 0.118](#moving-a-plugin-to-0-118).
 
 With this, we can open up `src/main.rs` and create our plugin.
 
@@ -435,7 +435,7 @@ two:
 
 ```rust
 fn run(
-    ..., 
+    ...,
     engine: &EngineInterface,
     call: &EvaluatedCall,
     input: PipelineData,
@@ -968,6 +968,8 @@ eprintln!("{ir_of_assert}");
 
 The `.into_spanned()` method comes from the `nu_protocol::IntoSpanned` trait. In this example, `std assert` is only in scope if the user ran `use std` before calling the plugin command. Otherwise, `find_decl()` returns `None` and the command fails with the "can't find" error.
 
+Keywords that Nushell compiles into the code around them can't be called this way. `find_decl()` finds `if`, `for`, or `match`, but `call_decl()` then returns an error like "Can't call `if` indirectly".
+
 `EvaluatedCall` has three builder methods, which consume the call and return it: `with_positional(value)` adds a positional argument, `with_named(name, value)` adds a flag with a value, and `with_flag(name)` adds a switch. Give flag names in their long form, without the leading `--`. The `add_positional`, `add_named`, and `add_flag` methods do the same through a `&mut` reference, which suits a loop:
 
 ```rust
@@ -1111,7 +1113,7 @@ Keep in mind that this will increase the compilation time of your tests, so it's
 
 Tests on custom values are fully supported as well, but they will be serialized and deserialized to ensure that they are able to pass through the serialization that happens to custom values between the plugin and the engine safely.
 
-`test_command_examples(&command)` runs the examples from one command's `examples()`. `test_examples()` takes any slice of `Example`s, which lets you test cases that you don't want to show in `help`. Both skip examples whose `result` is `None`, run the rest, and compare each result with the expected value. The test compares custom values with your plugin's `custom_value_partial_cmp()`. When an example fails, the test prints the example, its description, and a diff, and returns an error after running all of them:
+`test_command_examples(&command)` runs the examples from one command's `examples()`. `test_examples()` takes any slice of `Example`s, which lets you test cases that you don't want to show in `help`. Both skip examples whose `result` is `None`, run the rest, and compare each result with the expected value. The test compares custom values with your plugin's `custom_value_partial_cmp()`. Two dates only match when they also have the same offset and time zone, even if they're the same moment. When an example fails, the test prints the example, its description, and a diff, and returns an error after running all of them:
 
 ```rust
 #[test]
@@ -1130,6 +1132,15 @@ fn test_edge_cases() -> Result<(), ShellError> {
 
 `engine_state()` and `engine_state_mut()` give access to the test's `EngineState`, for example to set up configuration or environment variables before calling `eval()`. To check what a custom value looks like as plain data, pass the custom value itself, as a `&dyn CustomValue` and not a `Value`, to `custom_value_to_base_value(&value, span)`, which runs it through your plugin's `custom_value_to_base_value()` the way the engine would.
 
+## Moving a plugin to 0.118
+
+The `nu-plugin` API in this chapter hasn't changed since 0.117. These parts of `nu-protocol` have:
+
+- `Value::date()` takes a `nu_protocol::DateTime`, and `as_date()` returns one, instead of a `chrono::DateTime<FixedOffset>`. To keep using chrono, turn on the `chrono` feature of `nu-protocol`, which converts between the two types.
+- `nu_protocol::engine::Call` has no lifetime parameter anymore. It's the same type as `nu_protocol::ir::Call`. `CallImpl` is gone.
+- `get_flag_const()`, `req_const()`, `opt_const()`, and `rest_const()` no longer take a `&StateWorkingSet`. `opt_const()` is now a method of `ir::Call`, not of the `CallExt` trait.
+- `nu_protocol::eval_base` and its `Eval` trait are gone. Use `eval_constant`.
+
 ## Example plugins
 
 The Nushell repository has three Rust plugins for plugin developers, which Nushell's own tests also use. They aren't published on crates.io, but the release archives on GitHub include their binaries. To build one from a checkout, run `cargo build -p nu_plugin_example`, then `plugin add target/debug/nu_plugin_example`.
@@ -1138,40 +1149,40 @@ The Nushell repository has three Rust plugins for plugin developers, which Nushe
 
 Each command shows one part of the API:
 
-| Command                          | What it shows                                                                                                    |
-| -------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `example`                        | A command that only prints its subcommands' help, using `engine.get_help()`                                      |
-| `example one`                    | A signature with every kind of argument: required, optional, rest, a switch, and a named flag. Returns nothing    |
-| `example two`                    | The same signature, returning a list of records                                                                  |
-| `example three`                  | The same signature, returning a `LabeledError`                                                                   |
-| `example config`                 | Reading `$env.config.plugins.example` with `get_plugin_config()`                                                 |
-| `example env`                    | Reading environment variables, the current directory (`--cwd`), and setting a variable (`--set`)                 |
-| `example view span`              | Reading the source code behind a value's span with `get_span_contents()`                                         |
-| `example disable-gc`             | Turning garbage collection off with `set_gc_disabled()`, and back on with `--reset`                              |
-| `example ctrlc`                  | Waiting for Ctrl+C with `register_signal_handler()`                                                              |
-| `example call-decl`              | Calling another command by name with `find_decl()` and `call_decl()`, passing a record of named arguments        |
-| `example seq`                    | Producing a list stream                                                                                          |
-| `example sum`                    | Consuming a list stream of numbers                                                                               |
-| `example echo`                   | Passing its input stream through unchanged                                                                       |
-| `example collect-bytes`          | Turning a list of strings or binary values into a byte stream                                                    |
-| `example for-each`               | Running a closure on each value of an input stream with `eval_closure()`                                         |
-| `example generate`               | Producing a stream by running a closure repeatedly, like `generate`                                              |
-| `example arg-completion`         | Completing a flag and positional arguments with `get_dynamic_completion()`                                       |
+| Command                  | What it shows                                                                                                  |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------- |
+| `example`                | A command that only prints its subcommands' help, using `engine.get_help()`                                    |
+| `example one`            | A signature with every kind of argument: required, optional, rest, a switch, and a named flag. Returns nothing |
+| `example two`            | The same signature, returning a list of records                                                                |
+| `example three`          | The same signature, returning a `LabeledError`                                                                 |
+| `example config`         | Reading `$env.config.plugins.example` with `get_plugin_config()`                                               |
+| `example env`            | Reading environment variables, the current directory (`--cwd`), and setting a variable (`--set`)               |
+| `example view span`      | Reading the source code behind a value's span with `get_span_contents()`                                       |
+| `example disable-gc`     | Turning garbage collection off with `set_gc_disabled()`, and back on with `--reset`                            |
+| `example ctrlc`          | Waiting for Ctrl+C with `register_signal_handler()`                                                            |
+| `example call-decl`      | Calling another command by name with `find_decl()` and `call_decl()`, passing a record of named arguments      |
+| `example seq`            | Producing a list stream                                                                                        |
+| `example sum`            | Consuming a list stream of numbers                                                                             |
+| `example echo`           | Passing its input stream through unchanged                                                                     |
+| `example collect-bytes`  | Turning a list of strings or binary values into a byte stream                                                  |
+| `example for-each`       | Running a closure on each value of an input stream with `eval_closure()`                                       |
+| `example generate`       | Producing a stream by running a closure repeatedly, like `generate`                                            |
+| `example arg-completion` | Completing a flag and positional arguments with `get_dynamic_completion()`                                     |
 
 ### `nu_plugin_custom_values`
 
 This plugin shows [custom values](#custom-values):
 
-| Command                      | What it shows                                                                                                                     |
-| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `custom-value generate`      | Returning a custom value (`CoolCustomValue`) that supports cell paths, comparison, and the `++` operator                           |
+| Command                      | What it shows                                                                                                                          |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `custom-value generate`      | Returning a custom value (`CoolCustomValue`) that supports cell paths, comparison, and the `++` operator                               |
 | `custom-value generate2`     | Returning a second custom value type, which can also be saved with `save`. With a closure argument, it passes the value to the closure |
-| `custom-value update`        | Taking a custom value as pipeline input and returning a changed copy                                                              |
-| `custom-value update-arg`    | Taking a custom value as an argument instead of as input                                                                          |
-| `custom-value drop-check`    | A custom value with `notify_plugin_on_drop()`, which prints a message when Nu drops the last copy                                  |
-| `custom-value handle make`   | Storing a value in the plugin's memory and returning a handle to it                                                               |
-| `custom-value handle get`    | Getting the stored value back from a handle                                                                                       |
-| `custom-value handle update` | Running a closure on the stored value and returning a new handle                                                                  |
+| `custom-value update`        | Taking a custom value as pipeline input and returning a changed copy                                                                   |
+| `custom-value update-arg`    | Taking a custom value as an argument instead of as input                                                                               |
+| `custom-value drop-check`    | A custom value with `notify_plugin_on_drop()`, which prints a message when Nu drops the last copy                                      |
+| `custom-value handle make`   | Storing a value in the plugin's memory and returning a handle to it                                                                    |
+| `custom-value handle get`    | Getting the stored value back from a handle                                                                                            |
+| `custom-value handle update` | Running a closure on the stored value and returning a new handle                                                                       |
 
 The handle commands keep their data in the plugin, so they override `custom_value_to_base_value()` and `custom_value_dropped()` on the `Plugin`, which removes the stored value once Nu drops the last copy of its handle.
 
@@ -1179,13 +1190,13 @@ The handle commands keep their data in the plugin, so they override `custom_valu
 
 This plugin tests Nushell's side of the protocol, so it doesn't use the `nu-plugin` crate. It writes JSON messages by hand, and its one command, `stress_internals`, returns the options it was started with as a string. Environment variables make it misbehave on purpose:
 
-| Variable                        | Effect                                                                         |
-| ------------------------------- | ------------------------------------------------------------------------------ |
-| `STRESS_ADVERTISE_LOCAL_SOCKET` | Advertise the `LocalSocket` feature in its `Hello`                             |
+| Variable                        | Effect                                                                               |
+| ------------------------------- | ------------------------------------------------------------------------------------ |
+| `STRESS_ADVERTISE_LOCAL_SOCKET` | Advertise the `LocalSocket` feature in its `Hello`                                   |
 | `STRESS_REFUSE_LOCAL_SOCKET`    | Exit with status 1 when started with `--local-socket`, to test the fallback to stdio |
-| `STRESS_EXIT_BEFORE_HELLO`      | Exit right after sending the encoding, without a `Hello`                       |
-| `STRESS_EXIT_EARLY`             | Exit right after the `Hello` exchange, without answering any call             |
-| `STRESS_WRONG_VERSION`          | Send version `0.0.0` in its `Hello`, which Nu rejects                          |
+| `STRESS_EXIT_BEFORE_HELLO`      | Exit right after sending the encoding, without a `Hello`                             |
+| `STRESS_EXIT_EARLY`             | Exit right after the `Hello` exchange, without answering any call                    |
+| `STRESS_WRONG_VERSION`          | Send version `0.0.0` in its `Hello`, which Nu rejects                                |
 
 Only the presence of a variable matters, not its value. The plugin also prints its arguments to stderr when it starts.
 
@@ -1201,18 +1212,18 @@ Assuming you've built the Rust plugin described above let's now run it with `--s
 
 ```sh
 $ ./target/release/nu_plugin_len --stdio
-json{"Hello":{"protocol":"nu-plugin","version":"0.116.0","features":[{"name":"LocalSocket"}]}}
+json{"Hello":{"protocol":"nu-plugin","version":"0.118.0","features":[{"name":"LocalSocket"},{"name":"DateTimeZones"}]}}
 ```
 
 The application on start up prints the keyword `json`, followed by its own [`Hello`](plugin_protocol_reference.md#hello) message, and blocks for input on STDIN. The keyword tells Nu that the plugin wants to communicate via the JSON protocol rather than MsgPack. (It is preceded by a byte containing the length of the keyword, 4, which the terminal doesn't display.) In the JSON protocol, the plugin will listen for each JSON object written on stdin and respond accordingly. Newlines are not required, but it is likely that the plugin will not see your input before you hit `enter`, as terminals usually line buffer by default.
 
-We can simulate an initial plugin registration by sending a [`Hello`](plugin_protocol_reference.md#hello) message first, in order to let the plugin know that we are compatible with it. It is important to use a `"version"` that is compatible with the one the plugin reported (the version of `nu-plugin` that it was built with, `0.116.0` here), as this is a critical part of how Nu ensures that plugins run with a compatible engine. If the versions aren't compatible, the plugin exits without answering any calls.
+We can simulate an initial plugin registration by sending a [`Hello`](plugin_protocol_reference.md#hello) message first, in order to let the plugin know that we are compatible with it. It is important to use a `"version"` that is compatible with the one the plugin reported (the version of `nu-plugin` that it was built with, `0.118.0` here), as this is a critical part of how Nu ensures that plugins run with a compatible engine. If the versions aren't compatible, the plugin exits without answering any calls.
 
 ```json
 {
   "Hello": {
     "protocol": "nu-plugin",
-    "version": "0.116.0",
+    "version": "0.118.0",
     "features": []
   }
 }
@@ -1230,8 +1241,8 @@ Putting that together, it looks like this:
 
 ```sh
 $ ./target/release/nu_plugin_len --stdio
-json{"Hello":{"protocol":"nu-plugin","version":"0.116.0","features":[{"name":"LocalSocket"}]}}
-{"Hello":{"protocol":"nu-plugin","version":"0.116.0","features":[]}}
+json{"Hello":{"protocol":"nu-plugin","version":"0.118.0","features":[{"name":"LocalSocket"},{"name":"DateTimeZones"}]}}
+{"Hello":{"protocol":"nu-plugin","version":"0.118.0","features":[]}}
 {"Call":[0,"Signature"]}
 {"CallResponse":[0,{"Signature":[{"sig":{"name":"len","description":"calculates the length of its input","extra_description":"","search_terms":[],"required_positional":[],"optional_positional":[],"rest_positional":null,"named":[{"long":"help","short":"h","arg":null,"required":false,"desc":"Display the help message for this command","completion":null,"var_id":null,"default_value":null}],"input_output_types":[["String","Int"]],"allow_variants_without_examples":false,"is_filter":false,"creates_scope":false,"allows_unknown_args":false,"complete":null,"category":"Default"},"examples":[]}]}]}
 ```
@@ -1281,8 +1292,8 @@ This signature tells Nu everything it needs to pass data in and out of the plugi
 Now let's try simulating an invocation. Above we tested the plugin within Nu by executing the command `"hello" | len` and we got the response `5`. Of course this hides all of the typed data handling that makes Nu so powerful.
 
 ```sh
-$ echo '{"Hello":{"protocol":"nu-plugin","version":"0.116.0","features":[]}}{"Call":[0,{"Run":{"name":"len","call":{"head":{"start":100953,"end":100957},"positional":[],"named":[]},"input":{"Value":[{"String":{"val":"hello","span":{"start":100953,"end":100957}}},null]}}}]}' | target/release/nu_plugin_len --stdio
-json{"Hello":{"protocol":"nu-plugin","version":"0.116.0","features":[{"name":"LocalSocket"}]}}
+$ echo '{"Hello":{"protocol":"nu-plugin","version":"0.118.0","features":[]}}{"Call":[0,{"Run":{"name":"len","call":{"head":{"start":100953,"end":100957},"positional":[],"named":[]},"input":{"Value":[{"String":{"val":"hello","span":{"start":100953,"end":100957}}},null]}}}]}' | target/release/nu_plugin_len --stdio
+json{"Hello":{"protocol":"nu-plugin","version":"0.118.0","features":[{"name":"LocalSocket"},{"name":"DateTimeZones"}]}}
 {"CallResponse":[0,{"PipelineData":{"Value":[{"Int":{"val":5,"span":{"start":100953,"end":100957}}},null]}}]}
 ```
 
@@ -1396,7 +1407,7 @@ def send_hello():
     hello = {
         "Hello": {
             "protocol": "nu-plugin",
-            "version": "0.116.0",
+            "version": "0.118.0",
             "features": []
         }
     }
@@ -1528,7 +1539,7 @@ def send_hello():
     hello = {
         "Hello": {
             "protocol": "nu-plugin",
-            "version": "0.116.0",
+            "version": "0.118.0",
             "features": []
         }
     }
@@ -1621,14 +1632,14 @@ Finally, we add a shebang line at the top that points to our Python interpreter.
 
 Nu runs plugin files whose names end in `.py` with the `python` command found in your `PATH`, so the shebang line isn't used for them. Unless you pass `--shell`, Nu picks the interpreter from the extension:
 
-| Extension | Command that Nu runs                        |
-| --------- | ------------------------------------------- |
-| `.py`     | `python FILE --stdio`                       |
-| `.nu`     | `nu --stdin FILE --stdio`                   |
-| `.rb`     | `ruby FILE --stdio`                         |
-| `.jar`    | `java -jar FILE --stdio`                    |
-| `.sh`     | `sh FILE --stdio` on Windows only           |
-| other     | the file itself, as an executable           |
+| Extension | Command that Nu runs              |
+| --------- | --------------------------------- |
+| `.py`     | `python FILE --stdio`             |
+| `.nu`     | `nu --stdin FILE --stdio`         |
+| `.rb`     | `ruby FILE --stdio`               |
+| `.jar`    | `java -jar FILE --stdio`          |
+| `.sh`     | `sh FILE --stdio` on Windows only |
+| other     | the file itself, as an executable |
 
 Nu looks up each interpreter in `PATH`, so a `.nu` plugin runs under the first `nu` in `PATH`, which isn't necessarily the `nu` that started it. On Unix, a `.sh` file runs directly, so that its shebang line can pick `bash` or another shell. On Windows, `.bat` and `.cmd` files also run directly. In local socket mode, `--local-socket` and the socket name replace `--stdio`. If your interpreter has a different name, such as `python3`, pass its full path with `--shell` when adding the plugin:
 
