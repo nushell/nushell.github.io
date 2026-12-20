@@ -41,15 +41,15 @@ $LIMIT
 | --------------------------------------------------- | -------------------------------------- | ----------------------------- | ----- | -------------------------------- | ---------- |
 | `math max`, `math min`                              | the item itself                        | the item itself               | yes   | yes                              | error      |
 | `math median`                                       | the middle item, or the average of two | same type                     | yes   | yes                              | error      |
-| `math mode`                                         | a list of items                        | a list of items               | no    | yes                              | `[]`       |
+| `math mode`                                         | a list of items                        | a list of items               | yes   | yes                              | `[]`       |
 | `math product`                                      | int, or float if any item is a float   | not accepted                  | yes   | yes                              | error      |
 | `math stddev`                                       | float                                  | same type                     | yes   | yes                              | error      |
 | `math variance`                                     | float                                  | float, in squared bytes or ns | yes   | yes                              | error      |
 | `math abs`                                          | same type                              | same type                     | yes   | records only                     | `[]`       |
 | `math sqrt`, `math cbrt`, `math log`                | float                                  | not accepted                  | yes   | records only                     | `[]`       |
-| `math exp`, `math ln`, trigonometric and hyperbolic | float                                  | not accepted                  | no    | no                               | `[]`       |
+| `math exp`, `math ln`, trigonometric and hyperbolic | float                                  | not accepted                  | yes   | no                               | `[]`       |
 
-A range has to have an end. `1.. | math max` and `1.. | math sqrt` fail with "Range must be bounded".
+A range has to have an end. `1.. | math max` and `1.. | math sqrt` fail with "Range must be bounded". `1.. | math mode` has no such check and never finishes.
 
 ### Lists, tables and records
 
@@ -76,7 +76,7 @@ $files | math median size
 # => {north: 9, south: [7, 2]}
 ```
 
-The element-wise functions turn a list into a list of results, and an empty list into an empty list. `math abs`, `math sqrt`, `math cbrt` and `math log` do the same with a range, and they also take a record. They transform each field, and every number in a field that holds a list. Column names limit them to those fields:
+The element-wise functions turn a list or a range into a list of results, and an empty list into an empty list. `math abs`, `math sqrt`, `math cbrt` and `math log` also take a record. They transform each field, and every number in a field that holds a list. Column names limit them to those fields:
 
 ```nu
 {a: -1, b: [-2 -3]} | math abs | to nuon
@@ -286,7 +286,7 @@ The constant e is `$math.E` after `use std/math`. See [`std/math`](./standard_li
 | [`math arccosh`](/commands/docs/math_arccosh.md)                                                                                                                                     | 1 or more              |                                                               |
 | [`math arctanh`](/commands/docs/math_arctanh.md)                                                                                                                                     | -1 to 1                | `1` and `-1` give `inf` and `-inf`                            |
 
-These commands take only a number or a list of numbers, not a range, a record or column names. Input outside the range in the table is an error.
+These commands take a number, a list of numbers or a range, but not a record or column names. Input outside the limits in the table is an error.
 
 ```nu
 [0 30 90] | math sin --degrees | to nuon
@@ -338,24 +338,23 @@ Imported with `use std/random` and `use std-rfc/random`, without a `*`, both mod
 
 - Without a range, `random int` returns an int from 0 to the largest int, and `random float` a float from 0 up to, but not including, 1.
 - A range with no end goes up to the largest int or float, and a range with no start, such as `..10`, starts at 0.
-- A range that counts down, such as `5..1`, is an `invalid_range` error.
+- A range may start with a negative number, as in `random int -5..5`.
+- `random int` picks only numbers that the range contains, so `random int 0..10..50` returns a multiple of 10.
 - `random int` rejects a float range such as `1.0..2.0` with the error "float range". `random float` accepts an int range.
 
-Put a range that starts with a negative number in parentheses. Otherwise Nushell reads it as a flag:
+Ranges only count up. A range whose end is below its start holds no numbers. Nushell warns about such a range while parsing, and picking from it is an error:
 
 ```nu
-random int -5..5
-# => Error: nu::parser::unknown_flag
+random int 5..1
+# => Error: nu::shell::empty_range
 # =>
-# =>   × The `random int` command doesn't have flag `-5`.
-# =>    ╭─[repl_entry #1:1:13]
-# =>  1 │ random int -5..5
-# =>    ·             ┬
-# =>    ·             ╰── unknown flag
+# =>   × No number to pick
+# =>    ╭─[repl_entry #1:1:12]
+# =>  1 │ random int 5..1
+# =>    ·            ──┬─
+# =>    ·              ╰── this range holds no numbers
 # =>    ╰────
-# =>   help: Use `--help` to see available flags
-random int (-5..5) | describe
-# => int
+# =>   help: Ranges count up, so a range whose end is below its start, like `5..1`, is empty, and so is one that stops before its start, like `5..<5`.
 ```
 
 ### `random bool`
@@ -393,8 +392,10 @@ Both commands produce a stream, so `random binary 1GB | save noise.bin` writes t
 
 [`random pass`](/commands/docs/random_pass.md) generates a password from uppercase letters, lowercase letters, digits and these symbols: ``!@#$%^&*()_+-=[]{}|;':",.<>/?`~``.
 
-- `--chars` (`-c`) sets the length, up to 128. The default is 12. A length of 0 or more than 128 is an error. The password always holds at least one character of each kind it uses, so it is never shorter than the number of kinds.
+- `--chars` (`-c`) sets the length, up to 128. The default is 12. A length of 0 or more than 128 is an error.
 - `--no-uppercase` (`-u`), `--no-lowercase` (`-l`), `--no-numbers` (`-n`) and `--no-symbols` (`-s`) each leave out one kind of character. Leaving out all four is an error.
+- `--require-each-type` makes sure that the password holds at least one character of each of the four kinds. The length must then be at least 4, and none of the flags that leave out a kind can be used with it.
+- The characters `O`, `0`, `l`, `1` and `i` are easy to confuse, so they are left out. `--include-ambiguous` allows `O`, `0`, `l` and `1`, and `--include-similar` allows `i`, `l` and `1`.
 
 ```nu
 random pass | str length
@@ -403,10 +404,10 @@ random pass -c 0
 # => Error: nu::shell::error
 # =>
 # =>   × Password generation failed
-# =>    ╭─[repl_entry #1:1:1]
+# =>    ╭─[repl_entry #1:1:13]
 # =>  1 │ random pass -c 0
-# =>    · ─────┬─────
-# =>    ·      ╰── Password length must be greater than 0
+# =>    ·             ──┬─
+# =>    ·               ╰── Password length must be greater than 0
 # =>    ╰────
 ```
 

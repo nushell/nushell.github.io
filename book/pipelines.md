@@ -219,6 +219,19 @@ See: [Custom Commands -> Pipeline Input](custom_commands.html#pipeline-input)
 
   All three of the `$in` values are the same on each iteration, so each item is printed twice, and then the list of the returned values is displayed.
 
+  Statements that come before the first `$in` of the scope get no input. Here `length` reads nothing, and only the `$in` after it has the list:
+
+  ```nu
+  [ a b c ] | do {
+    print (length)
+    $in | length
+  }
+  # => 0
+  # => 3
+  ```
+
+  See [Pipeline Input](./custom_commands.md#pipeline-input) in Custom Commands for how to avoid this.
+
 - **_Rule 2:_** When used anywhere else in a pipeline (other than the first position), `$in` refers to the previous expression's result:
 
   Example:
@@ -301,7 +314,7 @@ See: [Custom Commands -> Pipeline Input](custom_commands.html#pipeline-input)
 
   ```nushell
   ls / | get name | $in | describe
-  # => list<string>
+  # => list<string> (stream)
   ```
 
 ### Best practice for `$in` in Multiline Code
@@ -326,7 +339,25 @@ def "date info" [] {
 
 ### Collectability of `$in`
 
-Currently, the use of `$in` on a stream in a pipeline results in a "collected" value, meaning the pipeline "waits" on the stream to complete before handling `$in` with the full results. However, this behavior is not guaranteed in future releases. To ensure that a stream is collected into a single variable, use the [`collect` command](/commands/docs/collect.html).
+When a closure or block uses `$in` once, at the start of a pipeline, a stream passes through it item by item. This works with an endless stream:
+
+```nu
+1.. | each {|i| $i * 10 } | do { $in | first 3 } | to nuon
+# => [10, 20, 30]
+```
+
+Nushell collects the stream first, waiting for its end and keeping all of it in memory, when the block uses `$in` more than once or as a value, as in `let x = $in`, `match $in` or `$in.0`. The difference shows in [`describe`](/commands/docs/describe.md):
+
+```nu
+1..3 | each {|i| $i } | do { $in | describe }
+# => list<int> (stream)
+1..3 | each {|i| $i } | do { let x = $in; $x | describe }
+# => list<int>
+```
+
+The output of an external command also stays a byte stream, so it keeps its last newline in `$in | save` or `$in | hash md5`. `view ir { ... }` shows a `collect` instruction where a block collects its input.
+
+Before Nushell 0.118, a block that used `$in` always collected its input. To collect a stream yourself, use the [`collect` command](/commands/docs/collect.html).
 
 [Streaming and collecting input](./custom_commands.md#streaming-and-collecting-input) lists the places where Nushell collects a stream for you. `collect` waits for the end of the stream and keeps all of it in memory, so a very large stream uses a lot of memory. Given a closure, `collect` runs it once with the collected value as both its parameter and `$in`, and returns what the closure returns:
 
@@ -343,9 +374,13 @@ $env.COUNT
 # => 2
 ```
 
-Collecting also lets a pipeline read and write the same file. `open notes.txt | save -f notes.txt` fails with "pipeline input and output are the same file", but `open notes.txt | collect | save -f notes.txt` works, because the file has been read completely before `save` opens it.
+Collecting also lets a pipeline read and write the same file. `open notes.txt | save -f notes.txt` fails with "pipeline input and output are the same file", but `open notes.txt | collect | save -f notes.txt` works, because the file has been read completely before `save` opens it. Nushell can't detect this when an external command reads the file. There, `save` empties the file before it has been read, so add `collect`:
 
-Likewise, avoid using `$in` when normal pipeline input will suffice, as internally `$in` forces a conversion from `PipelineData` to `Value` and _may_ result in decreased performance and/or increased memory usage.
+```nu
+^cat notes.txt | collect | save -f notes.txt
+```
+
+The same goes for a `$in` that streams, as in `^cat notes.txt | do { $in | collect | save -f notes.txt }`. Collecting the output of an external command as text drops its last newline.
 
 ## Working with External Commands
 
@@ -437,20 +472,20 @@ With an external command, `tee` copies its standard output. `--stderr` (`-e`) co
 The Basics section above describes how commands can be combined in pipelines as input, filters, or output.
 How you can use commands depends on what they offer in terms of input/output handling.
 
-You can check what a command supports with [`help <command name>`](/commands/docs/help.md), which shows the relevant *Input/output types*.
+You can check what a command supports with [`help <command name>`](/commands/docs/help.md), which shows the relevant _Input/output types_.
 The same table is available as data in the `input_output` column of [`help commands`](/commands/docs/help_commands.md).
 
 For example, `help first` (or this `help commands` query) shows that the [`first` command](/commands/docs/first.md) supports multiple input and output types:
 
 ```nu
 help commands | where name == first | get 0.input_output
-# => ╭───┬───────────┬────────╮
-# => │ # │   input   │ output │
-# => ├───┼───────────┼────────┤
-# => │ 0 │ list<any> │ any    │
-# => │ 1 │ binary    │ binary │
-# => │ 2 │ range     │ any    │
-# => ╰───┴───────────┴────────╯
+# => ╭───┬───────────┬────────────────────╮
+# => │ # │   input   │       output       │
+# => ├───┼───────────┼────────────────────┤
+# => │ 0 │ list<any> │ any                │
+# => │ 1 │ binary    │ oneof<int, binary> │
+# => │ 2 │ range     │ any                │
+# => ╰───┴───────────┴────────────────────╯
 
 [a b c] | first
 # => a
@@ -499,7 +534,7 @@ When we erroneously pipe into it, instead of unintended behavior like in the `ls
 ```nu
 echo 1sec | sleep
 # => Error: nu::parser::missing_positional
-# => 
+# =>
 # =>   × Missing required positional argument.
 # =>    ╭─[repl_entry #53:1:18]
 # =>  1 │ echo 1sec | sleep

@@ -162,7 +162,7 @@ Simple example:
 
 ```nu
 date now
-# => Mon, 12 Aug 2024 13:59:22 -0400 (now)
+# => Mon, 12 Aug 2024 13:59:22 -0400 [America/New_York] (now)
 # Format as Unix epoch
 date now | format date '%s'
 # => 1723485562
@@ -233,6 +233,19 @@ Simple example:
 # => │ 4 │ 5 │
 # => ╰───┴───╯
 ```
+
+Commands that take a list as input, such as `length` and `reverse`, also take a range, and so do `++` and the spread operator. A parameter typed as `list<int>` doesn't. Spread the range into a list there, as in `[...(1..5)]`. Ranges only count up, so `5..1` is empty, and Nushell prints a warning when it finds one in your code. To count down, write `1..5 | reverse`. `in` tests whether a number lies between the two ends:
+
+```nu
+1..5 | reverse | to nuon
+# => [5, 4, 3, 2, 1]
+5..1 | length
+# => 0
+2.5 in 1..5
+# => true
+```
+
+Before Nushell 0.118, `5..1` counted down.
 
 ::: tip
 The values of a range must be numbers, so `("a")..("z")` is an error. To make a list of characters, use the [`seq char`](/commands/docs/seq_char.html) command, and for dates use [`seq date`](/commands/docs/seq_date.html).

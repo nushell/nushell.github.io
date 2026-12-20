@@ -387,7 +387,7 @@ the next expression:
 
 This is mainly so that `...` won't be confused for the spread operator in commands such as `mv ... $dir`.
 
-The value being spread has to be a list. A range is not a list, so `[...(1..3)]` fails with `cannot_spread_as_list`. Turn the range into a list first, for example with `(1..3 | each { $in })`. The one exception is `null`, which spreads to nothing:
+The value being spread has to be a list, a range or `null`. A range gives its numbers, so `[0 ...(5..7)]` is `[0, 5, 6, 7]`. It has to have an end, and `[...(1..)]` fails with "Range must be bounded". `null` spreads to nothing:
 
 ```nu
 let x = null
