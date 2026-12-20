@@ -502,7 +502,7 @@ With <kbd>i</kbd>, <kbd>a</kbd>, <kbd>d</kbd> and <kbd>r</kbd>, \<char\> can als
 
 These Helix keys aren't available: <kbd>;</kbd>, <kbd>,</kbd>, <kbd>J</kbd>, <kbd>G</kbd>, <kbd>X</kbd>, <kbd>&gt;</kbd>, <kbd>&lt;</kbd>, the <kbd>/</kbd>, <kbd>n</kbd> and <kbd>N</kbd> search commands, and the multi-cursor commands.
 
-Keybindings for Helix mode use the `helix_normal`, `helix_select` and `helix_insert` mode names. The prompt uses `PROMPT_INDICATOR_VI_INSERT` in Helix insert mode, and `PROMPT_INDICATOR_VI_NORMAL` in normal and select mode.
+Keybindings for Helix mode use the `helix_normal`, `helix_select` and `helix_insert` mode names. The prompt uses `$env.config.prompt.vi_insert` in Helix insert mode, `$env.config.prompt.vi_normal` in normal mode and `$env.config.prompt.vi_visual` in select mode.
 
 ::: tip
 The selection in Vi visual mode and Helix mode is styled with `$env.config.color_config.selection` (reverse video by default). `$env.config.color_config.selection_cursor` styles the character under the cursor inside a selection:
@@ -855,7 +855,7 @@ $env.config.color_config.status_line_error = { fg: 'yellow' attr: b }
 
 ## Customizing the Prompt
 
-The Reedline prompt is configured using a number of environment variables. See [Prompt Configuration](./configuration.md#prompt-configuration) for details.
+The Reedline prompt is configured through `$env.config.prompt`. See [Prompt Configuration](./configuration.md#prompt-configuration) for details.
 
 ## Keybindings
 
