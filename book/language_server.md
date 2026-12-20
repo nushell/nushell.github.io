@@ -10,12 +10,12 @@ You don't run the server by hand. The editor starts `nu --lsp` and talks to it o
 
 Before it answers the editor, the server loads the same startup files as an interactive session: the plugin registry, `env.nu`, `config.nu`, and the autoload directories. Custom commands, aliases, and modules defined there, and the commands of registered plugins, are all known to the server. It completes them, shows their help, and doesn't treat calls to them as external commands. Add `-n` (`--no-config-file`) to the arguments to start from the defaults instead. The other startup flags, such as `--config`, `--env-config`, `--plugin-config`, and `--plugins`, work with `--lsp` too.
 
-While the startup files run, [`$nu.is-lsp`](./special_variables.md#nu) is `true`. [`print`](/commands/docs/print.md) writes to stderr in this mode, but the output of an external command still goes to stdout, in between the protocol messages that the editor reads from there. Skip such commands when the language server starts:
+While the startup files run, [`$nu.is-lsp`](./special_variables.md#nu) is `true`. Standard output carries the protocol, so [`print`](/commands/docs/print.md) and external commands write to stderr in this mode. External commands get no standard input, and [`input`](/commands/docs/input.md) fails with "Interactive input is unavailable in this context". You can use the variable to skip anything slow that the editor doesn't need:
 
 ```nu
 # in config.nu
 if not $nu.is-lsp {
-    ^echo "hello from config.nu"
+    ^fastfetch
 }
 ```
 
@@ -80,10 +80,11 @@ Any editor with an LSP client can use the server. Configure it to run `nu` with 
 
 The server uses standard LSP over stdin and stdout: JSON-RPC messages, each preceded by a `Content-Length` header. Editors with an LSP client handle the details, but a few of them matter when a feature doesn't work:
 
-- The server reads the project directories from the `workspaceFolders` field of the `initialize` request. It ignores `rootUri` and `rootPath`, so a client that only sends those gets no workspace-wide search. Later `workspace/didChangeWorkspaceFolders` notifications add and remove folders. A file belongs to a folder when the file's URI starts with the folder's URI.
+- The server reads the project directories from the `workspaceFolders` field of the `initialize` request. It ignores `rootUri` and `rootPath`, so a client that only sends those gets no workspace-wide search. Later `workspace/didChangeWorkspaceFolders` notifications add and remove folders. A file belongs to a folder when it's anywhere below it. If one workspace folder contains another, files in the inner one belong to the outer one.
 - The editor sends `textDocument/didOpen`, `didChange`, and `didClose` for the files you edit. The server asks for incremental changes, so each `didChange` carries only the edited range. The server works from the text it was sent, including unsaved edits.
 - The server reports the progress of workspace-wide searches with `$/progress` notifications, and sends warnings as `window/logMessage` notifications.
 - The server registers no trigger characters for completion or signature help. Most editors ask for completions while you type a word, but whether signature help appears without you asking for it depends on the editor.
+- A request that the server doesn't support, such as `textDocument/formatting`, gets the error `MethodNotFound` (code `-32601`).
 
 An `initialize` request with one workspace folder looks like this:
 
@@ -219,7 +220,7 @@ When the file isn't in a workspace folder, only the current file is searched.
 
 Renaming takes two requests. `textDocument/prepareRename` checks what is under the cursor and starts a search for every occurrence, and `textDocument/rename` turns what that search found into edits.
 
-Only variables, custom commands, and modules defined in your code can be renamed. On a built-in command, or anything else without a definition, preparation fails with `Definition not found. Not allowed to rename built-ins.` On a literal or another expression, it fails with `Rename only works for variable/command.`
+Only variables, custom commands, and modules defined in your code can be renamed. To rename a command's parameter, start from where it's declared or from any use of it in the command's body. On a built-in command, or anything else without a definition, preparation fails with `Definition not found. Not allowed to rename built-ins.` On a literal or another expression, it fails with `Rename only works for variable/command.`
 
 The search covers the same files as find references, and reports progress as `Preparing rename ...`. It has no time limit, but any other message from the editor stops it, such as a hover request or the `didChange` that a keystroke sends. The server then logs `Workspace-wide search took too long!` and ends the progress report with `interrupted.` A rename request that arrives before the search finishes is refused with `Please wait for renaming preparation to complete.` and stops the search too. A rename after a stopped search only edits what the search found before it stopped, which can be nothing at all. Start the rename again to search every file.
 
@@ -227,7 +228,7 @@ Without a workspace folder, only the current file is edited. When the command is
 
 ### Symbols
 
-Document symbols list the custom commands, variables, and modules defined in a file, as a flat list with the commands first. Editors use them for an outline view and for jumping to a symbol.
+Document symbols list the custom commands, [externs](./externs.md), variables, and modules defined in a file, as a flat list with the commands first. Editors use them for an outline view and for jumping to a symbol.
 
 Workspace symbols search the symbols of the files open in the editor and of the files they import with `use` or `source`, matching the query fuzzily. The query is case-insensitive unless it has an uppercase letter. Files in the workspace folder that aren't open or imported aren't searched.
 
@@ -253,7 +254,7 @@ The server computes the hints when the file is opened or changed and always retu
 
 ### Semantic tokens
 
-Most editors color Nushell code with a syntax grammar that only sees the text. Such a grammar can't know which multi-word names, such as `str join`, are a single command, so it may color the second word as an argument. Semantic tokens cover that one case. The server marks each call to a command whose name has more than one word, including a custom command named `git sync` or `assert equal` from the standard library, with the token type `function`. Calls to commands whose names start with `export` or `overlay` aren't marked, and neither is anything else, so the grammar still colors the rest of the file. Only full-document requests are supported.
+Most editors color Nushell code with a syntax grammar that only sees the text. Such a grammar can't know which multi-word names, such as `str join`, are a single command, so it may color the second word as an argument. Semantic tokens cover that one case. The server marks each call to a command whose name has more than one word, including a custom command named `git sync` or `assert equal` from the standard library, with the token type `function`. Calls to commands whose first word is `export` or `overlay` aren't marked, and neither is anything else, so the grammar still colors the rest of the file. Only full-document requests are supported.
 
 ## One-shot IDE flags
 
