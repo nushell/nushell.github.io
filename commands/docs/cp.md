@@ -2,7 +2,7 @@
 title: cp
 categories: |
   filesystem
-version: 0.117.0
+version: 0.118.0
 filesystem: |
   Copy files using uutils/coreutils cp.
 usage: |
@@ -36,6 +36,7 @@ contributors: false
  -  `--update, -u`: Copy only when the SOURCE file is newer than the destination file or when the destination file is missing.
  -  `--progress, -p`: Display a progress bar.
  -  `--no-clobber, -n`: Do not overwrite an existing file.
+ -  `--link, -l`: Create hard links to regular files instead of copying. Symbolic links are followed and their targets are linked (use --no-dereference to link the links themselves).
  -  `--preserve {list<string>}`: Preserve only the specified attributes (empty list means no attributes preserved)
                     if not specified only mode is preserved
                     possible values: mode, ownership (unix only), timestamps, context, link, links, xattr.
@@ -99,6 +100,12 @@ Copy file erasing all attributes.
 Copy a symbolic link without copying the target.
 ```nu
 > cp --no-dereference link-to-file newlink
+
+```
+
+Recursively create hard links to regular files instead of copying.
+```nu
+> cp -lr dir_a dir_b
 
 ```
 

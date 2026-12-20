@@ -2,7 +2,7 @@
 title: slice
 categories: |
   filters
-version: 0.117.0
+version: 0.118.0
 filters: |
   Return only the selected rows.
 usage: |
@@ -62,6 +62,28 @@ Get the next to last 2 items.
 ╭───┬───╮
 │ 0 │ 3 │
 │ 1 │ 4 │
+╰───┴───╯
+
+```
+
+Get every other item. The rows are the ones `0..2..5 | each` counts through.
+```nu
+> [a b c d e f] | slice 0..2..5
+╭───┬───╮
+│ 0 │ a │
+│ 1 │ c │
+│ 2 │ e │
+╰───┴───╯
+
+```
+
+Get items 3 down to 1. Ranges count up, so take them in order and reverse them.
+```nu
+> [a b c d e] | slice 1..3 | reverse
+╭───┬───╮
+│ 0 │ d │
+│ 1 │ c │
+│ 2 │ b │
 ╰───┴───╯
 
 ```

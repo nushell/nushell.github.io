@@ -2,7 +2,7 @@
 title: math exp
 categories: |
   math
-version: 0.117.0
+version: 0.118.0
 math: |
   Returns e raised to the power of x.
 usage: |
@@ -30,8 +30,20 @@ contributors: false
 | input        | output      |
 | ------------ | ----------- |
 | number       | float       |
+| range        | list&lt;float&gt; |
 | list&lt;number&gt; | list&lt;float&gt; |
 ## Examples
+
+Apply the exponential to a range
+```nu
+> 0..2..4 | math exp | math round --precision 4
+╭───┬───────╮
+│ 0 │  1.00 │
+│ 1 │  7.39 │
+│ 2 │ 54.60 │
+╰───┴───────╯
+
+```
 
 Get e raised to the power of zero
 ```nu

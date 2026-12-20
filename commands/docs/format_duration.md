@@ -2,11 +2,11 @@
 title: format duration
 categories: |
   strings
-version: 0.117.0
+version: 0.118.0
 strings: |
-  Outputs duration with a specified unit of time.
+  Outputs duration with a specified unit of time or in ISO 8601 format.
 usage: |
-  Outputs duration with a specified unit of time.
+  Outputs duration with a specified unit of time or in ISO 8601 format.
 editLink: false
 contributors: false
 ---
@@ -14,7 +14,7 @@ contributors: false
 
 # `format duration` for [strings](/commands/categories/strings.md)
 
-<div class='command-title'>Outputs duration with a specified unit of time.</div>
+<div class='command-title'>Outputs duration with a specified unit of time or in ISO 8601 format.</div>
 
 ## Command Type
 
@@ -24,9 +24,13 @@ contributors: false
 
 ```> format duration {flags} (format value) ...rest```
 
+## Flags
+
+ -  `--iso8601`: Format duration as an ISO 8601 duration string.
+
 ## Parameters
 
- -  `format value`: The unit in which to display the duration.
+ -  `format value`: The unit in which to display the duration. Required without `--iso8601`.
  -  `...rest`: For a data structure input, format duration at the given cell paths.
 
 
@@ -59,4 +63,20 @@ Convert duration to µs as a string if unit asked for was us.
 ```nu
 > 1sec | format duration us
 1000000 µs
+```
+
+Format a duration as an ISO 8601 duration string.
+```nu
+> 1hr + 59sec | format duration --iso8601
+PT1H59S
+```
+
+Format durations in a list as ISO 8601 duration strings.
+```nu
+> [0sec 1min] | format duration --iso8601
+╭───┬──────╮
+│ 0 │ PT0S │
+│ 1 │ PT1M │
+╰───┴──────╯
+
 ```

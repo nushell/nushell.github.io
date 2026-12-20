@@ -2,7 +2,7 @@
 title: cd
 categories: |
   filesystem
-version: 0.117.0
+version: 0.118.0
 filesystem: |
   Change the current working directory.
 usage: |

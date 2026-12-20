@@ -2,7 +2,7 @@
 title: mktemp
 categories: |
   filesystem
-version: 0.117.0
+version: 0.118.0
 filesystem: |
   Create temporary files or directories using uutils/coreutils mktemp.
 usage: |

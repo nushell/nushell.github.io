@@ -2,7 +2,7 @@
 title: tui textbox
 categories: |
   viewers
-version: 0.117.0
+version: 0.118.0
 viewers: |
   Add an editable text field. Tab to focus it, then type.
 usage: |

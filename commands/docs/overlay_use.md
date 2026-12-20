@@ -2,7 +2,7 @@
 title: overlay use
 categories: |
   core
-version: 0.117.0
+version: 0.118.0
 core: |
   Use definitions from a module as an overlay.
 usage: |
@@ -27,7 +27,7 @@ contributors: false
 ## Flags
 
  -  `--prefix, -p`: Prepend module name to the imported commands and aliases.
- -  `--reload, -r`: If the overlay already exists, reload its definitions and environment.
+ -  `--reload, -r`: If the overlay already exists, load its definitions and run its `export-env` again, even if its file didn't change.
 
 ## Parameters
 
@@ -75,5 +75,9 @@ Create an overlay from a file.
 ```
 
 ## Notes
+Running `overlay use` again reads the module's file again if it changed. Commands, constants and submodules deleted from the file go away.
+
+The current directory stays the same unless the module's `export-env` changes it.
+
 This command is a parser keyword. For details, check:
   https://www.nushell.sh/book/thinking_in_nu.html

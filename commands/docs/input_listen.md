@@ -2,7 +2,7 @@
 title: input listen
 categories: |
   platform
-version: 0.117.0
+version: 0.118.0
 platform: |
   Listen for user interface events.
 usage: |
@@ -27,15 +27,15 @@ contributors: false
 ## Flags
 
  -  `--types, -t {list<string>}`: Listen for event of specified types only (can be one of: focus, key, mouse, paste, resize).
- -  `--raw, -r`: Add raw_code field with numeric value of keycode and raw_flags with bit mask flags.
+ -  `--raw, -r`: Add a raw_modifiers bit mask to key and mouse events, plus raw_code with the numeric value of the keycode for character keys.
  -  `--timeout, -o {duration}`: How long to wait for input before returning.
 
 
 ## Input/output types:
 
-| input   | output                                                                        |
-| ------- | ----------------------------------------------------------------------------- |
-| nothing | record&lt;type: string, key_type: string, code: string, modifiers: list&lt;string&gt;&gt; |
+| input   | output               |
+| ------- | -------------------- |
+| nothing | record&lt;type: string&gt; |
 ## Examples
 
 Listen for a keyboard shortcut and find out how nu receives it.
@@ -54,9 +54,16 @@ corresponding record, distinguished by type field:
     { type: paste content: <string> }
     { type: resize col: <int> row: <int> }
 ```
+With --raw, key and mouse records also get `raw_modifiers: <int>` (the modifier bit mask),
+and key records for char keys get `raw_code: <int>` (the character's code point).
 There are 6 `modifier` variants: shift, control, alt, super, hyper, meta.
-There are 4 `key_type` variants:
+There are 5 `key_type` variants:
     f - f1, f2, f3 ... keys
     char - alphanumeric and special symbols (a, A, 1, $ ...)
     media - dedicated media keys (play, pause, tracknext ...)
+    modifier - a modifier key on its own (leftshift, rightalt ...). Terminals send these only in
+               the kitty keyboard protocol's report-all-keys mode, which `input listen` doesn't turn on
     other - keys not falling under previous categories (up, down, backspace, enter ...)
+Some terminals send a focus event whenever focus reporting is turned on, so `input listen`
+returns `{type: focus event: gained}` right away. To wait for other events instead, leave
+focus out of --types, for example `input listen --types [key mouse paste resize]`.

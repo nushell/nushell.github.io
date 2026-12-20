@@ -2,7 +2,7 @@
 title: config default
 categories: |
   env
-version: 0.117.0
+version: 0.118.0
 env: |
   Show the default configuration.
 usage: |
@@ -45,4 +45,4 @@ Reset the keybindings to the defaults, then add one of your own. Assigning the d
 ```
 
 ## Notes
-The defaults nushell itself ships, whatever `$env.config` holds now. For `keybindings` and `menus` that is the list of entries nushell adds, such as the Tab completion menu, and not reedline's own base bindings (see `keybindings default`).
+The defaults nushell itself ships, whatever `$env.config` holds now. For `keybindings` and `menus` that is the list of entries nushell adds, such as the Tab completion menu, and not reedline's own base bindings (see `keybindings default`). `prompt.left` and `prompt.right` are the closures nushell installs at startup, and `null` when it was started without config files.

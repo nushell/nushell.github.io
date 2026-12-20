@@ -2,7 +2,7 @@
 title: split cell-path
 categories: |
   conversions
-version: 0.117.0
+version: 0.118.0
 conversions: |
   Split a cell-path into its components.
 usage: |

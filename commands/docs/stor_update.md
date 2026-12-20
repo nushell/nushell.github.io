@@ -2,7 +2,7 @@
 title: stor update
 categories: |
   database
-version: 0.117.0
+version: 0.118.0
 database: |
   Update information in a specified table in the in-memory sqlite database.
 usage: |

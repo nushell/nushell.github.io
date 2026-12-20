@@ -2,7 +2,7 @@
 title: idx files
 categories: |
   filesystem
-version: 0.117.0
+version: 0.118.0
 filesystem: |
   List indexed files, or fuzzy-match files by query.
 usage: |

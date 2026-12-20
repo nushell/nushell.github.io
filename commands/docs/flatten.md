@@ -2,7 +2,7 @@
 title: flatten
 categories: |
   filters
-version: 0.117.0
+version: 0.118.0
 filters: |
   Flatten a table by extracting nested values.
 usage: |

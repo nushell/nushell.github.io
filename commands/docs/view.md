@@ -2,7 +2,7 @@
 title: view
 categories: |
   debug
-version: 0.117.0
+version: 0.118.0
 debug: |
   Various commands for viewing debug information.
 usage: |

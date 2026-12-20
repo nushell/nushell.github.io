@@ -2,7 +2,7 @@
 title: str ends-with
 categories: |
   strings
-version: 0.117.0
+version: 0.118.0
 strings: |
   Check if an input ends with a string.
 usage: |

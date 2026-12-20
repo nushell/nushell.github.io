@@ -2,7 +2,7 @@
 title: headers
 categories: |
   filters
-version: 0.117.0
+version: 0.118.0
 filters: |
   Use the first row of the table as column names.
 usage: |
@@ -52,5 +52,16 @@ Columns which don't have data in their first row are removed
 │ 0 │ 1 │ 2 │ 3 │
 │ 1 │ 1 │ 2 │ 3 │
 ╰───┴───┴───┴───╯
+
+```
+
+Repeated names are renamed with a numeric suffix
+```nu
+> [[a b c]; [x x x] [1 2 3]] | headers
+╭───┬───┬─────┬─────╮
+│ # │ x │ x_1 │ x_2 │
+├───┼───┼─────┼─────┤
+│ 0 │ 1 │   2 │   3 │
+╰───┴───┴─────┴─────╯
 
 ```

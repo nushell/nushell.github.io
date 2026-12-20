@@ -2,7 +2,7 @@
 title: str substring
 categories: |
   strings
-version: 0.117.0
+version: 0.118.0
 strings: |
   Get part of a string. Note that the first character of a string is index 0.
 usage: |
@@ -31,7 +31,7 @@ contributors: false
 
 ## Parameters
 
- -  `range`: The indexes to substring [start end].
+ -  `range`: The range of indexes to take. A negative end counts back from the end of the string.
  -  `...rest`: For a data structure input, turn strings at the given cell paths into substrings.
 
 

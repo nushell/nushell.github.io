@@ -2,7 +2,7 @@
 title: idx init
 categories: |
   filesystem
-version: 0.117.0
+version: 0.118.0
 filesystem: |
   Initialize the in-memory idx index for a path.
 usage: |

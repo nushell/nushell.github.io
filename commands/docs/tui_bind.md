@@ -2,7 +2,7 @@
 title: tui bind
 categories: |
   viewers
-version: 0.117.0
+version: 0.118.0
 viewers: |
   Run a hook when a key is pressed anywhere in the TUI.
 usage: |
@@ -24,9 +24,14 @@ contributors: false
 
 ```> tui bind {flags} (key) (hook)```
 
+## Flags
+
+ -  `--when {string}`: Only while this widget id is focused; a hook returning nothing passes the key on.
+ -  `--label {string}`: What the key panel says this bind does, while a sequence awaits its next key.
+
 ## Parameters
 
- -  `key`: Chord like 'ctrl+s', or a {modifier, keycode} record.
+ -  `key`: Chord like 'ctrl+s', a sequence like 'm s', or a {modifier, keycode} record.
  -  `hook`: Closure run with the state record.
 
 
@@ -51,6 +56,24 @@ Submit the highlighted row's name with s
 
 ```
 
+Page a PDF preview with PgDn only while the preview is focused
+```nu
+> ls | tui split [(tui table) (tui preview --id view --on-change {|| {page: 1} } {|row, ctx| pdftoppm -png -singlefile -f $ctx.page -l $ctx.page $row.name | complete | get stdout })] | tui bind --when view pagedown {|s| {action: context, id: view, value: {page: ($s.values.view.context.page + 1)}} } | tui run
+
+```
+
+Choose the columns with a two-key sequence; `m` alone shows the choices
+```nu
+> ls | tui table --id files --columns [name size] | tui bind "m s" --label "size" {|| {action: columns, id: files, columns: [name size]} } | tui bind "m t" --label "modified" {|| {action: columns, id: files, columns: [name modified]} } | tui run
+
+```
+
+Jump to the last row with g
+```nu
+> [a b c] | tui table --id t | tui bind g {|state| {action: select, id: t, index: 2} } | tui debug --keys g | get values.t.row
+
+```
+
 Use a reedline-style key record
 ```nu
 > [a b] | tui table | tui bind {modifier: control, keycode: char_q} {|| {action: quit} } | tui debug --keys ctrl+q | get action
@@ -58,8 +81,16 @@ Use a reedline-style key record
 ```
 
 ## Notes
-The key is a chord string like `ctrl+s`, `alt+r`, `f5`, or `x`, or a reedline-style record `{modifier: control, keycode: char_s}` as in `$env.config.keybindings`.
+The key is a chord string like `ctrl+s`, `alt+r`, `f5`, or `x`, or a reedline-style record `{modifier: control, keycode: char_s}` as in `$env.config.keybindings`. Chords separated by spaces make a sequence: `m s` fires on `m` then `s`. After `m`, a panel lists the keys that can follow with their `--label`s; a key that continues no sequence cancels it.
 
-The hook receives the state record (`{action, focused, selected, page, values, rows, live}`) as `$in` and as its first parameter. Return nothing to change nothing, a value to replace the data list, or `{action: submit, selected: ...}` / `{action: quit}` to end the TUI.
+The hook receives the state record (`{action, focused, selected, page, values, rows, live, context}`) as `$in` and as its first parameter. Return nothing to change nothing, a value to replace the data list, or `{action: submit, selected: ...}` / `{action: quit}` to end the TUI.
+
+A hook can also change one widget: `{action: focus, id: view}`; `{action: resize, id: layout, sizes: [0 1fr]}` gives a split new sizes; `{action: context, value: {dir: /tmp}}` merges into the app's `tui context` record (`$state.context`), and with `id: view` into that widget's part of it, running the closures that see the change again; `{action: scroll, id: view, line: 40}` scrolls a preview's text (a negative line counts from the end); `{action: columns, id: files, columns: [name size]}` changes which columns a table shows; `{action: select, id: files, index: 3}` moves a table, tree, or select's highlight to that row (counted as `values.<id>.index` counts; without `id` the focused list moves; add `data: [...]` to replace the rows first). A list of such records applies each in turn, and `{action: data, value: [...]}` in such a list replaces the data as a returned list would, so new rows and a highlight can go together. `action` is reserved: a record naming an unknown action, or a list mixing actions with other values, is an error, so return rows that have an `action` column as `{action: data, value: $rows}`.
+
+`{action: suspend, hook: {|state| ... }}` lends the terminal to the hook: raw mode and mouse capture go off, the normal screen comes back, and a full-screen program (an editor, fzf) can run; what the hook returns is then applied as above, so a list replaces the data and nothing leaves things as they were. Add `area: <widget id>` to keep the TUI on screen round the hook's output instead: the cursor starts at that widget's top-left corner and `$state.area` holds its `{x, y, width, height}`, for a program that can draw in a region (fzf with `--height` and `--margin`).
+
+A key cannot both fire on its own and start a sequence: `tui bind m` beside `tui bind "m s"` is an error when both have the same `--when`, or either has none and so is live whatever is focused.
+
+`--when <id>` scopes the bind to the time that widget is focused; an id no widget has is an error when the TUI starts. If the hook then returns nothing, the key goes on to the widget as if the bind were not there, so a bind can claim a key for some rows and leave it for others.
 
 Binds take precedence over the built-in keys, except Ctrl+C. A bind without a modifier does not fire while typing in a search or text box.

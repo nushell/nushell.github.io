@@ -2,11 +2,11 @@
 title: source
 categories: |
   core
-version: 0.117.0
+version: 0.118.0
 core: |
-  Runs a script file in the current context.
+  Includes a script file in the current scope at parse time and runs statements outside of custom commands.
 usage: |
-  Runs a script file in the current context.
+  Includes a script file in the current scope at parse time and runs statements outside of custom commands.
 editLink: false
 contributors: false
 ---
@@ -14,7 +14,7 @@ contributors: false
 
 # `source` for [core](/commands/categories/core.md)
 
-<div class='command-title'>Runs a script file in the current context.</div>
+<div class='command-title'>Includes a script file in the current scope at parse time and runs statements outside of custom commands.</div>
 
 ## Command Type
 
@@ -36,13 +36,13 @@ contributors: false
 | any   | any    |
 ## Examples
 
-Runs foo.nu in the current context.
+Includes foo.nu in the current scope.
 ```nu
 > source foo.nu
 
 ```
 
-Runs foo.nu in current context and call the command defined, suppose foo.nu has content: `def say-hi [] { echo 'Hi!' }`.
+Includes foo.nu in the current scope and calls the command defined, suppose foo.nu has content: `def say-hi [] { echo 'Hi!' }`.
 ```nu
 > source ./foo.nu; say-hi
 
@@ -61,5 +61,5 @@ Source can be used with const variables.
 ```
 
 ## Notes
-This command is a parser keyword. For details, check:
+This command is a parser keyword. The file is read and parsed before the script runs, so the path must be a literal or a constant, not the value of a variable. Definitions in the file become available at parse time, but any other top-level statements in the file are run when `source` is evaluated. For details, check:
   https://www.nushell.sh/book/thinking_in_nu.html

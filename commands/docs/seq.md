@@ -2,7 +2,7 @@
 title: seq
 categories: |
   generators
-version: 0.117.0
+version: 0.118.0
 generators: |
   Output sequences of numbers.
 usage: |

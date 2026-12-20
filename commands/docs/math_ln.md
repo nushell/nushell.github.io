@@ -2,7 +2,7 @@
 title: math ln
 categories: |
   math
-version: 0.117.0
+version: 0.118.0
 math: |
   Returns the natural logarithm. Base: (math e).
 usage: |
@@ -30,8 +30,20 @@ contributors: false
 | input        | output      |
 | ------------ | ----------- |
 | number       | float       |
+| range        | list&lt;float&gt; |
 | list&lt;number&gt; | list&lt;float&gt; |
 ## Examples
+
+Apply the natural logarithm to a range
+```nu
+> 1..3..5 | math ln | math round --precision 4
+╭───┬──────╮
+│ 0 │ 0.00 │
+│ 1 │ 1.10 │
+│ 2 │ 1.61 │
+╰───┴──────╯
+
+```
 
 Get the natural logarithm of e
 ```nu

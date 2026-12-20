@@ -2,7 +2,7 @@
 title: str length
 categories: |
   strings
-version: 0.117.0
+version: 0.118.0
 strings: |
   Output the length of any strings in the pipeline.
 usage: |

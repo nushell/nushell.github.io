@@ -2,7 +2,7 @@
 title: drop nth
 categories: |
   filters
-version: 0.117.0
+version: 0.118.0
 filters: |
   Drop the selected rows.
 usage: |
@@ -107,6 +107,16 @@ Drop rows 3,4,5
 │ 0 │ 0 │
 │ 1 │ 1 │
 │ 2 │ 2 │
+╰───┴───╯
+
+```
+
+Drop every row but the first and the last. A negative end counts back from the end, as in `slice`.
+```nu
+> [0,1,2,3,4,5] | drop nth 1..-2
+╭───┬───╮
+│ 0 │ 0 │
+│ 1 │ 5 │
 ╰───┴───╯
 
 ```

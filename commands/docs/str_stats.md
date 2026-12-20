@@ -2,7 +2,7 @@
 title: str stats
 categories: |
   strings
-version: 0.117.0
+version: 0.118.0
 strings: |
   Gather word count statistics on the text.
 usage: |

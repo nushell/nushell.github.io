@@ -2,7 +2,7 @@
 title: attr structured
 categories: |
   core
-version: 0.117.0
+version: 0.118.0
 core: |
   Attribute for getting structured output from an external command.
 usage: |
@@ -24,6 +24,10 @@ contributors: false
 
 ```> attr structured {flags} (args) (decode)```
 
+## Flags
+
+ -  `--pipe-only`: Only decode when nushell uses the output; at the terminal run as written, keeping the command's terminal, help and watch modes.
+
 ## Parameters
 
  -  `args`: Arguments that make the external command print structured output.
@@ -32,9 +36,9 @@ contributors: false
 
 ## Input/output types:
 
-| input   | output                                      |
-| ------- | ------------------------------------------- |
-| nothing | record&lt;args: list&lt;string&gt;, decode: closure&gt; |
+| input   | output                                                       |
+| ------- | ------------------------------------------------------------ |
+| nothing | record&lt;args: list&lt;string&gt;, decode: closure, pipe_only: bool&gt; |
 ## Examples
 
 Get the changed files from `git status --porcelain` as a table.
@@ -69,9 +73,29 @@ Get pods from kubectl as a table when the output is piped into `where`.
 
 ```
 
-## Notes
-When the output of the extern is used by nushell (piped into an internal command or collected into a variable), the arguments are added right after the command's name and the output is decoded with the block. When the output goes to the terminal, `print`, a file, `ignore`, `save`, `tee`, `complete` or another external command (`run-external` included), the command runs as written. The same holds when the extern is the last command of a `do` block or a custom command. Calling the command with a caret, like `^git status`, always runs it as written.
+Get the outdated npm packages, although `npm outdated` exits with 1 when there are any.
+```nu
+> @structured [--json] { complete | get stdout | from json }
+    extern "npm outdated" []
+    npm outdated | columns
 
-The arguments come before the user's own, so a format flag the user passes can override them and break the decode, as in `kubectl get pods -o wide`. Use a caret call for that. `tee` passes the command's own output on to the commands after it. When an extern has more than one `@structured`, the last one is used.
+```
+
+Show `pip list` as a table only when piped, keeping pip's own text, `--help` and colors in the terminal.
+```nu
+> @structured --pipe-only [--format=json] { from json }
+    extern "pip list" []
+    pip list
+
+```
+
+## Notes
+When the output of the extern is used by nushell (piped into an internal command or collected into a variable) or is the result shown in the terminal (the last statement at the prompt or of a script), the arguments are added right after the command's name and the output is decoded with the block. When the output goes to `print`, a file, `ignore`, `save`, `tee`, `complete` or another external command (`run-external` included), the command runs as written. The same holds when the extern is the last command of a `do` block or a custom command. A statement whose result is discarded, one followed by `;` or a newline, a loop body or a hook, also runs as written, so the command prints its own text. With `--pipe-only`, output shown in the terminal is not decoded either, so only output nushell uses is. Calling the command with a caret, like `^git status`, always runs it as written.
+
+Decoding at the terminal has costs. The arguments come before the user's own at the terminal too, so a call they don't fit is decoded as well and comes out mangled: `pip list --help` shows its usage text as a record, and a format flag the user passes, as in `kubectl get pods -o wide`, can override them and break the decode. The command's output is captured instead of going to the terminal, so a command that checks for one leaves out its colors, pager and progress output. A block that collects its input, like `from json`, shows nothing until the command exits, which holds back watch modes such as `kubectl get pods -w`. For one call, use a caret call, like `^pip list --help`. For a command whose terminal output should stay its own, define the extern with `--pipe-only`.
+
+When the command exits with a non-zero code, the error is reported as for any external command, following `display_errors.exit_code`. The block's input fails before the block sees the output, so a block that reads it as text shows nothing from a failing command. For a command whose output is still useful when it exits non-zero, start the block with `complete`, which gives the `stdout` and `exit_code` without failing. The exit code is then up to the block, and isn't reported. Only stdout reaches the block: a command's stderr goes to the terminal.
+
+`tee` passes the command's own output on to the commands after it. When an extern has more than one `@structured`, the last one is used.
 
 Like a `def` body, the block can read `$in`, `$env`, constants and the `let` variables declared before the extern, but not `mut` variables.

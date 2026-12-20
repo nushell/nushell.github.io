@@ -2,7 +2,7 @@
 title: date now
 categories: |
   date
-version: 0.117.0
+version: 0.118.0
 date: |
   Get the current date.
 usage: |
@@ -56,8 +56,17 @@ Get the time duration since a more specific time.
 
 ```
 
-Get current time and format it in the debug format (RFC 2822 with timezone).
+Get current time and format it in the debug format (RFC 2822, with the time zone's name when the system names it).
 ```nu
 > date now | debug
 
 ```
+
+Get the name of the system time zone.
+```nu
+> date now | format date '%:Q'
+
+```
+
+## Notes
+The date is in the system time zone. When the system names its zone, through the TZ environment variable or /etc/localtime, the date keeps it, so `format date '%Z'` prints its abbreviation and arithmetic follows its daylight saving time changes. Otherwise the date has only the zone's current offset.

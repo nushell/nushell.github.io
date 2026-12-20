@@ -2,7 +2,7 @@
 title: from ssv
 categories: |
   formats
-version: 0.117.0
+version: 0.118.0
 formats: |
   Parse text as space-separated values and create a table. The default minimum number of spaces counted as a separator is 2.
 usage: |
@@ -62,3 +62,6 @@ Converts ssv formatted string to table but not treating the first row as column 
 ╰───┴─────────┴─────────╯
 
 ```
+
+## Notes
+Rows are streamed as they arrive. With both --aligned-columns and --noheaders, all rows are needed to determine column positions.

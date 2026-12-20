@@ -2,7 +2,7 @@
 title: table
 categories: |
   viewers
-version: 0.117.0
+version: 0.118.0
 viewers: |
   Render the table.
 usage: |
@@ -29,6 +29,7 @@ contributors: false
  -  `--theme, -t {string}`: Set a table mode/theme.
  -  `--index, -i {any}`: Enable (true) or disable (false) the #/index column or set the starting index.
  -  `--width, -w {int}`: Number of terminal columns wide (not output columns).
+ -  `--no-headers`: Hide column headers, including repeated footers. With --theme markdown, the output is no longer a Markdown table.
  -  `--expand, -e`: Expand the table structure in a light mode.
  -  `--expand-deep, -d {int}`: An expand limit of recursion which will take place, must be used with --expand.
  -  `--flatten`: Flatten simple arrays.
@@ -115,6 +116,12 @@ Set the starting number of the #/index column to 100 for a single run
 Force hiding of the #/index column for a single run
 ```nu
 > [[a b]; [1 2] [3 [4 4]]] | table -i false
+
+```
+
+Render a table without column headers
+```nu
+> [[a b]; [1 2] [3 4]] | table --no-headers
 
 ```
 

@@ -2,7 +2,7 @@
 title: join
 categories: |
   filters
-version: 0.117.0
+version: 0.118.0
 filters: |
   Join two tables.
 usage: |
@@ -104,4 +104,6 @@ Left join a table whose rows all lack the join column by adding the column first
 ```
 
 ## Notes
+Join keys use strict value equality. For example, `1`, `1.0`, and `"1"` are distinct keys. A `null` key matches another `null` key. If the non-null join keys in each table each have a single type and the two types differ (other than `list` and `range`), the join fails with a type-mismatch error; convert one of the join columns first, for example with `into int <column>`. Columns with mixed key types skip this check.
+
 If the input table or the right table has rows but none of them has its join column (`left-on` for the input, `right-on` for the right table), the join fails with a column-not-found error. This applies to every join type, including --left, --right, --outer and --anti. An empty table passes this check. In a table where only some rows have the join column, the other rows join as non-matching rows. To join a table whose rows all lack the column, add it first, for example with `default null <column>`.

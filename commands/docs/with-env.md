@@ -2,7 +2,7 @@
 title: with-env
 categories: |
   env
-version: 0.117.0
+version: 0.118.0
 env: |
   Runs a block with temporary environment variables. A config record updates the configuration for the duration of the block.
 usage: |

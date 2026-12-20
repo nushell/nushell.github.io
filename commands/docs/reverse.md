@@ -2,11 +2,11 @@
 title: reverse
 categories: |
   filters
-version: 0.117.0
+version: 0.118.0
 filters: |
-  Reverses the input list or table.
+  Reverses the input list, table or range.
 usage: |
-  Reverses the input list or table.
+  Reverses the input list, table or range.
 editLink: false
 contributors: false
 ---
@@ -14,7 +14,7 @@ contributors: false
 
 # `reverse` for [filters](/commands/categories/filters.md)
 
-<div class='command-title'>Reverses the input list or table.</div>
+<div class='command-title'>Reverses the input list, table or range.</div>
 
 ## Command Type
 
@@ -30,6 +30,7 @@ contributors: false
 | input     | output    |
 | --------- | --------- |
 | list&lt;any&gt; | list&lt;any&gt; |
+| range     | list&lt;any&gt; |
 ## Examples
 
 Reverse a list.
@@ -40,6 +41,18 @@ Reverse a list.
 │ 1 │ 2 │
 │ 2 │ 1 │
 │ 3 │ 0 │
+╰───┴───╯
+
+```
+
+Reverse a range.
+```nu
+> 1..4 | reverse
+╭───┬───╮
+│ 0 │ 4 │
+│ 1 │ 3 │
+│ 2 │ 2 │
+│ 3 │ 1 │
 ╰───┴───╯
 
 ```
