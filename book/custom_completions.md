@@ -80,6 +80,7 @@ If you want to choose how your completions are filtered and sorted, you can also
 - `case_sensitive` - Set to `true` for the custom completions to be matched case sensitively, `false` otherwise. Used for overriding `$env.config.completions.case_sensitive`.
 - `completion_algorithm` - Set this to `prefix`, `substring`, or `fuzzy` to choose how your completions are matched against the typed text. Used for overriding `$env.config.completions.algorithm`.
 - `match_description` - Set this to `true` to also match the typed text against each suggestion's description, in addition to its value. The inserted completion is still the suggestion's value. By default, this is `false`.
+- `cache` - Set this to `false` when the answer can change from one prompt to the next. See [Caching](#caching).
 
 The record can also have a `fallback` key, described in [Adding to the Built-in Completions](#adding-to-the-built-in-completions).
 
@@ -158,6 +159,22 @@ def build [target: string@"nu-complete preset"] { }
 # => │ 3 │ src/      │
 # => ╰───┴───────────╯
 ```
+
+### Caching
+
+Nushell remembers what a completer returned for a line, also after you've run other commands, so the menu opens faster the next time. It asks the completer again after you change the directory, `PATH` or the config, define a command, or add or remove a file in the current directory. That's a problem when the answer depends on something else, such as the running processes, another environment variable, or a file in another directory. Return `cache: false` to get a fresh answer at every prompt:
+
+```nu
+def "nu-complete pids" [] {
+    {
+        completions: (ps | each {|p| {value: $"($p.pid)", description: $p.name} })
+        options: {cache: false}
+    }
+}
+def stop [pid: string@"nu-complete pids"] { kill ($pid | into int) }
+```
+
+[Interactive completers](#interactive-completers) and plugins are never cached, and neither is a completer that fails or returns `null`. `$env.config.completions.cache_size` sets how many answers Nushell keeps, 100 by default, and `0` turns the cache off for all completers.
 
 ## Modules and Custom Completions
 
@@ -370,7 +387,7 @@ def deploy [...args: string] { $args }
 # => ╰───┴───────────╯
 ```
 
-A command can have both a command-wide completer and completers on some of its parameters. A parameter's own completer runs first, and the command-wide completer answers only where that one returns `null` or sets `fallback: true`, and for parameters that have no completer. When you complete a flag name, Nushell lists the command's declared flags first, then adds whatever the command-wide completer returns, leaving out values it has already listed:
+A command can have both a command-wide completer and completers on some of its parameters. A parameter's own completer runs first, and the command-wide completer answers only where that one returns `null` or sets `fallback: true`, and for parameters that have no completer. Flag names are different. After a `-`, Nushell lists the command's declared flags first, then adds whatever the command-wide completer returns, leaving out values it has already listed. It does that even when the argument has a completer of its own that answers. With `@complete external`, the external completer's answers are added in the same way:
 
 ```nu
 def "nu-complete stages" [] { [staging production] }
@@ -465,7 +482,7 @@ def my-command [commit: string@my_commits] {
 
 ## Interactive Completers
 
-Completers normally run in the background, on a separate thread with no access to the terminal's input, so a slow completer never blocks the line editor. A completer that needs the terminal, such as one that launches a fuzzy finder like `fzf` or uses [`input list`](/commands/docs/input_list.md), must be marked with the [`@interactive`](/commands/docs/attr_interactive.md) attribute. It then runs in the foreground with the terminal to itself:
+Completers normally run in the background, on a separate thread with no access to the terminal's input, so a slow completer never blocks the line editor. Anything a completer prints shows up above the prompt. A completer that needs the terminal, such as one that launches a fuzzy finder like `fzf` or uses [`input list`](/commands/docs/input_list.md), must be marked with the [`@interactive`](/commands/docs/attr_interactive.md) attribute. It then runs in the foreground with the terminal to itself:
 
 ```nu
 @interactive
@@ -596,7 +613,7 @@ For this, set `$env.config.completions.external.completer` in `config.nu` to a [
 
 Most external completers only need `$place.command`, the command being completed as a list of words. For example, typing `git checkout ma` and pressing <kbd>Tab</kbd> gives the closure `[git, checkout, ma]`, and typing `my-command --arg1 ` gives `[my-command, --arg1, ""]`, with an empty string for the argument that hasn't been typed yet. Aliases are already expanded: if `gco` is an alias for `git checkout`, typing `gco ma` also gives `[git, checkout, ma]`.
 
-You can configure the closure to run an external completer, such as [carapace](https://github.com/carapace-sh/carapace-bin). To give one external command its own completions instead, see [Generating completions for an external command](/cookbook/system.md#generating-completions-for-an-external-command). This example will enable carapace external completions:
+You can configure the closure to run an external completer, such as [carapace](https://github.com/carapace-sh/carapace-bin). To give one external command its own completions instead, see [Generating completions for an external command](/cookbook/system.md#generating-completions-for-an-external-command). If the command's `-h` and `--help` print different things, add `--tool-help`. This example will enable carapace external completions:
 
 ```nu
 $env.config.completions.external.completer = {|place|

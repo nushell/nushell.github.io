@@ -313,6 +313,18 @@ $orders | join --anti $shipped id order_id
 # => ╰───┴────┴──────────╯
 ```
 
+Two values match only when they have the same type, so the int `1` doesn't match the string `"1"`. If one join column holds only strings and the other only ints, nothing could match, and `join` fails with an `Incompatible join key types` error. That often happens with data from `open orders.csv`, `detect columns`, or `parse`, where every value is a string. Convert the column first:
+
+```nu
+let orders = "id,item\n1,apple\n2,pear" | from csv
+$orders | into int id | join [[id customer]; [1 alice]] id
+# => ╭───┬────┬───────┬──────────╮
+# => │ # │ id │ item  │ customer │
+# => ├───┼────┼───────┼──────────┤
+# => │ 0 │  1 │ apple │ alice    │
+# => ╰───┴────┴───────┴──────────╯
+```
+
 If the right table has a column with the same name as one in the left table, `join` renames the right one with a `_` suffix, so `name` becomes `name_`. See [`join`](/lang-guide/chapters/filters/changing_data.md#join) in the Language Guide for `--prefix`, `--suffix`, and what happens when a table lacks the join column.
 
 ### Adding a new Column
@@ -428,7 +440,7 @@ ls | rename filename filetype filesize date | first 5
 # => ╰───┴───────────────┴──────────┴──────────┴────────────╯
 ```
 
-The new names apply to the columns in order. With fewer names than columns, the remaining columns keep their names, and extra names are ignored. To rename one column without listing the ones before it, use `--column` with a record of old and new names, and to compute every new name from the old one, use `--block` with a closure:
+The new names apply to the columns in order. With fewer names than columns, the remaining columns keep their names, and extra names are ignored. To rename one column without listing the ones before it, use `--column` with a record of old and new names. Every row has to have the old column, or `rename` fails. To compute every new name from the old one, use `--block` with a closure:
 
 ```nu
 ls | rename --column {name: filename}
@@ -657,8 +669,9 @@ The `table` command also has multiple options for _changing_ the rendering of a 
 - `-e` to expand data that would normally be collapsed when rendering. Compare `scope modules | table` to `scope modules | table -e`.
 - `-e -d 1` (`--expand-deep 1`) to expand only one level of nesting and summarize anything deeper. `-d` has no effect without `-e`.
 - `-e --flatten` to show a list of simple values on one line inside its cell, separated by spaces or by the string given to `--flatten-separator`. Like `-d`, it needs `-e`.
-- `-c` (`--collapse`) to draw nested data as merged cells instead of nested tables. This view has no `#` column.
+- `-c` (`--collapse`) to draw nested data as merged cells instead of nested tables. This view has no `#` column unless you add `--index`, as in `table --collapse --index true`.
 - `-i false` to hide the `index`/`#` column, or `-i 1` to number the rows starting at `1`.
+- `--no-headers` to leave out the row of column names.
 - `-a 5` to abbreviate the table to just the first and last 5 entries
 - `-t light` (`--theme`) to draw this one table with a different border style than [`$env.config.table.mode`](/book/coloring_and_theming.md#table-borders). `table --list` shows the theme names.
 - `-w 80` (`--width`) to fit the table into 80 terminal columns instead of the terminal's width.
@@ -687,4 +700,11 @@ $t | table --collapse
 # => ├──────────┼────────┤
 # => │ reedline │ editor │
 # => ╰──────────┴────────╯
+$t | table --no-headers
+# => ╭───┬──────────┬────────────────╮
+# => │ 0 │ nu       │ [list 2 items] │
+# => │ 1 │ reedline │ [list 1 item]  │
+# => ╰───┴──────────┴────────────────╯
 ```
+
+To give every other row of your tables a different background, turn on [striped rows](./config_reference.md#table-striped-and-table-stripe-blend) in your configuration.

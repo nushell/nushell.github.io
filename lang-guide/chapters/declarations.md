@@ -75,7 +75,7 @@ After a pipe, only this form is allowed. `let x = ...` after a `|` is an error, 
 # =>    ·         ──┬──
 # =>    ·           ╰── needs to be a variable
 # =>    ╰────
-# =>   help: try assigning to a variable or a cell path of a variable
+# =>   help: create a variable with `let`, `const` or `mut`, or put `$` before the name of an existing `mut` variable, as in `$x = 5`
 ```
 
 An immutable variable cannot be assigned to, but a new `let` with the same name _shadows_ the old one:
@@ -213,7 +213,7 @@ $log_level
 
 ::: details Commands that can run at parse time
 
-In Nushell 0.117.0, without plugins, `scope commands | where is_const` lists these 88 commands:
+In Nushell 0.118.0, without plugins, `scope commands | where is_const` lists these 88 commands:
 
 - Core: `const`, `describe`, `echo`, `first`, `get`, `if`, `ignore`, `last`, `version`
 - Attributes: `attr category`, `attr complete`, `attr complete external`, `attr deprecated`, `attr example`, `attr interactive`, `attr search-terms`, `attr structured`
@@ -237,6 +237,73 @@ hello Nushell
 With `let lib = 'greet.nu'` instead, the `use` line fails with `nu::shell::not_a_constant` ("Value is not a parse-time constant").
 
 The `$nu` record is available at parse time, so paths such as `const cfg = $nu.default-config-dir | path join 'extra.nu'` can be constants. A `const` cannot be reassigned, but it can be shadowed.
+
+## Destructuring
+
+`let`, `mut`, `const`, [`for`](./flow_control/for.md), closure parameters and assignments to `mut` variables accept a pattern in place of the variable name. The pattern takes a record or list apart and binds each piece. `{...}` takes a record apart by field name, and `[...]` takes a list apart by position:
+
+```nu
+let {$name, size: $bytes} = {name: a.txt, size: 12}
+$"($name) has ($bytes) bytes"
+# => a.txt has 12 bytes
+let [$first, ..$others] = [1 2 3]
+$others | to nuon
+# => [2, 3]
+```
+
+The patterns are the list and record patterns of [`match`](./flow_control/match.md#patterns), with these pieces:
+
+| Piece                    | Meaning                                                                    |
+| ------------------------ | -------------------------------------------------------------------------- |
+| `{$name}`                | The field `name`, bound to `$name`                                         |
+| `{size: $bytes}`         | The field `size`, bound to `$bytes`                                        |
+| `{"first name": $first}` | A field whose name needs quotes                                            |
+| `{server: {$host}}`      | A pattern inside a pattern                                                 |
+| `{$size?}`, `[$a, $b?]`  | `null` when the field or item is missing                                   |
+| `{$port = 8080}`         | A default for a missing field or item. It has to be a parse-time constant. |
+| `{$name, ..$rest}`       | The remaining fields, as a record                                          |
+| `[$a, ..$rest]`          | The remaining items. `..` without a name skips them.                       |
+| `[$a, _, $c]`            | `_` skips one item of a list                                               |
+
+```nu
+let {$host, $port = 8080, $user?} = {host: localhost}
+[$host $port $user] | to nuon
+# => [localhost, 8080, null]
+```
+
+Extra fields in a record are ignored. A list must have as many items as the pattern, unless the pattern contains `..`. A value that doesn't fit is an error that names the missing field or the item count:
+
+```nu
+let {$name, $mtime} = {name: a.txt, size: 12}
+# => Error: nu::shell::pattern_mismatch
+# =>
+# =>   × Pattern doesn't fit the value
+# =>    ╭─[repl_entry #1:1:13]
+# =>  1 │ let {$name, $mtime} = {name: a.txt, size: 12}
+# =>    ·             ───┬──
+# =>    ·                ╰── record has no field `mtime`
+# =>    ╰────
+# =>   help: The record has name, size. Add `?` after the pattern if the field can be missing.
+```
+
+A table is a list of records, so `[{...}]` takes apart a table with one row, and `[{...}, ..]` takes its first row. `parse` returns a table even for a single match:
+
+```nu
+let [{$user, $host}] = "alice@example.com" | parse "{user}@{host}"
+$host
+# => example.com
+```
+
+These rules apply as well:
+
+- A type annotation goes after the whole pattern, as in `let {$x}: record<x: int> = $r`. A single variable inside a pattern can't have one.
+- The same variable can't appear twice in one pattern, and a pattern can't contain a literal such as `{type: "file"}`. Use `match` to compare with a literal.
+- `const` checks the value while parsing, so a value that doesn't fit stops the whole script.
+- An assignment pattern assigns to existing `mut` variables. It can't contain a cell path such as `$r.a`. The whole value is checked before any variable changes, so `[$a, $b] = [$b, $a]` swaps two variables.
+- In a pipeline, `| let {$a, $b}` binds the pieces and passes the whole input on.
+- The parameters of a `def` don't take patterns. Destructure the parameter in the body, as in `def f [point: record] { let {$x, $y} = $point; $x + $y }`.
+
+Before Nushell 0.118, only `match` had patterns.
 
 ## `unlet`
 

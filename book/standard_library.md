@@ -3,6 +3,7 @@ prev:
   text: (Not so) Advanced
   link: /book/advanced.md
 ---
+
 # Standard Library
 
 Nushell ships with a standard library of useful commands written in native Nu. By default, the standard library is loaded into memory (but not automatically imported) when Nushell starts. The exception is the small `std/prelude` module, which is imported automatically and provides the [`banner`](/commands/docs/banner.md) and [`pwd`](/commands/docs/pwd.md) commands.
@@ -13,24 +14,24 @@ Nushell ships with a standard library of useful commands written in native Nu. B
 
 The standard library is split into modules, and you import only the ones you need, as described [below](#importing-the-standard-library). Each module has its own page:
 
-| Module                                              | Recommended import  | Contents                                                                                         |
-| --------------------------------------------------- | ------------------- | ------------------------------------------------------------------------------------------------ |
-| [`std/assert`](./standard_library/assert.md)        | `use std/assert`    | `assert` and its subcommands, for tests                                                          |
-| [`std/bench`](./standard_library/bench.md)          | `use std/bench`     | `bench`, which times closures                                                                    |
-| [`std/clip`](./standard_library/clip.md)            | `use std/clip`      | `clip copy52`, `clip paste52` and `clip prefix`, for the clipboard through the terminal          |
-| [`std/config`](./standard_library/config.md)        | `use std/config`    | `config dark-theme`, `config light-theme` and `config env-conversions`                           |
-| [`std/dirs`](./directory_stack.md)                  | `use std/dirs`      | `dirs` and its subcommands, the directory stack                                                  |
-| [`std/dt`](./standard_library/dt.md)                | `use std/dt *`      | `datetime-diff` and `pretty-print-duration`, for calendar differences between dates              |
-| [`std/formats`](./standard_library/formats.md)      | `use std/formats *` | `from` and `to` commands for JSONL, NDJSON and NDNUON                                            |
-| [`std/help`](./standard_library/help.md)            | `use std/help`      | another version of `help` and its subcommands                                                    |
-| [`std/input`](./standard_library/input.md)          | `use std/input`     | `input display`, which shows the key presses Nushell receives                                    |
-| [`std/iter`](./standard_library/iter.md)            | `use std/iter`      | `iter find`, `iter scan` and other commands for working through lists                            |
-| [`std/log`](./standard_library/log.md)              | `use std/log`       | `log info`, `log warning` and the other logging commands                                         |
-| [`std/math`](./standard_library/math.md)            | `use std/math`      | the constants `E`, `PI`, `TAU`, `PHI` and `GAMMA`                                                |
-| [`std/random`](./standard_library/random.md)        | `use std/random`    | `random dice`                                                                                    |
-| [`std/testing`](./testing.md#the-testing-nu-runner) | `use std/testing *` | the `@test`, `@ignore`, `@before-each`, `@before-all`, `@after-each` and `@after-all` attributes |
-| [`std/util`](./standard_library/util.md)            | `use std/util *`    | `path add`, `repeat`, `null-device`, `structure`, `ellie` and the `null_device` constant         |
-| [`std/xml`](./standard_library/xml.md)              | `use std/xml *`     | `xaccess`, `xupdate`, `xinsert` and `xtype`, for XML data                                        |
+| Module                                              | Recommended import  | Contents                                                                                                                           |
+| --------------------------------------------------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| [`std/assert`](./standard_library/assert.md)        | `use std/assert`    | `assert` and its subcommands, for tests                                                                                            |
+| [`std/bench`](./standard_library/bench.md)          | `use std/bench`     | `bench`, which times closures                                                                                                      |
+| [`std/clip`](./standard_library/clip.md)            | `use std/clip`      | `clip copy52`, `clip paste52` and `clip prefix`, for the clipboard through the terminal                                            |
+| [`std/config`](./standard_library/config.md)        | `use std/config`    | `config dark-theme`, `config light-theme`, `config env-conversions`, `config terminal-background` and `config terminal-foreground` |
+| [`std/dirs`](./directory_stack.md)                  | `use std/dirs`      | `dirs` and its subcommands, the directory stack                                                                                    |
+| [`std/dt`](./standard_library/dt.md)                | `use std/dt *`      | `datetime-diff` and `pretty-print-duration`, for calendar differences between dates                                                |
+| [`std/formats`](./standard_library/formats.md)      | `use std/formats *` | `from` and `to` commands for JSONL, NDJSON and NDNUON                                                                              |
+| [`std/help`](./standard_library/help.md)            | `use std/help`      | another version of `help` and its subcommands                                                                                      |
+| [`std/input`](./standard_library/input.md)          | `use std/input`     | `input display`, which shows the key presses and other events Nushell receives                                                     |
+| [`std/iter`](./standard_library/iter.md)            | `use std/iter`      | `iter find`, `iter scan` and other commands for working through lists                                                              |
+| [`std/log`](./standard_library/log.md)              | `use std/log`       | `log info`, `log warning` and the other logging commands                                                                           |
+| [`std/math`](./standard_library/math.md)            | `use std/math`      | the constants `E`, `PI`, `TAU`, `PHI` and `GAMMA`                                                                                  |
+| [`std/random`](./standard_library/random.md)        | `use std/random`    | `random dice`                                                                                                                      |
+| [`std/testing`](./testing.md#the-testing-nu-runner) | `use std/testing *` | the `@test`, `@ignore`, `@before-each`, `@before-all`, `@after-each` and `@after-all` attributes                                   |
+| [`std/util`](./standard_library/util.md)            | `use std/util *`    | `path add`, `repeat`, `null-device`, `structure`, `ellie` and the `null_device` constant                                           |
+| [`std/xml`](./standard_library/xml.md)              | `use std/xml *`     | `xaccess`, `xupdate`, `xinsert` and `xtype`, for XML data                                                                          |
 
 Nushell also ships `std-rfc`, a library of candidate commands for the standard library. See [The Standard Library Candidate Module](#the-standard-library-candidate-module).
 
@@ -215,7 +216,7 @@ If your own module imports one of them with a top-level `use`, that block doesn'
 
 `std/log` doesn't need the block. Its commands fall back to the default formats when the variables aren't set.
 
-`std/dirs` does. Without the variables, `dirs` fails with `Cannot find column 'DIRS_LIST'`. Run the block from your module's own `export-env`, with `use std/dirs []`, which imports nothing but the environment:
+`std/dirs` does. Without the variables, `dirs` fails with `Environment variable 'DIRS_LIST' not found`. Run the block from your module's own `export-env`, with `use std/dirs []`, which imports nothing but the environment:
 
 ```nu
 # go.nu

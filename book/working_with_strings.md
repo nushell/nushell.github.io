@@ -151,7 +151,7 @@ But be careful - if you use a bare word plainly on the command line (that is, no
 ```nu
 hello
 # => Error: nu::shell::external_command
-# => 
+# =>
 # =>   × External command failed
 # =>    ╭─[repl_entry #5:1:1]
 # =>  1 │ hello
@@ -172,7 +172,7 @@ true | describe
 # => list<string>
 trueX | describe
 # => Error: nu::shell::external_command
-# => 
+# =>
 # =>   × External command failed
 # =>    ╭─[repl_entry #5:1:1]
 # =>  1 │ trueX | describe
@@ -648,20 +648,24 @@ Substrings are slices of a string. They have a startpoint and an endpoint. Here'
 # => 7
 ```
 
-[`str substring`](/commands/docs/str_substring.md) takes a [range](./types_of_data.md#ranges). A range written with `..` includes its end and one written with `..<` doesn't. Either end can be left open. A negative index counts back from the end of the string, so `-1` is the last character. Wrap negative numbers in parentheses when they start the range, or Nushell reads `-6..` as a flag:
+[`str substring`](/commands/docs/str_substring.md) takes a [range](./types_of_data.md#ranges). A range written with `..` includes its end and one written with `..<` doesn't. Either end can be left open. A negative index counts back from the end of the string, so `-1` is the last character. A step picks characters at regular distances, so `0..2..10` takes every second one:
 
 ```nu
 'Hello World!' | str substring 4..<8
 # => o Wo
 'Hello World!' | str substring 6..
 # => World!
-'Hello World!' | str substring (-6)..(-2)
+'Hello World!' | str substring -6..-2
 # => World
 'Hello World!' | str substring 1..-2
 # => ello World
+'Hello World!' | str substring 0..2..10
+# => HloWrd
 ```
 
-An end past the string stops at the end, and a range that starts past the end or after its own end gives an empty string.
+Before Nushell 0.118, a range that started with a negative number needed parentheses, as in `(-6)..(-2)`. That form still works.
+
+An end past the string stops at the end, and a range that starts past the end or after its own end gives an empty string. [Ranges only count up](/lang-guide/chapters/types/basic_types/range.md), so Nushell also warns about one like `8..4`.
 
 Both commands count in UTF-8 bytes by default (`--utf-8-bytes`), so a character such as `ï` counts as 2. With `--grapheme-clusters` they count visible characters instead. A byte range that cuts a character in half gives the replacement character `�`:
 
@@ -674,7 +678,7 @@ Both commands count in UTF-8 bytes by default (`--utf-8-bytes`), so a character 
 # => 3
 ```
 
-`--range` in `str index-of` always counts bytes, even with `--grapheme-clusters`, and a bound that falls inside a character is an error.
+`--range` in `str index-of` always counts bytes, even with `--grapheme-clusters`. A bound that falls inside a character is an error, and so is a range with a step.
 
 ### String Padding
 
@@ -692,6 +696,13 @@ Without `--alignment` the text goes on the left, and without `--character` the p
 ```nu
 'Nushell' | fill -w 3
 # => Nushell
+```
+
+The width counts terminal columns, not characters. Chinese and Japanese characters and most emoji take two columns each, so padded text still lines up in the terminal:
+
+```nu
+'日本' | fill -w 6 -c '.'
+# => 日本..
 ```
 
 `--alignment` takes `left` (`l`), `right` (`r`), `center` (`c`, or `middle`/`m`) and `centerright` (`cr`, or `middleright`/`mr`), in any letter case. When the padding can't be split evenly, `center` puts the extra character on the right and `centerright` puts it on the left:
@@ -1009,12 +1020,14 @@ If a string is known to contain comma-separated, tab-separated or multi-space-se
 
 To convert only some columns, run [`into int`](/commands/docs/into_int.md), [`into float`](/commands/docs/into_float.md) or [`detect type`](/commands/docs/detect_type.md) on them, as in `from csv | update id { into int }`. `--no-infer` is deprecated: it asks for the default and warns on first use.
 
+`open` and `http get` run `from csv` and `from tsv` without any flags. To use one, read the text with `--raw` and pipe it on, as in `open --raw data.csv | from csv --infer`. [Numbers in CSV files](./data_formats.md#numbers-in-csv-files) shows what else changes when the fields are strings.
+
 The other options describe the format of the text:
 
 - `--separator` sets the column separator. It takes one ASCII character, or four hex digits naming one, such as `001f` for the unit separator.
 - `--comment` names a character that marks a comment. Lines that start with it are skipped.
 - `--noheaders` treats the first line as data. The columns are then named `column0`, `column1` and so on.
-- `--quote` changes the quote character from `"`. A separator inside quotes is part of the field. By default, a quote inside a quoted field is written twice (`"say ""hi"""`). `--escape` names a character that escapes it instead, such as `\` for `"say \"hi\""`.
+- `--quote` changes the quote character from `"`. A separator inside quotes is part of the field. By default, a quote inside a quoted field is written twice (`"say ""hi"""`). `--escape` names a character that escapes it instead, such as `\` for `"say \"hi\""`. [`to csv`](./data_formats.md#csv-and-tsv) has the same two flags for writing.
 - `--trim` removes whitespace around the header names (`headers`), the fields (`fields`), or both (`all`). The default is `none`. Trimming happens before `--infer`'s number conversion, so a field written as ` 3` only becomes the int `3` with `--infer --trim fields`.
 - `--flexible` allows rows with different numbers of fields. Without it, such a row is an error ("found record with 3 fields, but the previous record has 2 fields"). Extra fields get columns named after their position, and short rows lack the missing columns.
 
@@ -1023,11 +1036,22 @@ The other options describe the format of the text:
 # => ╭───┬───────┬─────╮
 # => │ # │ name  │ qty │
 # => ├───┼───────┼─────┤
-# => │ 0 │ apple │   3 │
-# => │ 1 │ pear  │  10 │
+# => │ 0 │ apple │ 3   │
+# => │ 1 │ pear  │ 10  │
 # => ╰───┴───────┴─────╯
 "a,b\n1,2,3\n4" | from csv --flexible | to nuon
 # => [{a: "1", b: "2", "column2": "3"}, {a: "4"}]
+```
+
+Every column gets a name of its own. When a name appears twice in the first line, the second one gets `_1` added, the third one `_2`, and so on. An empty name is replaced by `column` and the column's position, counting from 0:
+
+```nu
+"name,name,,size\na,b,c,1" | from csv
+# => ╭───┬──────┬────────┬─────────┬──────╮
+# => │ # │ name │ name_1 │ column2 │ size │
+# => ├───┼──────┼────────┼─────────┼──────┤
+# => │ 0 │ a    │ b      │ c       │ 1    │
+# => ╰───┴──────┴────────┴─────────┴──────╯
 ```
 
 `from tsv` takes the same options, except `--separator`, because its separator is always a tab.
@@ -1049,6 +1073,8 @@ When a column has blank cells, the values after the blank shift left into the wr
 ```
 
 Without `--aligned-columns`, `down` would end up in the `PORTS` column and the second row would have no `STATUS`.
+
+`from ssv` returns each row as soon as its line arrives, so it also works on the output of a command that keeps running. The exception is `--aligned-columns` together with `--noheaders`, which needs all of the input to find out where the columns start.
 
 ## String Comparison
 

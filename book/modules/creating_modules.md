@@ -3,7 +3,7 @@
 [[toc]]
 
 ::: important
-When working through the examples below, start a new shell before importing an updated version of each module or command. This will help reduce any confusion caused by definitions from previous imports. It is also required when an example imports a module by name, as in `use my-utils`, because within one shell session that name keeps referring to the version Nushell read first, even after you change the module's files. See [Module Path](./using_modules.md#module-path) for when Nushell reads the files again.
+When working through the examples below, start a new shell before importing an updated version of each module or command. Importing a module again picks up the changes in its files, as [Module Path](./using_modules.md#module-path) describes, but environment variables and definitions from earlier examples stay in the session and can hide a mistake.
 :::
 
 ## Overview
@@ -441,6 +441,10 @@ $env.NU_MODULES_DIR
 # => /home/me/.config/nushell/scripts
 ```
 
+A module can have several `export-env` blocks. They run in the order in which they appear. If one of them fails, the import stops with that error, and none of the variables are set.
+
+To refer to the directory of the module itself, use a constant, such as `const dir = path self .` at the top of the module. Inside `export-env`, `$env.FILE_PWD` holds the same directory.
+
 ::: tip
 As with any command defined without `--env`, commands and other definitions in the module use their own scope for environment. This allows changes to be made internal to the module without them bleeding into the user's scope. Add the following to the bottom of `my-utils/mod.nu`:
 
@@ -514,18 +518,19 @@ use go.nu
 go home  # works: changes to your home directory
 cd -     # go back
 go modules
-# => Error: nu::shell::column_not_found
+# => Error: nu::shell::env_variable_not_found
 # =>
-# =>   × Cannot find column 'NU_MODULES_DIR'
+# =>   × Environment variable 'NU_MODULES_DIR' not found
 # =>     ╭─[/home/me/modules/go.nu:9:8]
 # =>   8 │ export def --env modules [] {
 # =>   9 │     cd $env.NU_MODULES_DIR
-# =>     ·        ─────────┬─────────┬
-# =>     ·                 │         ╰── value originates here
-# =>     ·                 ╰── column 'NU_MODULES_DIR' is missing in one or more values
+# =>     ·        ─────────┬─────────
+# =>     ·                 ╰── environment variable not found
 # =>  10 │ }
 # =>     ╰────
-# =>   help: If some rows have this column, try using 'NU_MODULES_DIR?' for optional access, or pre-fill using the `default` command
+# =>   help: use `$env.NU_MODULES_DIR?` to get `null` if it isn't set (add `?`
+# =>         after any members that follow it, too), or pipe it to `default
+# =>         <value>`
 ```
 
 This doesn't work because `my-utils` isn't _evaluated_ in this case; it is only _parsed_ when the `go.nu` module is imported. While this brings all of the other exports into scope, it does not _run_ the `export-env` block.

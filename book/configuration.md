@@ -308,7 +308,7 @@ colon-separated string in other shells. Nushell can convert these automatically 
 more convenient Nushell list. The ENV_CONVERSIONS variable specifies how environment
 variables are:
 
-- converted from a string to a value (from_string). This happens as soon as `$env.ENV_CONVERSIONS` is assigned, for each listed variable that exists at that point (for example, one inherited from the parent process).
+- converted from a string to a value (from_string). This happens as soon as `$env.ENV_CONVERSIONS` is assigned, for each listed variable that exists at that point (for example, one inherited from the parent process), and again each time you assign a string to a listed variable.
 - converted from a value back to a string when running external commands (to_string)
 
 `ENV_CONVERSIONS` is a record, where:
@@ -553,7 +553,7 @@ Because the keys contain dots, quote a key to read it: `config flatten | get "ta
 
 `config reset` overwrites `config.nu` and `env.nu` in `$nu.default-config-dir` with the commented files that Nushell writes on its first launch. First it renames each current file to `oldconfig-<date>.nu` or `oldenv-<date>.nu` in the same directory, with the date and time down to the second, as in `oldconfig-2026-11-14-17-38-30.nu`. The running session keeps its settings. Start a new `nu` to load the reset files.
 
-- `--nu` (`-n`) resets only `config.nu`, and `--env` (`-e`) only `env.nu`. To reset both, leave out both flags.
+- `--nu` (`-n`) resets only `config.nu`, and `--env` (`-e`) only `env.nu`. To reset both, leave out both flags or pass both.
 - `--without-backup` (`-w`) skips the renaming, so the old contents are lost.
 - `config reset` always works on the files in `$nu.default-config-dir`. A file you passed to `nu` with `--config` or `--env-config` stays as it is.
 - Unless you pass `--without-backup`, a missing file is an error, `config.nu could not be backed up` or `env.nu could not be backed up`. `config.nu` is handled first, so when only `env.nu` is missing, `config.nu` has already been reset when the error appears. To recreate a single deleted file, combine `--without-backup` with `--nu` or `--env`.
@@ -756,7 +756,7 @@ Both values have to be lists of strings. Nushell skips a value that isn't a list
 The following `NU_PLUGIN_DIRS` configuration will allow plugins to be loaded from;
 
 - The directory where the `nu` executable is located. This is typically where plugins are located in release packages.
-- A directory in `$nu.data-dir` named after the version of Nushell running (e.g. `0.116.0`).
+- A directory in `$nu.data-dir` named after the version of Nushell running (e.g. `0.118.0`).
 - A `plugins` directory in the directory containing your `config.nu` (`$nu.config-path`).
 
 ```nu
@@ -834,11 +834,11 @@ The following stages and their steps _may_ occur during startup, based on the fl
 | 12.  | (stdlib)                        | Parses and evaluates `std/prelude`, which brings the `banner` and `pwd` commands into scope.                                                                                                                                                                                                                                                                                                                                    |
 | 13.  | (main)                          | Generates the initial [`$nu` record constant](#using-constants) so that items such as `$nu.default-config-dir` can be used in the following config files.                                                                                                                                                                                                                                                                       |
 | 14.  | (main)                          | Loads any plugins that were specified using the `--plugins` flag.                                                                                                                                                                                                                                                                                                                                                               |
-| 15.  | (repl)                          | Sets several default environment variables that only apply in the REPL (prompt-related and `SHLVL`). Note that prompt-related variables using closures are set in `default_env.nu`.                                                                                                                                                                                                                                             |
+| 15.  | (repl)                          | Sets `SHLVL`, and drops inherited prompt variables, such as `PROMPT_COMMAND` and `PROMPT_INDICATOR`, so that a parent Nushell's prompt doesn't replace your own.                                                                                                                                                                                                                                                                |
 | 16.  | (config files) (plugin)         | Processes the signatures in the user's `plugin.msgpackz` (located in the configuration directory) so that added plugins can be used in the following config files.                                                                                                                                                                                                                                                              |
 | 17.  | (config files)                  | If this is the first time Nushell has been launched, then it creates the configuration directory. "First launch" is determined by whether or not the configuration directory exists.                                                                                                                                                                                                                                            |
 | 18.  | (config files)                  | Also, if this is the first time Nushell has been launched, creates a mostly empty (other than a few comments) `env.nu` and `config.nu` in that directory.                                                                                                                                                                                                                                                                       |
-| 19.  | (config files) (default_env.nu) | Loads default environment variables from the internal `default_env.nu`. This file can be viewed with: `config env --default \| nu-highlight \| less -R`.                                                                                                                                                                                                                                                                        |
+| 19.  | (config files) (default_env.nu) | Evaluates the default prompt closures (`$env.config.prompt.left` and `right`), then loads the internal `default_env.nu`, which no longer sets anything. This file can be viewed with: `config env --default \| nu-highlight \| less -R`.                                                                                                                                                                                        |
 | 20.  | (config files) (env.nu)         | Loads (parses and evaluates) the user's `env.nu` (the path to which was determined above).                                                                                                                                                                                                                                                                                                                                      |
 | 21.  | (config files) (config.nu)      | Loads the internal `default_config.nu`, which is essentially empty, since the defaults for all `$env.config` settings are now built into Nushell (step 7). This file can be viewed with: `config nu --default \| nu-highlight \| less -R`.                                                                                                                                                                                      |
 | 22.  | (config files) (config.nu)      | Loads (parses and evaluates) the user's `config.nu` (the path to which was determined above).                                                                                                                                                                                                                                                                                                                                   |
@@ -1111,8 +1111,9 @@ debug experimental-options | select identifier enabled status
 # => │ 2 │ reorder-cell-paths          │ true    │ opt-out            │
 # => │ 3 │ pipefail                    │ true    │ opt-out            │
 # => │ 4 │ enforce-runtime-annotations │ true    │ opt-out            │
-# => │ 5 │ native-clip                 │ false   │ opt-in             │
-# => │ 6 │ cell-path-types             │ false   │ opt-in             │
+# => │ 5 │ native-clip                 │ true    │ opt-out            │
+# => │ 6 │ cell-path-types             │ true    │ opt-out            │
+# => │ 7 │ frame-painter               │ true    │ opt-out            │
 # => ╰───┴─────────────────────────────┴─────────┴────────────────────╯
 ```
 
@@ -1120,32 +1121,38 @@ The other columns are `description`, `since`, which is the Nushell version that 
 
 ```nu
 version | get experimental_options
-# => example=false, dc-glob=false, reorder-cell-paths=true, pipefail=true, enforce-runtime-annotations=true, native-clip=false, cell-path-types=false
+# => example=false, dc-glob=false, reorder-cell-paths=true, pipefail=true, enforce-runtime-annotations=true, native-clip=true, cell-path-types=true, frame-painter=true
 ```
 
-Both show the options as they were set when this `nu` started. No command changes them in a running session.
+Both show the options as they were set when this `nu` started. No command changes them in a running session. [`$env.NU_EXPERIMENTAL_OPTIONS`](./special_variables.md#env-nu-experimental-options) describes what each option does.
+
+Nushell 0.118 turned on three options by default. If one of them causes a problem, turn it off:
+
+- `native-clip` adds the built-in [`clip copy`](/commands/docs/clip_copy.md) and [`clip paste`](/commands/docs/clip_paste.md). On Windows, `"text" | clip` no longer runs `clip.exe`, because `clip` is now a built-in command. Use `clip copy`, or `^clip` for the program.
+- `cell-path-types` makes the parser check the types of cell paths, so some mistakes are now errors before the code runs.
+- `frame-painter` draws the prompt, the line you are editing, and menus in a new way. If any of them looks wrong, start Nushell with `nu --experimental-options '[frame-painter=false]'` to compare, and report the problem in the [tracking issue](https://github.com/nushell/nushell/issues/19722).
 
 You can set them when Nushell starts, with the `--experimental-options` flag or the `NU_EXPERIMENTAL_OPTIONS` environment variable. Each entry is an option name, which turns the option on, or `name=true` or `name=false`. A bare `all` turns on every option that isn't deprecated. The variable also accepts `all=false`, which turns all of them off, but the flag accepts only a bare `all`. The variable holds a comma-separated list:
 
 ```nu
-NU_EXPERIMENTAL_OPTIONS='native-clip,pipefail=false' nu
+NU_EXPERIMENTAL_OPTIONS='dc-glob,pipefail=false' nu
 ```
 
 The flag takes the same comma-separated list, or the list in square brackets, and you can repeat it. These three commands set the same options:
 
 ```nu
-nu --experimental-options native-clip,pipefail=false
-nu --experimental-options '[native-clip, pipefail=false]'
-nu --experimental-options native-clip --experimental-options pipefail=false
+nu --experimental-options dc-glob,pipefail=false
+nu --experimental-options '[dc-glob, pipefail=false]'
+nu --experimental-options dc-glob --experimental-options pipefail=false
 ```
 
-Separate the items in the brackets with commas, and quote the bracketed form. In Nushell, an unquoted `[native-clip, pipefail=false]` is a list, and a list can't be passed to an external command.
+Separate the items in the brackets with commas, and quote the bracketed form. In Nushell, an unquoted `[dc-glob, pipefail=false]` is a list, and a list can't be passed to an external command.
 
 Nushell applies the entries from left to right, and repeated flags from first to last, so a later entry overrides an earlier one. Because `all` sets every option, put it first and the exceptions after it. `all,pipefail=false` turns on every option that isn't deprecated, except `pipefail`:
 
 ```nu
 nu -n --experimental-options all,pipefail=false -c 'version | get experimental_options'
-# => example=false, dc-glob=true, reorder-cell-paths=true, pipefail=false, enforce-runtime-annotations=true, native-clip=true, cell-path-types=true
+# => example=false, dc-glob=true, reorder-cell-paths=true, pipefail=false, enforce-runtime-annotations=true, native-clip=true, cell-path-types=true, frame-painter=true
 ```
 
 In the other order, `pipefail=false,all`, the `all` comes last and turns `pipefail` back on.
@@ -1164,7 +1171,8 @@ NU_EXPERIMENTAL_OPTIONS='native-clp,pipefail=nope' nu
 # =>    ·                         ──────────
 # =>    ╰────
 # =>   help: Known experimental options are: example, dc-glob, reorder-cell-paths,
-# =>         pipefail, enforce-runtime-annotations, native-clip, cell-path-types
+# =>         pipefail, enforce-runtime-annotations, native-clip, cell-path-types,
+# =>         frame-painter
 # =>
 # => Warning: nu::experimental_option::invalid_assignment
 # =>

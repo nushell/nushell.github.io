@@ -116,6 +116,29 @@ let n = 5
 # => [pre2post]
 ```
 
+### Home directory and globs
+
+In a bare word, Nushell expands a leading `~/` to your home directory, and a glob pattern to the files that match it. When no file matches, the command gets the pattern as you typed it, but still with the home directory filled in. In quotes, both are left alone:
+
+```nu
+^printf '[%s]\n' ~/logs/*.gz '~/logs/*.gz' --dir=~/logs
+# => [/home/me/logs/*.gz]
+# => [~/logs/*.gz]
+# => [--dir=~/logs]
+```
+
+A `~` in the middle of a word, as in the last argument, isn't expanded.
+
+Use quotes when another shell should do the expanding, such as the one on a remote machine or in a container:
+
+```nu
+ssh host ls '~/logs/*.gz'
+```
+
+::: warning Note
+Before Nushell 0.118, a pattern without a match kept its `~`, so `ssh host ls ~/logs/*.gz` could work without quotes. It now sends the path of your local home directory.
+:::
+
 ### Values that aren't strings
 
 Nushell converts a value from a variable or a subexpression to text. Integers, floats, and booleans become the same text that [`into string`](/commands/docs/into_string.md) gives, so `3.0` becomes `3`. A date becomes RFC 3339 text with milliseconds, and binary data is passed as its bytes. A bare word that looks like a value, such as `1kb` or `null`, is just text and is passed as you typed it:

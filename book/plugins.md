@@ -261,10 +261,10 @@ if you commonly add and remove plugins.
 
 When updating a plugin, it is important to run `plugin add` again just as above to load the new signatures from the plugin and allow Nu to rewrite them to the plugin file (`$nu.plugin-path`). You can then `plugin use` to get the updated signatures within the current session.
 
-Before 1.0, a plugin has to be built for the same minor version of Nushell, so a plugin built for 0.116 doesn't work with Nushell 0.117. Nu checks the version each time it starts a plugin, during `plugin add` and whenever you run a command of a plugin that isn't running. It doesn't check at startup, because the signatures it loads then come from the registry file. An outdated plugin therefore loads without complaint, and its commands fail when you run them, with an error like:
+Before 1.0, a plugin has to be built for the same minor version of Nushell, so a plugin built for 0.117 doesn't work with Nushell 0.118. Nu checks the version each time it starts a plugin, during `plugin add` and whenever you run a command of a plugin that isn't running. It doesn't check at startup, because the signatures it loads then come from the registry file. An outdated plugin therefore loads without complaint, and its commands fail when you run them, with an error like:
 
 ```text
-Plugin failed to load: Plugin `gstat` is compiled for nushell version 0.116.0, which is not compatible with version 0.117.0
+Plugin failed to load: Plugin `gstat` is compiled for nushell version 0.117.0, which is not compatible with version 0.118.0
 ```
 
 Install the version of the plugin that matches your Nushell, then `plugin add` it again.
@@ -305,12 +305,12 @@ plugin list
 # => ╭───┬───────┬─────────┬─────────┬───────┬───────────────────────┬───────┬──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
 # => │ # │ name  │ version │ status  │  pid  │       filename        │ shell │           commands                                                                                                   │
 # => ├───┼───────┼─────────┼─────────┼───────┼───────────────────────┼───────┼──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
-# => │ 0 │ gstat │ 0.116.0 │ loaded  │       │ .../nu_plugin_gstat   │       │ ╭───┬───────┬──────────────────────────────╮                                                                         │
+# => │ 0 │ gstat │ 0.118.0 │ loaded  │       │ .../nu_plugin_gstat   │       │ ╭───┬───────┬──────────────────────────────╮                                                                         │
 # => │   │       │         │         │       │                       │       │ │ # │ name  │         description          │                                                                         │
 # => │   │       │         │         │       │                       │       │ ├───┼───────┼──────────────────────────────┤                                                                         │
 # => │   │       │         │         │       │                       │       │ │ 0 │ gstat │ Get the git status of a repo │                                                                         │
 # => │   │       │         │         │       │                       │       │ ╰───┴───────┴──────────────────────────────╯                                                                         │
-# => │ 1 │ query │ 0.116.0 │ running │ 27312 │ .../nu_plugin_query   │       │ ╭───┬────────────────────┬─────────────────────────────────────────────────────────────────────────────────────────╮ │
+# => │ 1 │ query │ 0.118.0 │ running │ 27312 │ .../nu_plugin_query   │       │ ╭───┬────────────────────┬─────────────────────────────────────────────────────────────────────────────────────────╮ │
 # => │   │       │         │         │       │                       │       │ │ # │        name        │                                       description                                       │ │
 # => │   │       │         │         │       │                       │       │ ├───┼────────────────────┼─────────────────────────────────────────────────────────────────────────────────────────┤ │
 # => │   │       │         │         │       │                       │       │ │ 0 │ query              │ Show all the query commands                                                             │ │
@@ -405,7 +405,7 @@ help query
 
 ```nu
 version | get installed_plugins
-# => polars 0.117.0, query 0.117.0
+# => polars 0.118.0, query 0.118.0
 ```
 
 The field lists the plugins loaded into the current session, running or not. A plugin you have only registered with `plugin add` appears after `plugin use` or a restart, and one you remove with `plugin rm` stays until the session ends. A plugin that didn't report a version is listed by its name alone.
@@ -426,7 +426,7 @@ The field lists the plugins loaded into the current session, running or not. A p
 ```nu
 const v = (version)
 $v.minor
-# => 117
+# => 118
 ```
 
 :::
@@ -832,12 +832,15 @@ gstat
 
 Outside a repository, every count is `-1`, and the text columns are `no_repository`, `no_tag`, `no_branch`, `no_remote`, and `no_state`. In a bare repository, or when libgit2 can't read the index, the status counts are `-1` and the other columns are filled in.
 
-To find the tag, `gstat` walks back through the history from `HEAD` to the nearest tagged commit. In a large repository with no recent tag, that takes time on every call. `--no-tag` skips the search and reports `no_tag`.
+To find the tag, `gstat` walks back through the history from `HEAD` to the nearest tagged commit. In a large repository with no recent tag, that takes time on every call. Two flags avoid the search:
+
+- `--exact-tag` reports a tag only when it's on `HEAD` itself, and `no_tag` otherwise.
+- `--no-tag` always reports `no_tag`. It wins when you pass both.
 
 This right prompt shows the branch and the numbers of staged, modified, and untracked files, and nothing outside a repository:
 
 ```nu
-$env.PROMPT_COMMAND_RIGHT = {||
+$env.config.prompt.right = {||
     let status = gstat --no-tag
     if $status.repo_name == "no_repository" {
         ""
@@ -847,7 +850,7 @@ $env.PROMPT_COMMAND_RIGHT = {||
 }
 ```
 
-In the repository above, it shows `main +1 ~1 ?1`. The [garbage collector](#plugin-garbage-collector) stops `gstat` after 10 seconds without a call, so the prompt often has to start it again. `$env.config.plugin_gc.plugins.gstat = { enabled: false }` keeps it running. If `gstat` is still slow in a large repository, see [Slow Prompt Segments](./configuration.md#slow-prompt-segments).
+In the repository above, it shows `main +1 ~1 ?1`. The [garbage collector](#plugin-garbage-collector) stops `gstat` after 10 seconds without a call, so the prompt often has to start it again. While it runs, `gstat` also keeps the repository of its last call open, which makes the next call for the same repository faster. `$env.config.plugin_gc.plugins.gstat = {enabled: true, stop_after: 10min}` keeps it running for longer, and `{enabled: false}` until you exit Nushell. If `gstat` is still slow in a large repository, see [Slow Prompt Segments](./configuration.md#slow-prompt-segments).
 
 ### The query plugin
 
@@ -1121,13 +1124,13 @@ To see the [protocol](/contributor-book/plugin_protocol_reference.md) messages t
 
 ```nu
 nu --log-level trace --log-include nu_plugin_engine::interface -c '1 | inc'
-# => 2026-11-15 01:54:22.624 PM [TRACE] nu_plugin_engine::interface: [crates/nu-plugin-engine/src/interface/mod.rs:1163] to plugin: Hello(ProtocolInfo { protocol: NuPlugin, version: "0.117.0", features: [LocalSocket] })
-# => 2026-11-15 01:54:22.624 PM [TRACE] nu_plugin_engine::interface: [crates/nu-plugin-engine/src/interface/mod.rs:468] from plugin: Hello(ProtocolInfo { protocol: NuPlugin, version: "0.117.0", features: [LocalSocket] })
-# => 2026-11-15 01:54:22.630 PM [TRACE] nu_plugin_engine::interface: [crates/nu-plugin-engine/src/interface/mod.rs:1163] to plugin: Hello(ProtocolInfo { protocol: NuPlugin, version: "0.117.0", features: [LocalSocket] })
-# => 2026-11-15 01:54:22.630 PM [TRACE] nu_plugin_engine::interface: [crates/nu-plugin-engine/src/interface/mod.rs:468] from plugin: Hello(ProtocolInfo { protocol: NuPlugin, version: "0.117.0", features: [LocalSocket] })
-# => 2026-11-15 01:54:22.630 PM [TRACE] nu_plugin_engine::interface: [crates/nu-plugin-engine/src/interface/mod.rs:1163] to plugin: Goodbye
-# => 2026-11-15 01:54:22.630 PM [TRACE] nu_plugin_engine::interface: [crates/nu-plugin-engine/src/interface/mod.rs:1163] to plugin: Call(0, Run(CallInfo { name: "inc", call: EvaluatedCall { head: Span[152671..152674], positional: [], named: [] }, input: Value(Int(1), None) }))
-# => 2026-11-15 01:54:22.631 PM [TRACE] nu_plugin_engine::interface: [crates/nu-plugin-engine/src/interface/mod.rs:468] from plugin: CallResponse(0, PipelineData(Value(Int(2), None)))
+# => 2026-11-15 01:54:22.624 PM [TRACE] nu_plugin_engine::interface: [crates/nu-plugin-engine/src/interface/mod.rs:1179] to plugin: Hello(ProtocolInfo { protocol: NuPlugin, version: "0.118.0", features: [LocalSocket, DateTimeZones] })
+# => 2026-11-15 01:54:22.624 PM [TRACE] nu_plugin_engine::interface: [crates/nu-plugin-engine/src/interface/mod.rs:476] from plugin: Hello(ProtocolInfo { protocol: NuPlugin, version: "0.118.0", features: [LocalSocket, DateTimeZones] })
+# => 2026-11-15 01:54:22.630 PM [TRACE] nu_plugin_engine::interface: [crates/nu-plugin-engine/src/interface/mod.rs:1179] to plugin: Hello(ProtocolInfo { protocol: NuPlugin, version: "0.118.0", features: [LocalSocket, DateTimeZones] })
+# => 2026-11-15 01:54:22.630 PM [TRACE] nu_plugin_engine::interface: [crates/nu-plugin-engine/src/interface/mod.rs:476] from plugin: Hello(ProtocolInfo { protocol: NuPlugin, version: "0.118.0", features: [LocalSocket, DateTimeZones] })
+# => 2026-11-15 01:54:22.630 PM [TRACE] nu_plugin_engine::interface: [crates/nu-plugin-engine/src/interface/mod.rs:1179] to plugin: Goodbye
+# => 2026-11-15 01:54:22.630 PM [TRACE] nu_plugin_engine::interface: [crates/nu-plugin-engine/src/interface/mod.rs:1179] to plugin: Call(0, Run(CallInfo { name: "inc", call: EvaluatedCall { head: Span[152671..152674], positional: [], named: [] }, input: Value(Int(1), None) }))
+# => 2026-11-15 01:54:22.631 PM [TRACE] nu_plugin_engine::interface: [crates/nu-plugin-engine/src/interface/mod.rs:476] from plugin: CallResponse(0, PipelineData(Value(Int(2), None)))
 # => 2
 ```
 

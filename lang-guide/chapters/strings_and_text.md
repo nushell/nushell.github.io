@@ -218,6 +218,7 @@ A bare word that is a valid literal of another type gets that type instead:
 | `10sec`, `2day`                     | `duration`  |
 | `2kb`, `1MiB`                       | `filesize`  |
 | `2024-01-02`, `2024-01-02T03:04:05` | `datetime`  |
+| `2024-01-02T03:04[Asia/Tokyo]`      | `datetime`  |
 | `1..3`                              | `range`     |
 | `0x[ff]`                            | `binary`    |
 | `$.name`                            | `cell-path` |

@@ -54,10 +54,12 @@ ls | clip prefix '# => ' | ansi strip | clip copy52
 
 ## Native clipboard commands
 
-Nushell also has built-in `clip copy` and `clip paste` commands that use the operating system's clipboard directly instead of OSC 52. They are behind the `native-clip` [experimental option](../configuration.md#experimental-options) and exist only when it is turned on, for example with:
+Nushell also has built-in `clip copy` and `clip paste` commands that use the operating system's clipboard directly instead of OSC 52. They work on macOS, Windows and Linux. On other platforms they fail with `Clipboard not supported`. Unlike the `std/clip` commands, they don't need a terminal, but they reach only the clipboard of the machine Nushell runs on, not the one at the other end of an SSH session. See [`clip copy`](/commands/docs/clip_copy.md) and [`clip paste`](/commands/docs/clip_paste.md) for their flags.
+
+The commands belong to the `native-clip` [experimental option](../configuration.md#experimental-options), which is on by default since Nushell 0.118. To leave them out, start Nushell with the option turned off:
 
 ```nu
-nu --experimental-options '[native-clip]'
+nu --experimental-options '[native-clip=false]'
 ```
 
-Without the option, `clip copy` isn't a command at all, and Nushell looks for an external program named `clip`. With it, the commands work on macOS, Windows and Linux. On other platforms they exist but fail with `Clipboard not supported`. Unlike the `std/clip` commands, they don't need a terminal, but they reach only the clipboard of the machine Nushell runs on, not the one at the other end of an SSH session. See `help clip copy` and `help clip paste` for their flags.
+On Windows, `"text" | clip` used to run the `clip.exe` program. `clip` is now a Nushell command, so use `clip copy`, or `^clip` for the program.

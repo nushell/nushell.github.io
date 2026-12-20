@@ -66,7 +66,7 @@ When the first condition is `true` (`$x` is greater than zero) it will return `'
 The condition is a math expression, like the ones above. To use the result of a command or pipeline as the condition, wrap it in parentheses, as in `if ($files | is-empty) { ... }`. See the [Language Guide](/lang-guide/chapters/flow_control/if-else.md) for what happens without them.
 
 ::: warning
-`else` has to start on the same line as the `}` before it. A newline ends the `if` command, so Nushell runs the `if` by itself and then tries to run `else` as a separate command. The parser doesn't catch this. The script fails when it reaches the `else`, whichever branch the condition picked:
+`else` has to start on the same line as the `}` before it. A newline ends the `if` command, so the `else` would start a new statement. That is a parse error, and nothing in the script runs:
 
 ```nu
 # size.nu
@@ -84,17 +84,17 @@ describe-size 5
 
 ```nu
 nu size.nu
-# => Error: nu::shell::external_command
+# => Error: nu::parser::else_on_new_line
 # =>
-# =>   × External command failed
+# =>   × `else` must directly follow the closing `}` of an `if` block.
 # =>    ╭─[/home/me/size.nu:6:5]
 # =>  5 │     }
 # =>  6 │     else {
 # =>    ·     ──┬─
-# =>    ·       ╰── Command `else` not found
+# =>    ·       ╰── `else` cannot start a new statement
 # =>  7 │         "small"
 # =>    ╰────
-# =>   help: Did you mean `if`?
+# =>   help: Put `else` right after the `}` that closes the `if` block: `} else { ... }`.
 ```
 
 Write `} else {` on one line. The same rule applies to `else if`. Inside parentheses a newline doesn't end the command, so wrapping the whole `if` in `( )` also lets `else` start a new line. See [Multi-line pipelines](pipelines.md#multi-line-pipelines).
@@ -154,6 +154,16 @@ match $foo {
 
 The `_` in the second branch means it matches any record with field `name` and `count`, not just ones where `name` is `'bar'`.
 
+A `?` after a variable allows the field to be missing, and `=` gives it a default. `..$rest` collects the other fields:
+
+```nu
+match {host: localhost, user: ann} {
+    {$host, $port = 80, ..$rest} => { print $"($host):($port)"; $rest | to nuon }
+}
+# => localhost:80
+# => {user: ann}
+```
+
 Lists unpack the same way. In a list pattern, `..` stands for any number of items, and it can go at the start, in the middle, or at the end. `..$name` also binds those items to a variable:
 
 ```nu
@@ -165,6 +175,19 @@ match $steps {
 }
 # => finished
 ```
+
+A range matches every number between its ends. Use `..<` to leave the end out, so that one range can stop where the next one starts:
+
+```nu
+match 9.5 {
+    0..<10 => 'one digit',
+    10..<100 => 'two digits',
+    _ => 'more'
+}
+# => one digit
+```
+
+To take a value apart without choosing between branches, use a pattern with `let`. See [Taking records and lists apart](variables.md#taking-records-and-lists-apart).
 
 #### Guards
 
@@ -309,6 +332,16 @@ A table gives one row at a time, as a record. Any other single value, including 
 
 The loop variable can be written with or without its `$`. `for $x in [1 2 3]` is the same loop as `for x in [1 2 3]`, and the block reads the item as `$x` either way. `_` is an ordinary name too. It's a common choice when the block doesn't need the item, as in `for _ in 1..3 { print hi }`, but it is still bound, so the block could read `$_`. The names of the built-in variables `nu`, `env`, `in` and `ans` can't be used, the same as for [`let`](/lang-guide/chapters/declarations.md#reserved-names).
 
+In place of the loop variable, you can write a pattern that takes each item apart. `{...}` picks fields of a record by name, and `[...]` picks items of a list by position:
+
+```nu
+for {$name, $size} in [[name size]; [a.txt 12] [b.txt 30]] { print $"($name) has ($size) bytes" }
+# => a.txt has 12 bytes
+# => b.txt has 30 bytes
+```
+
+[Taking records and lists apart](variables.md#taking-records-and-lists-apart) shows the other pieces a pattern can have.
+
 #### Expression Command Alternatives
 
 - [`each`](/commands/docs/each.html)
@@ -414,7 +447,7 @@ try { 1 / 0 } catch { 'An error happened!' } | $in ++ ' And now I am resuming.'
 # => An error happened! And now I am resuming.
 ```
 
-It will not execute the `catch` block if an error did not occur. As with [`else`](#if), `catch` and `finally` have to start on the same line as the `}` before them.
+It will not execute the `catch` block if an error did not occur. As with [`else`](#if), `catch` and `finally` have to start on the same line as the `}` before them. The parser doesn't report this mistake. On a line of its own, `catch` is run as a separate command and fails.
 
 The `catch` closure can take a parameter, which receives a record describing the error:
 
@@ -444,6 +477,14 @@ try { ^nonexisting }; print 'a'
 ```
 
 An external command that exits with a non-zero code is an error as well, and so is one ended by a signal on Linux and macOS. `try` catches both, and the `exit_code` field of the error record holds the exit code, or the signal number made negative. See [the Language Guide](/lang-guide/chapters/flow_control/try-catch.md#language-notes) for the error codes.
+
+After `try` has handled an error, `$env.LAST_EXIT_CODE` still holds its exit code, or 1 for an error without one. Set `$env.LAST_EXIT_CODE = 0` if a later check should not see it:
+
+```nu
+try { ^sh -c "exit 7" }
+$env.LAST_EXIT_CODE
+# => 7
+```
 
 When such an error isn't caught, it stops the script like any other error, but Nushell doesn't always print a message for it. These settings control what you see:
 

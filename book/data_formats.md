@@ -6,7 +6,7 @@
 
 ## CSV and TSV
 
-[`to csv`](/commands/docs/to_csv.md) and [`to tsv`](/commands/docs/to_tsv.md) write a table or a record as delimited text, with a header line followed by one line per row. [`save`](/commands/docs/save.md) runs them for `.csv` and `.tsv` files. [Options for `from csv` and `from tsv`](./working_with_strings.md#options-for-from-csv-and-from-tsv) explains the flags for reading.
+[`to csv`](/commands/docs/to_csv.md) and [`to tsv`](/commands/docs/to_tsv.md) write a table or a record as delimited text, with a header line followed by one line per row. [`save`](/commands/docs/save.md) runs them for `.csv` and `.tsv` files. [Numbers in CSV files](#numbers-in-csv-files) covers reading numbers, and [Options for `from csv` and `from tsv`](./working_with_strings.md#options-for-from-csv-and-from-tsv) explains the flags for reading.
 
 The header lists every column that appears in any row, in the order the columns first appear. A row that lacks a column gets an empty field:
 
@@ -38,6 +38,20 @@ $row | to csv | from csv
 # => ├───┼──────────────────┼────────────────┤
 # => │ 0 │ notes, final.txt │ The "best" one │
 # => ╰───┴──────────────────┴────────────────╯
+```
+
+For a program that expects other rules, `--quote` (`-q`) sets the quote character, and `--escape` (`-e`) sets a character to put in front of a quote inside a field, in place of doubling it. Both take one ASCII character, and `to tsv` has them too. `from csv` and `from tsv` have the same flags, so use the same characters to read the text back:
+
+```nu
+let row = [{file: a.txt, title: 'The "best" one'}]
+$row | to csv --escape '\'
+# => file,title
+# => a.txt,"The \"best\" one"
+$row | to csv --escape '\' | from csv --escape '\' | get title.0
+# => The "best" one
+[{file: 'a,b.txt', title: "it's"}] | to csv --quote "'"
+# => file,title
+# => 'a,b.txt','it''s'
 ```
 
 The input has to be a table or a record. A list of plain values is an error. Nushell reports `Command does not support list<int> input` when it knows the input type before the pipeline runs, and `Input type not supported` when it finds out at run time. Give the values a column name first, as in `[1 2 3] | wrap n | to csv`.
@@ -93,6 +107,40 @@ When the input is a stream, such as the output of [`each`](/commands/docs/each.m
 
 List the columns with `--columns`, or put [`collect`](/commands/docs/collect.md) before `to csv` so that it sees every row first. A table that is already a value, like the literals in the other examples, isn't a stream.
 
+### Numbers in CSV files
+
+Reading CSV or TSV gives every field as a string, whether it comes from `open`, `from csv`, or an [`http get`](/cookbook/http.md) of a CSV file. Values such as `007` and `1E5` stay as they are in the file, but a column of numbers sorts as text, and comparing it with a number or adding it up is an error:
+
+```nu
+open sizes.csv
+# => ╭───┬───────┬──────╮
+# => │ # │ name  │ size │
+# => ├───┼───────┼──────┤
+# => │ 0 │ a.txt │ 10   │
+# => │ 1 │ b.txt │ 9    │
+# => │ 2 │ c.txt │ 100  │
+# => ╰───┴───────┴──────╯
+open sizes.csv | sort-by size | get size | to nuon
+# => ["10", "100", "9"]
+```
+
+Convert the columns you need with [`into int`](/commands/docs/into_int.md), [`into float`](/commands/docs/into_float.md), or another `into` command. To convert every field that looks like a number, read the file with `open --raw` and pass it to `from csv --infer`:
+
+```nu
+open sizes.csv | into int size | sort-by size
+# => ╭───┬───────┬──────╮
+# => │ # │ name  │ size │
+# => ├───┼───────┼──────┤
+# => │ 0 │ b.txt │    9 │
+# => │ 1 │ a.txt │   10 │
+# => │ 2 │ c.txt │  100 │
+# => ╰───┴───────┴──────╯
+open --raw sizes.csv | from csv --infer | get size | math sum
+# => 119
+```
+
+`http get` has a `--raw` flag for the same purpose. Before Nushell 0.118, all of these commands converted numbers by default. A script that relied on it now needs one of the two forms above.
+
 ## dotenv
 
 A `.env` file holds `KEY=value` lines that set environment variables. [`open`](/commands/docs/open.md) reads files named `.env`, `.env.local`, or `prod.env` with [`from dotenv`](/commands/docs/from_dotenv.md), which returns a record, and [`load-env`](/commands/docs/load-env.md) puts that record into the environment:
@@ -118,7 +166,7 @@ $env.DB_URL
 # => postgres://localhost:5432/app
 ```
 
-`from dotenv` reads the file the way a shell would source it, but it never runs anything. A line may start with `export`, and `#` starts a comment at the start of a line or after a blank in an unquoted value. `${NAME}` and `$NAME` in an unquoted or double-quoted value expand to an earlier key in the file or to an environment variable. Single quotes, or `\$` in a double-quoted value, keep a `$` as written. An unquoted value has no escapes, so `A=\$HOME` keeps the backslash and still expands `$HOME`. A `$` that no name follows, as in `$5` or `$(whoami)`, stays as it is. The `sh` forms with a fallback work too. `${NAME:-word}` gives `word` when NAME is unset or empty and `${NAME-word}` only when it's unset, while `${NAME:+word}` gives `word` when NAME is set and not empty and `${NAME+word}` when it's set at all. Keys ignore case, as in `$env`, so `a=2` after `A=1` sets `A` again. The [`from dotenv` reference](/commands/docs/from_dotenv.md) has more examples.
+`from dotenv` reads the file the way a shell would source it, but it never runs anything. A line may start with `export`, and `#` starts a comment at the start of a line or after a blank in an unquoted value. `${NAME}` and `$NAME` in an unquoted or double-quoted value expand to an earlier key in the file or to an environment variable. Single quotes, or `\$` in a double-quoted value, keep a `$` as written. An unquoted value has no escapes, so `A=\$HOME` keeps the backslash and still expands `$HOME`. A `$` that no name follows, as in `$5` or `$(whoami)`, stays as it is. The `sh` forms with a fallback work too. `${NAME:-word}` gives `word` when NAME is unset or empty and `${NAME-word}` only when it's unset, while `${NAME:+word}` gives `word` when NAME is set and not empty and `${NAME+word}` when it's set at all. Keys follow the [case rules of environment variables](./environment.md#case-sensitivity) on your system, so `a=2` after `A=1` adds a second key on Linux and macOS. The [`from dotenv` reference](/commands/docs/from_dotenv.md) has more examples.
 
 Every value comes back as a string, `DB_PORT` included. Convert the ones you need with commands such as [`into int`](/commands/docs/into_int.md), as in `open .env | into int DB_PORT`.
 
@@ -389,7 +437,7 @@ open menu.xml | get content | each {|item| {id: $item.attributes.id, price: ($it
 The example shows what `from xml` keeps and what it drops:
 
 - The result is the root element. The XML declaration and anything else outside the root, such as the first comment, are dropped.
-- Namespace prefixes are removed from element and attribute names, so `m:price` is `price`, and `xmlns` declarations don't appear in `attributes`.
+- Namespace prefixes are removed from element and attribute names, so `m:price` is `price`, and `xmlns` declarations don't appear in `attributes`. [`--namespaces`](#keeping-namespaces) keeps both.
 - Entities such as `&amp;` are decoded, and CDATA sections become ordinary text.
 - Text is trimmed, and text that is only whitespace, such as the line breaks between elements, is dropped.
 - Comments and processing instructions inside the root are dropped unless you ask for them. `--keep-comments` adds each comment as a row with the `tag` `!`, and `--keep-pi` adds each processing instruction as a row whose `tag` is `?` followed by its target, such as `?render` for `<?render fast?>`.
@@ -450,7 +498,25 @@ The input is one record, the root element. A list fails, and so does a record wi
 # => <p>it's &lt;b&gt;</p>
 ```
 
-`--self-closed` (`-s`) writes an element with no content as `<br/>` instead of `<br></br>`. `to xml` writes no XML declaration, so a file read and written back loses it, along with the namespace prefixes and CDATA sections. The [`std/xml`](./standard_library/xml.md) module has commands for finding and changing elements in this form.
+`--self-closed` (`-s`) writes an element with no content as `<br/>` instead of `<br></br>`. `to xml` writes no XML declaration, so a file read and written back loses it, along with the CDATA sections and, unless you read it with `--namespaces`, the namespace prefixes. The [`std/xml`](./standard_library/xml.md) module has commands for finding and changing elements in this form.
+
+### Keeping namespaces
+
+`from xml --namespaces` keeps each prefix as it's written in the document, and puts the `xmlns` declarations in the `attributes` of the element that has them. Use it when you want to change a document and write it back, or when two names differ only in their prefix:
+
+```nu
+open --raw menu.xml | from xml --namespaces | get attributes
+# => ╭─────────┬──────────────────────────╮
+# => │ xmlns:m │ https://example.com/menu │
+# => ╰─────────┴──────────────────────────╯
+open --raw menu.xml | from xml --namespaces | get content.0.attributes
+# => ╭─────────┬──────╮
+# => │ id      │ 1    │
+# => │ m:price │ 9.50 │
+# => ╰─────────┴──────╯
+```
+
+Only the element that declares a prefix has the `xmlns` attribute. If you pass a nested element to `to xml` on its own, add the declaration to its `attributes` first.
 
 ## HTML
 

@@ -49,6 +49,8 @@ The eml, ics, ini, plist, and vcf formats are provided by the `formats` [core pl
 
 The format names in the table link to notes on how each one reads and writes data. JSON, NUON, Markdown, KDL, TOML, and YAML are covered further down this page. The others are in [Data Formats](./data_formats.md), which also covers base64, hex, and the other ways to write binary data as text.
 
+CSV and TSV files don't record the type of a field, so `open` returns every field as a string. Convert a column with a command such as [`into int`](/commands/docs/into_int.md) before you sort by it or calculate with it. [Numbers in CSV files](./data_formats.md#numbers-in-csv-files) has examples.
+
 ::: tip Did you know?
 Under the hood `open` will look for a `from ...` subcommand in your scope which matches the extension of your file.
 You can thus simply extend the set of supported file types of `open` by creating your own `from ...` subcommand.
@@ -92,6 +94,20 @@ open jan.json feb.json
 open *.json | length
 # => 2
 ```
+
+Files that open as plain text or binary data are joined into one stream of bytes, as `cat` does it. Nothing is added between two files, so if the first one doesn't end with a line break, its last line and the first line of the next file become one line. To keep the files apart, open them one at a time, which gives a list with one item per file:
+
+```nu
+open a.txt b.txt | describe
+# => byte stream
+[a.txt b.txt] | each { open $in | str trim }
+# => ╭───┬────────╮
+# => │ 0 │ first  │
+# => │ 1 │ second │
+# => ╰───┴────────╯
+```
+
+Before Nushell 0.118, `open a.txt b.txt` returned that list itself, so scripts that use `open a.txt b.txt | get 0` need the second form.
 
 When no path is given, `open` takes it from its input. The input has to be a single path, so spread a list of paths into arguments instead:
 
@@ -141,6 +157,7 @@ You might notice it is quite similar to JSON, and you're right.
 That is, any JSON code is a valid NUON code, therefore a valid Nushell code.
 Compared to JSON, NUON is more "human-friendly".
 For example, comments are allowed and commas are not required.
+The one thing to watch for is JSON's `\u001b` style of escape, which NUON writes as `\u{1b}`. Read JSON text with `from json`, not `from nuon`.
 
 One limitation of NUON currently is that it cannot represent all of the Nushell [data types](types_of_data.md).
 Most notably, NUON does not allow the serialization of closures (`to nuon --serialize` writes them as strings, which are not turned back into closures when read).
@@ -175,6 +192,17 @@ The other flags change the layout:
 # => record<size: filesize, wait: duration, when: datetime, data: binary, path: cell-path, steps: range>
 ```
 
+A date with a [time zone](/lang-guide/chapters/types/basic_types/datetime.md) keeps the zone in NUON, as in `2026-07-01T12:00:00-04:00[America/New_York]`. JSON, TOML, YAML, and KDL store only the offset, and MessagePack stores the time in UTC.
+
+`to nuon` writes control characters as escapes, so text with terminal colors stays readable and loads back unchanged. Run [`ansi strip`](/commands/docs/ansi_strip.md) first if you don't want to keep the colors:
+
+```nu
+$"(ansi green)ok(ansi reset)" | to nuon
+# => "\e[32mok\e[0m"
+$"(ansi green)ok(ansi reset)" | ansi strip | to nuon
+# => "ok"
+```
+
 `from nuon` reads data, never code. A variable, a subexpression, a closure, or a command call is an error that points at the part it can't load:
 
 ```nu
@@ -198,7 +226,9 @@ The other flags change the layout:
 # =>    ╰────
 ```
 
-The text has to hold one value. Two values in a row, such as `{a: 1} {b: 2}`, fail with `error when parsing nuon text`, and so does a table row with too few cells. A record that names a field twice fails with `Record field or table column used twice`. That error also prints the environment variables of the `nu` process, which can include secrets, so check it before you share it. A file size or duration too large for 64 bits fails with `filesize too large` or `duration too large`. Empty text gives `null`.
+The text has to hold one value. Two values in a row, such as `{a: 1} {b: 2}`, fail with `error when parsing nuon text`, and so does a table row with too few cells. A record that names a field twice fails with `Record field or table column used twice`. That error also prints the environment variables of the `nu` process, which can include secrets, so check it before you share it. A file size or duration too large for 64 bits fails with `filesize too large` or `duration too large`. A raw NUL character is an error too, and is written as `\0` inside quotes.
+
+Text without a value, such as an empty file or one that holds only comments, fails with `nuon text is empty`. A file that should load as nothing has to contain `null`. Before Nushell 0.118, empty text gave `null`.
 
 ## Notes on specific formats
 
@@ -245,7 +275,14 @@ open --raw settings.json | from json --strict
 # =>    ╰────
 ```
 
-A whole number becomes an int when it fits in 64 bits and a float when it doesn't, and a number with a decimal point or an exponent is always a float. Strings stay strings even when they hold a date, so convert those with [`into datetime`](/commands/docs/into_datetime.md). Empty input gives `null`.
+A whole number becomes an int when it fits in 64 bits and a float when it doesn't, and a number with a decimal point or an exponent is always a float. Strings stay strings even when they hold a date, so convert those with [`into datetime`](/commands/docs/into_datetime.md). Empty input gives `null`. Lists and objects nested more than 1024 levels deep are an error, and so is a `/*` comment that is never closed.
+
+[`to json`](/commands/docs/to_json.md) writes control characters as `\u` escapes, which `from json` and other JSON parsers read back:
+
+```nu
+$"(ansi green)ok(ansi reset)" | to json
+# => "\u001b[32mok\u001b[0m"
+```
 
 Log files and streaming APIs often write one JSON value per line, a format called JSON Lines or NDJSON. Plain `from json` fails on it with `trailing characters` at the second value. `--objects` (`-o`) reads each line as a separate value, skips blank lines, and returns a list:
 
@@ -545,19 +582,28 @@ TOML has no null and no type for durations or ranges, and `to toml` writes such 
 
 A closure is written as `closure_` and a number, or as its source code with `--serialize` (`-s`).
 
-When the record came from opening a `.toml` file, `to toml` and `save` keep that file's comments and layout and change only the values that differ. The [pipeline metadata](metadata.md#data-source) remembers which file the data came from, and `--serialize` turns this off. Here only the version changes:
+When the record came from opening a `.toml` file, `to toml` and `save` keep that file's comments and layout and change only the values that differ. The [pipeline metadata](metadata.md#data-source) remembers which file the data came from, and `--serialize` turns this off. A comment behind a value stays when the value changes, and an array keeps its line breaks and the comments on its items. Here the version changes and the array gets a new item:
 
 ```nu
 open --raw demo.toml
 # => # Project settings
 # => [package]
-# => name = "demo"   # the crate name
-# => version = "0.1.0"
-open demo.toml | upsert package.version "0.2.0" | to toml
+# => name = "demo"
+# => version = "0.1.0"   # bump on release
+# => keywords = [
+# =>   "cli",   # first
+# =>   "shell",
+# => ]
+open demo.toml | upsert package.version "0.2.0" | update package.keywords { append nu } | to toml
 # => # Project settings
 # => [package]
-# => name = "demo"   # the crate name
-# => version = "0.2.0"
+# => name = "demo"
+# => version = "0.2.0"   # bump on release
+# => keywords = [
+# =>   "cli",   # first
+# =>   "shell",
+# =>   "nu",
+# => ]
 ```
 
 ### YAML
@@ -613,7 +659,7 @@ Record keys in Nushell are always strings, but YAML reads an unquoted key such a
 
 A tag `from yaml` doesn't know, such as `!foo`, is an `Unknown tag` error. `--ignore-tags` reads every tagged value as if it had no tag, so `!filesize 1000` becomes the integer `1000`.
 
-A closure can't be written as YAML and read back, so `to yaml` fails on one. `--non-roundtrip null` writes `null` in its place, and `--serialize` writes its source code with a `!closure` tag, which `from yaml` doesn't read back.
+A closure can't be written as YAML and read back, so `to yaml` fails on one. `--non-roundtrip null` writes `null` in its place. `--non-roundtrip lossy`, or `--serialize` for short, writes its source code with a `!closure` tag, which `from yaml` doesn't read back.
 
 The other `to yaml` flags change the layout:
 
@@ -897,13 +943,15 @@ Strings and byte streams, such as the output of `open --raw` or an external comm
 `save` doesn't replace a file that exists. It fails with a `Destination file already exists` error instead. Use `--force` (`-f`) to overwrite the file, or `--append` (`-a`) to add to its end. `--force` also creates missing parent directories; without it, a missing directory is a `Directory not found` error.
 
 ::: warning
-Don't save to the file the pipeline is reading from. `save` empties the file before it writes, so the rest of the data still streaming in from that file is lost. Put [`collect`](/commands/docs/collect.md) before `save` so the whole file is read first:
+Before you save to the file the pipeline is reading from, read the whole file with [`collect`](/commands/docs/collect.md):
 
 ```nu
 open notes.txt | lines | where $it != "" | collect | save -f notes.txt
 ```
 
-When `open --raw` streams straight into `save`, as in `open --raw notes.txt | save -f notes.txt`, `save` stops with a `pipeline input and output are the same file` error that suggests the same fix.
+Without `collect`, the data is still streaming in from the file when `save` starts, and `save` stops with a `pipeline input and output are the same file` error. Commands in between, such as `lines`, `where`, `skip`, `drop`, and `each`, don't change that. CSV, TSV, and SSV files are streamed as well, so `open data.csv | where qty != "0" | save -f data.csv` needs the `collect` too.
+
+Nushell can't tell which file an external command reads. `^cat notes.txt | lines | skip 1 | save -f notes.txt` raises no error, and can leave you with an empty file. Put `collect` before `save` there as well.
 
 When `open` parses the file into a value, as with `open Cargo.toml`, the whole file has been read before `save` starts, so no `collect` is needed.
 :::

@@ -46,7 +46,7 @@ In VS Code, the debugger comes with the [Nushell extension](https://marketplace.
 
 Zed only runs debug adapters that are built into Zed or provided by a Zed extension. The [Nu extension for Zed](https://github.com/zed-extensions/nu) provides the language server but no debug adapter, so Zed can't start `nu --dap` yet.
 
-The debugger loads your `env.nu` and `config.nu` before it runs the script, so the script sees the same custom commands, aliases, and environment as your shell does. Add `-n` to the arguments (`args = { '--dap', '-n' }`) to start from the defaults instead. While the configuration files run, [`$nu.is-dap`](./special_variables.md#nu) is `true`.
+The debugger loads your `env.nu` and `config.nu` before it runs the script, so the script sees the same custom commands, aliases, and environment as your shell does. Add `-n` to the arguments (`args = { '--dap', '-n' }`) to start from the defaults instead. While the configuration files run, [`$nu.is-dap`](./special_variables.md#nu) is `true`. External commands that run in them write to stderr and get no standard input, and `input` fails there.
 
 ### Launch Settings
 
@@ -56,8 +56,8 @@ These are the settings a launch configuration can have:
 | -------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `program`            |         | The absolute path of the `.nu` script to debug. Required.                                                                                        |
 | `args`               | `[]`    | Arguments for `main`, or for the `entryPoint` command, as a list of strings. They are parsed the way `nu <script> ...args` parses them.          |
-| `cwd`                |         | The directory to run the script in. Without it, the script runs in the directory that holds the script, not the editor's.                        |
-| `stopOnEntry`        | `false` | Pause before the first line runs.                                                                                                                |
+| `cwd`                |         | The directory to run the script in. Without it, or when it's empty, the script runs in the directory that holds the script, not the editor's.    |
+| `stopOnEntry`        | `false` | Pause before the first line runs. In a script with `def main`, that's the first line of `main`.                                                  |
 | `entryPoint`         |         | A command to run after the script's top level, for a file that only defines commands. Without it, `main` runs if the script has one.             |
 | `timeTravel`         | `true`  | Record every line that runs, so you can [step backward](#stepping-backward). With `false`, only the places where the script paused are recorded. |
 | `timeTravelMaxSteps` | `10000` | How many recorded steps to keep. Older ones are dropped.                                                                                         |
@@ -65,6 +65,8 @@ These are the settings a launch configuration can have:
 The script runs the way `nu <script> ...args` would: first the top-level code, then `main` with the arguments from `args`, or the command named in `entryPoint`.
 
 The VS Code configuration above, like the one the extension generates, sets `cwd` to `${workspaceFolder}`, the folder open in VS Code. Leave `cwd` out to run the script in its own directory.
+
+To run the script without stopping at breakpoints, use the editor's **Run Without Debugging** command. The debugger then records nothing to step back through. **Stop** still ends the script.
 
 ## Breakpoints and Stepping
 
@@ -107,7 +109,7 @@ Output from [`print`](/commands/docs/print.md) and from external commands goes t
 
 Nushell can't run code in reverse, so the debugger records the state at each line instead (when `timeTravel` is on, as it is by default). **Step Back** and **Reverse Continue** move back through those recordings, to the previous line or the previous breakpoint, and show the variables and the call stack as they were. Stepping forward from there moves through the recording until you reach the newest step, and then the script runs again. Commands that already ran are not undone: a file that the script wrote stays written.
 
-**Restart** runs the script again from the start in the same session, re-reading it from disk and keeping your breakpoints.
+**Restart** runs the script again from the start in the same session, re-reading it from disk and keeping your breakpoints. If the editor sends the launch configuration along, changes you made to it, such as new `args`, take effect too.
 
 ## Limitations
 
@@ -115,4 +117,4 @@ Nushell can't run code in reverse, so the debugger records the state at each lin
 - You can't change a variable's value while the script is paused.
 - Function breakpoints and hit-count breakpoints aren't supported.
 - The variables view always shows the innermost command or closure. Selecting a caller in the call stack takes you to its line, but the variables stay those of the innermost frame.
-- [`input`](/commands/docs/input.md) and [`input list`](/commands/docs/input_list.md) need a client that supports the debugger's prompt dialogs. In other editors, the script waits at the prompt and fails after 10 minutes. `input listen` doesn't work in the debugger.
+- [`input`](/commands/docs/input.md) and [`input list`](/commands/docs/input_list.md) need a client that supports the debugger's prompt dialogs. In other editors, the script waits at the prompt and fails after 10 minutes. Canceling the dialog is an error, the same one that <kbd>Ctrl</kbd>+<kbd>C</kbd> gives at a terminal, so a `try` around it runs its `catch`. `input listen` doesn't work in the debugger.

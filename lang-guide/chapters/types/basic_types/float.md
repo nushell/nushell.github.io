@@ -6,7 +6,7 @@
 | **_Annotation:_**     | `float`                                                                          |
 | **_Literal syntax:_** | A decimal numeric value including a decimal place. E.g., `1.5`, `2.0`, `-15.333` |
 | **_Casts:_**          | [`into float`](/commands/docs/into_float.md)                                     |
-| **_See also:_**       | [Types of Data - Floats](/book/types_of_data.md#floats-decimals)                  |
+| **_See also:_**       | [Types of Data - Floats](/book/types_of_data.md#floats-decimals)                 |
 
 ## Additional language notes
 
@@ -103,7 +103,23 @@ Other places where they behave differently from ordinary floats:
 
 - [`sort`](/commands/docs/sort.md) puts `NaN` after every other number: `[3 NaN 1 inf -inf] | sort` is `[-inf, 1, 3, inf, NaN]`.
 - [`to nuon`](/commands/docs/to_nuon.md) writes `inf`, `-inf` and `NaN`, which `from nuon` reads back as floats. JSON has no such values, so [`to json`](/commands/docs/to_json.md) writes each of them as `null`.
-- Converting to an int doesn't fail. `inf | into int` is the largest int, `9223372036854775807`, and `NaN | into int` is `0`. `math floor` and `math ceil` do the same, while `math round` rejects them with "cannot round non-finite number".
+- Converting to an int fails. `into int`, `math floor`, `math ceil` and `math round` reject `inf`, `-inf` and `NaN`, and also a float outside the int range, such as `1e300`:
+
+  ```nu
+  NaN | into int
+  # => Error: nu::shell::cant_convert
+  # =>
+  # =>   × Can't convert to int.
+  # =>    ╭─[repl_entry #1:1:1]
+  # =>  1 │ NaN | into int
+  # =>    · ─┬─
+  # =>    ·  ╰── can't convert float to int
+  # =>    ╰────
+  # =>   help: the float is NaN, infinite, or outside the range of a 64-bit integer
+  ```
+
+  Before Nushell 0.118, `into int`, `math floor` and `math ceil` returned the nearest int, and `0` for `NaN`.
+
 - A range can't start at `inf`, `-inf` or `NaN`. See [Range](range.md#range-errors).
 
 ## Converting to float

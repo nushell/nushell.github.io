@@ -137,28 +137,30 @@ bytes build 256
 
 `bytes length` returns the number of bytes, and it can run in a `const` expression. For a single value it gives the same answer as `length`, but it also works on each item of a list and on named columns.
 
-`bytes at` takes an int range. Indexes start at 0, `a..b` includes byte `b`, and `a..<b` stops before it. A negative index counts from the end, and a negative start needs parentheses: `(-2)..`. A range that runs past the end stops at the last byte, and a range that starts past the end, or ends before it starts, gives `0x[]`. A float range is an error:
+`bytes at` takes an int range. Indexes start at 0, `a..b` includes byte `b`, and `a..<b` stops before it. A negative index counts from the end, so `-2..` is the last two bytes. A step, as in `0..2..4`, takes every second byte. A range that runs past the end stops at the last byte, and a range that starts past the end, or ends before it starts, gives `0x[]`. A float range is an error:
 
 ```nu
 let data = 0x[10 20 30 40 50]
-[($data | bytes at 1..3) ($data | bytes at 1..<3) ($data | bytes at (-2)..) ($data | bytes at 3..10) ($data | bytes at 7..9)] | to nuon
+[($data | bytes at 1..3) ($data | bytes at 1..<3) ($data | bytes at -2..) ($data | bytes at 3..10) ($data | bytes at 7..9)] | to nuon
 # => [0x[203040], 0x[2030], 0x[4050], 0x[4050], 0x[]]
+$data | bytes at 0..2..4 | to nuon
+# => 0x[103050]
 ```
 
 On a byte stream, `bytes at` reads only up to the end of the range. A stream's length isn't known in advance, so a negative index fails there. Collect the stream first:
 
 ```nu
-^printf hello | bytes at (-2)..
+^printf hello | bytes at -2..
 # => Error: nu::shell::relative_range_on_infinite_stream
 # =>
 # =>   × Relative range values cannot be used with streams that don't have a known
 # =>   │ length
 # =>    ╭─[repl_entry #1:1:25]
-# =>  1 │ ^printf hello | bytes at (-2)..
-# =>    ·                         ───┬───
-# =>    ·                            ╰── Relative range values cannot be used with streams that don't have a known length
+# =>  1 │ ^printf hello | bytes at -2..
+# =>    ·                         ──┬──
+# =>    ·                           ╰── Relative range values cannot be used with streams that don't have a known length
 # =>    ╰────
-^printf hello | collect | into binary | bytes at (-2).. | to nuon
+^printf hello | collect | into binary | bytes at -2.. | to nuon
 # => 0x[6C6F]
 ```
 

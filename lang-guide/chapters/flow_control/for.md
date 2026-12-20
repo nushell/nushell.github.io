@@ -83,10 +83,18 @@ for x in [1 2 3] { $x * $x | print }
    # => line: b
    ```
 
+1. The loop variable can be a [pattern](../declarations.md#destructuring) that takes each item apart. `{...}` takes a table row apart, and `[...]` a list:
+
+   ```nu
+   for {$name, $size} in [[name size]; [a.txt 12] [b.txt 30]] { print $"($name): ($size)" }
+   # => a.txt: 12
+   # => b.txt: 30
+   ```
+
 1. To get the index of each item as well, loop over the output of [`enumerate`](/commands/docs/enumerate.md):
 
    ```nu
-   for item in ([a b] | enumerate) { print $"($item.index): ($item.item)" }
+   for {$index, $item} in ([a b] | enumerate) { print $"($index): ($item)" }
    # => 0: a
    # => 1: b
    ```

@@ -193,16 +193,16 @@ A mode without the editing set rebinds <kbd>Backspace</kbd> and <kbd>Delete</kbd
 
 #### Control Keybindings
 
-| Key                          | Action                                                                              |
-| ---------------------------- | ----------------------------------------------------------------------------------- |
-| <kbd>Esc</kbd>               | Close an open menu and clear the selection; in Vi and Helix modes, also switch mode |
-| <kbd>Ctrl</kbd>+<kbd>C</kbd> | Cancel the current input                                                            |
-| <kbd>Ctrl</kbd>+<kbd>D</kbd> | Delete the character under the cursor, or exit Nushell when the line is empty       |
-| <kbd>Ctrl</kbd>+<kbd>L</kbd> | Clear the screen, keeping the current input                                         |
-| <kbd>Ctrl</kbd>+<kbd>R</kbd> | Search the history (Nushell binds this key to the history menu instead, see above)  |
-| <kbd>Ctrl</kbd>+<kbd>O</kbd> | Open the current input in your editor (see `$env.config.buffer_editor`)             |
+| Key                          | Action                                                                                                             |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| <kbd>Esc</kbd>               | Close an open menu and clear the selection. In Vi and Helix insert mode, switch to normal mode if no menu was open |
+| <kbd>Ctrl</kbd>+<kbd>C</kbd> | Cancel the current input                                                                                           |
+| <kbd>Ctrl</kbd>+<kbd>D</kbd> | Delete the character under the cursor, or exit Nushell when the line is empty                                      |
+| <kbd>Ctrl</kbd>+<kbd>L</kbd> | Clear the screen, keeping the current input                                                                        |
+| <kbd>Ctrl</kbd>+<kbd>R</kbd> | Search the history (Nushell binds this key to the history menu instead, see above)                                 |
+| <kbd>Ctrl</kbd>+<kbd>O</kbd> | Open the current input in your editor (see `$env.config.buffer_editor`)                                            |
 
-When [background jobs](./background_jobs.md) not spawned with `--auto-kill` are running, <kbd>Ctrl</kbd>+<kbd>D</kbd> on an empty line doesn't exit right away. Like [`exit`](/commands/docs/exit.md), it prints a `background_jobs_running` warning and returns to the prompt. Pressing <kbd>Ctrl</kbd>+<kbd>D</kbd> again kills the jobs and exits, unless you run another command first.
+When [background jobs](./background_jobs.md) not spawned with `--auto-kill` are running, <kbd>Ctrl</kbd>+<kbd>D</kbd> on an empty line doesn't exit right away. Like [`exit`](/commands/docs/exit.md), it prints a `background_jobs_running` warning and returns to the prompt. Pressing <kbd>Ctrl</kbd>+<kbd>D</kbd> again kills the jobs and exits, unless you run another command first. Both `exit` and <kbd>Ctrl</kbd>+<kbd>D</kbd> save your history before Nushell closes.
 
 #### Navigation Keybindings
 
@@ -255,8 +255,8 @@ Reedline keeps one cut buffer for all edit modes. Every command that cuts or cop
 in it, such as <kbd>Ctrl</kbd>+<kbd>K</kbd> in Emacs mode or <kbd>d</kbd> and <kbd>y</kbd> in Vi and
 Helix mode, and every paste inserts it, such as <kbd>Ctrl</kbd>+<kbd>Y</kbd> or <kbd>p</kbd>. It
 stays filled after you run a command, so you can cut text from one command line and paste it into
-the next. There are no named registers. In Vi normal mode, <kbd>"</kbd><kbd>a</kbd> ignores the
-<kbd>"</kbd> and starts appending.
+the next. Pasting while it's empty does nothing, even with text selected. There are no named
+registers. In Vi normal mode, <kbd>"</kbd><kbd>a</kbd> ignores the <kbd>"</kbd> and starts appending.
 
 Commands that delete, as opposed to cut, leave the cut buffer alone. Among the keys, those are
 <kbd>Backspace</kbd>, <kbd>Delete</kbd> and the [editing keybindings](#editing-keybindings) above,
@@ -264,32 +264,41 @@ Vi's <kbd>C</kbd> and Helix's <kbd>Alt</kbd>+<kbd>D</kbd>. Among the [edit comma
 "backspace", "delete", "clear" or "erase" leave it alone, and the ones named after "cut" or "copy"
 fill it. The system clipboard is separate, see [The system clipboard](#the-system-clipboard).
 
+When Nushell is built with the `system-clipboard` feature, the normal modes have keys for the system
+clipboard too:
+
+- In Vi, <kbd>"</kbd><kbd>+</kbd> or <kbd>"</kbd><kbd>\*</kbd> in front of a command makes it use the
+  system clipboard, as in `"+yy`, `"+dw` or `"+p`. A command with any other register, such as `"add`,
+  then does nothing.
+- In Helix, <kbd>Space</kbd><kbd>y</kbd> copies the selection, <kbd>Space</kbd><kbd>p</kbd> and
+  <kbd>Space</kbd><kbd>P</kbd> paste after and before it, and <kbd>Space</kbd><kbd>R</kbd> replaces it.
+
 ### Emacs Mode
 
 Emacs mode is the default. It has all four [common sets](#common-keybindings), plus:
 
-| Key                                                              | Action                                                                                          |
-| ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| <kbd>Ctrl</kbd>+<kbd>B</kbd>                                     | Move left in an open menu, otherwise move one character left                                    |
-| <kbd>Ctrl</kbd>+<kbd>F</kbd>                                     | Accept a history hint, otherwise move right in an open menu, otherwise move one character right |
-| <kbd>Alt</kbd>+<kbd>←</kbd>, <kbd>Alt</kbd>+<kbd>B</kbd>         | Move one word left                                                                              |
-| <kbd>Alt</kbd>+<kbd>→</kbd>, <kbd>Alt</kbd>+<kbd>F</kbd>         | Accept one word of a history hint, otherwise move one word right                                |
-| <kbd>Enter</kbd>                                                 | Run the input, or insert a newline if it is incomplete                                          |
-| <kbd>Alt</kbd>+<kbd>Backspace</kbd>, <kbd>Alt</kbd>+<kbd>M</kbd> | Delete the word to the left                                                                     |
-| <kbd>Alt</kbd>+<kbd>Delete</kbd>                                 | Delete the word to the right                                                                    |
-| <kbd>Ctrl</kbd>+<kbd>W</kbd>                                     | Cut the word to the left                                                                        |
-| <kbd>Alt</kbd>+<kbd>D</kbd>                                      | Cut the word to the right                                                                       |
-| <kbd>Ctrl</kbd>+<kbd>K</kbd>                                     | Cut to the end of the line, or join the next line when already at the end                       |
-| <kbd>Ctrl</kbd>+<kbd>U</kbd>                                     | Cut from the start of the line to the cursor                                                    |
-| <kbd>Ctrl</kbd>+<kbd>Y</kbd>                                     | Paste the cut buffer before the cursor                                                          |
-| <kbd>Ctrl</kbd>+<kbd>T</kbd>                                     | Swap the two characters around the cursor                                                       |
-| <kbd>Ctrl</kbd>+<kbd>Z</kbd>                                     | Undo (Nushell binds this key to "previous menu page, otherwise undo", see above)                |
-| <kbd>Ctrl</kbd>+<kbd>G</kbd>                                     | Redo                                                                                            |
-| <kbd>Alt</kbd>+<kbd>U</kbd>                                      | Uppercase the word under the cursor                                                             |
-| <kbd>Alt</kbd>+<kbd>L</kbd>                                      | Lowercase the word under the cursor                                                             |
-| <kbd>Alt</kbd>+<kbd>C</kbd>                                      | Uppercase the first letter of the word under the cursor and lowercase the rest                  |
+| Key                                                                                                           | Action                                                                                          |
+| ------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| <kbd>Ctrl</kbd>+<kbd>B</kbd>                                                                                  | Move left in an open menu, otherwise move one character left                                    |
+| <kbd>Ctrl</kbd>+<kbd>F</kbd>                                                                                  | Accept a history hint, otherwise move right in an open menu, otherwise move one character right |
+| <kbd>Alt</kbd>+<kbd>←</kbd>, <kbd>Alt</kbd>+<kbd>B</kbd>                                                      | Move one word left                                                                              |
+| <kbd>Alt</kbd>+<kbd>→</kbd>, <kbd>Alt</kbd>+<kbd>F</kbd>                                                      | Accept one word of a history hint, otherwise move one word right                                |
+| <kbd>Enter</kbd>                                                                                              | Run the input, or insert a newline if it is incomplete                                          |
+| <kbd>Alt</kbd>+<kbd>Backspace</kbd>, <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>H</kbd>, <kbd>Alt</kbd>+<kbd>M</kbd> | Delete the word to the left                                                                     |
+| <kbd>Alt</kbd>+<kbd>Delete</kbd>                                                                              | Delete the word to the right                                                                    |
+| <kbd>Ctrl</kbd>+<kbd>W</kbd>                                                                                  | Cut the word to the left                                                                        |
+| <kbd>Alt</kbd>+<kbd>D</kbd>                                                                                   | Cut the word to the right                                                                       |
+| <kbd>Ctrl</kbd>+<kbd>K</kbd>                                                                                  | Cut to the end of the line, or join the next line when already at the end                       |
+| <kbd>Ctrl</kbd>+<kbd>U</kbd>                                                                                  | Cut from the start of the line to the cursor                                                    |
+| <kbd>Ctrl</kbd>+<kbd>Y</kbd>                                                                                  | Paste the cut buffer before the cursor                                                          |
+| <kbd>Ctrl</kbd>+<kbd>T</kbd>                                                                                  | Swap the two characters around the cursor                                                       |
+| <kbd>Ctrl</kbd>+<kbd>Z</kbd>                                                                                  | Undo (Nushell binds this key to "previous menu page, otherwise undo", see above)                |
+| <kbd>Ctrl</kbd>+<kbd>G</kbd>                                                                                  | [Cancel an open menu](#closing-a-menu), otherwise redo                                          |
+| <kbd>Alt</kbd>+<kbd>U</kbd>                                                                                   | Uppercase the word under the cursor                                                             |
+| <kbd>Alt</kbd>+<kbd>L</kbd>                                                                                   | Lowercase the word under the cursor                                                             |
+| <kbd>Alt</kbd>+<kbd>C</kbd>                                                                                   | Uppercase the first letter of the word under the cursor and lowercase the rest                  |
 
-<kbd>Alt</kbd>+<kbd>U</kbd>, <kbd>Alt</kbd>+<kbd>L</kbd> and <kbd>Alt</kbd>+<kbd>C</kbd> change the whole word, even with the cursor in the middle of it. With the cursor just before the `r` of `world`, <kbd>Alt</kbd>+<kbd>U</kbd> gives `WORLD`. Bash and other readline-based shells change only the part from the cursor on, giving `woRLD`.
+<kbd>Alt</kbd>+<kbd>U</kbd>, <kbd>Alt</kbd>+<kbd>L</kbd> and <kbd>Alt</kbd>+<kbd>C</kbd> change the whole word, even with the cursor in the middle of it or right after it. With the cursor just before the `r` of `world`, <kbd>Alt</kbd>+<kbd>U</kbd> gives `WORLD`. Bash and other readline-based shells change only the part from the cursor on, giving `woRLD`.
 
 ### Vi Mode
 
@@ -303,10 +312,10 @@ In every Vi mode, an <kbd>Alt</kbd>+\<char\> chord that isn't bound is read as <
 
 Insert mode has all four [common sets](#common-keybindings), plus:
 
-| Key              | Action                                                                      |
-| ---------------- | --------------------------------------------------------------------------- |
-| <kbd>Enter</kbd> | Run the input, or insert a newline if it is incomplete                      |
-| <kbd>Esc</kbd>   | Switch to normal mode, moving the cursor back onto the last typed character |
+| Key              | Action                                                                                                                           |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| <kbd>Enter</kbd> | Run the input, or insert a newline if it is incomplete                                                                           |
+| <kbd>Esc</kbd>   | [Cancel an open menu](#closing-a-menu). Without one, switch to normal mode, moving the cursor back onto the last typed character |
 
 The Emacs cut and case commands (<kbd>Ctrl</kbd>+<kbd>K</kbd>, <kbd>Ctrl</kbd>+<kbd>U</kbd>, <kbd>Ctrl</kbd>+<kbd>Y</kbd>, <kbd>Ctrl</kbd>+<kbd>T</kbd>, <kbd>Alt</kbd>+<kbd>D</kbd>, <kbd>Alt</kbd>+<kbd>U</kbd>, <kbd>Alt</kbd>+<kbd>L</kbd> and <kbd>Alt</kbd>+<kbd>C</kbd>) are not bound in insert mode. Because of the meta convention, <kbd>Alt</kbd>+<kbd>u</kbd> undoes, and <kbd>Alt</kbd>+<kbd>d</kbd> leaves insert mode and starts a <kbd>d</kbd> operator. <kbd>Ctrl</kbd>+<kbd>W</kbd> deletes the word to the left without cutting it.
 
@@ -375,6 +384,8 @@ An operator can also take a text object, with <kbd>i</kbd> for "inside" or <kbd>
 
 A delimiter works as a text object too: `(`, `)`, `[`, `]`, `{`, `}`, `<`, `>`, `"`, `'`, `` ` `` and `$`. Either half of a pair does the same thing, so <kbd>d</kbd><kbd>i</kbd><kbd>(</kbd> is the same as <kbd>d</kbd><kbd>i</kbd><kbd>)</kbd>. All three operators take the inside form; only <kbd>d</kbd> and <kbd>y</kbd> take the around form.
 
+When the cursor isn't inside the brackets or quotes you name, the operator acts on the next ones in the line. Between two strings, <kbd>d</kbd><kbd>i</kbd><kbd>"</kbd> empties the second string.
+
 #### Vi Visual Mode
 
 Pressing <kbd>v</kbd> in normal mode starts visual mode, which selects text as you move the cursor with the [motions](#vi-normal-mode). Visual mode rebinds the navigation set so each key extends the selection the way its Vi counterpart does:
@@ -410,7 +421,7 @@ With `$env.config.edit_mode = 'helix'`, the line editor follows the [Helix edito
 
 Helix mode starts in insert mode. <kbd>Esc</kbd> switches to normal mode, <kbd>i</kbd> and its siblings return to insert mode, and <kbd>v</kbd> toggles select mode, where a motion extends the selection instead of replacing it. A count can prefix any key except <kbd>g</kbd>. A count typed before <kbd>g</kbd> is dropped along with the <kbd>g</kbd>, so <kbd>3</kbd><kbd>g</kbd><kbd>h</kbd> acts like <kbd>h</kbd> alone. A key you bound yourself, such as <kbd>Ctrl</kbd>+<kbd>X</kbd>, runs once after a count and drops it.
 
-Insert mode has all four [common sets](#common-keybindings), plus <kbd>Enter</kbd> (run the input, or insert a newline if it is incomplete) and <kbd>Esc</kbd> (switch to normal mode).
+Insert mode has all four [common sets](#common-keybindings), plus <kbd>Enter</kbd> (run the input, or insert a newline if it is incomplete) and <kbd>Esc</kbd> ([cancel an open menu](#closing-a-menu), or switch to normal mode when there is none).
 
 Normal mode and select mode have the control, navigation and selection sets, but not the editing set. In its place:
 
@@ -437,7 +448,7 @@ Motions:
 | <kbd>g</kbd><kbd>s</kbd>                           | Go to the first non-whitespace character of the line              |
 | <kbd>g</kbd><kbd>g</kbd>, <kbd>g</kbd><kbd>e</kbd> | Go to the start / end of the buffer                               |
 
-<kbd>h</kbd>, <kbd>l</kbd> and the <kbd>g</kbd> motions collapse the selection onto the new position, while <kbd>w</kbd>, <kbd>b</kbd>, <kbd>e</kbd>, <kbd>f</kbd> and <kbd>t</kbd> select the text they move over.
+<kbd>h</kbd>, <kbd>l</kbd> and the <kbd>g</kbd> motions collapse the selection onto the new position, while <kbd>w</kbd>, <kbd>b</kbd>, <kbd>e</kbd>, <kbd>f</kbd> and <kbd>t</kbd> select the text they move over. In normal mode, <kbd>h</kbd>, <kbd>j</kbd>, <kbd>k</kbd> and <kbd>l</kbd> follow the same fallback chain as the arrow keys: an open menu takes the key first, and <kbd>l</kbd> accepts a history hint before it moves.
 
 Selection:
 
@@ -461,13 +472,16 @@ Changes:
 | <kbd>c</kbd>               | Change the selection (delete it and enter insert mode)                           |
 | <kbd>y</kbd>               | Yank (copy) the selection                                                        |
 | <kbd>p</kbd>, <kbd>P</kbd> | Paste after / before the selection                                               |
+| <kbd>R</kbd>               | Replace the selection with the yanked text                                       |
 | <kbd>r</kbd>\<char\>       | Replace the selection with \<char\>                                              |
 | <kbd>~</kbd>               | Switch the case of the selected text                                             |
 | <kbd>`</kbd>               | Make the selected text lowercase                                                 |
 | <kbd>u</kbd>, <kbd>U</kbd> | Undo / redo                                                                      |
 | <kbd>Enter</kbd>           | Run the input, or insert a newline and switch to insert mode if it is incomplete |
 
-<kbd>d</kbd>, <kbd>y</kbd> and <kbd>p</kbd> return to normal mode, and <kbd>c</kbd> switches to insert mode.
+<kbd>d</kbd>, <kbd>y</kbd>, <kbd>p</kbd> and <kbd>R</kbd> return to normal mode, and <kbd>c</kbd> switches to insert mode.
+
+A count repeats the pasted text, so <kbd>3</kbd><kbd>R</kbd> puts three copies in place of the selection. A paste in normal mode selects the text it added, and a paste in select mode leaves the selection on the text it covered. Text that ends in a line break is pasted as whole lines, below the selected line with <kbd>p</kbd> and above it with <kbd>P</kbd>.
 
 Match mode starts with <kbd>m</kbd>:
 
@@ -478,10 +492,15 @@ Match mode starts with <kbd>m</kbd>:
 | <kbd>m</kbd><kbd>s</kbd>\<char\>       | Surround the selection with the pair                     |
 | <kbd>m</kbd><kbd>d</kbd>\<char\>       | Delete the pair around the cursor, keeping what's inside |
 | <kbd>m</kbd><kbd>r</kbd>\<old\>\<new\> | Replace the pair around the cursor with another pair     |
+| <kbd>m</kbd><kbd>m</kbd>               | Go to the bracket that matches the one under the cursor  |
 
 \<char\> is <kbd>w</kbd> or <kbd>W</kbd> for a word or WORD (with <kbd>i</kbd> and <kbd>a</kbd> only), either half of `()`, `[]`, `{}` or `<>`, or a quote. Any other printable ASCII character pairs with itself, so <kbd>m</kbd><kbd>i</kbd><kbd>|</kbd> selects the text between two `|`. On `echo (abc def)` with the cursor inside the parentheses, <kbd>m</kbd><kbd>i</kbd><kbd>(</kbd> and then <kbd>d</kbd> leave `echo ()`.
 
-These Helix keys aren't available: <kbd>;</kbd>, <kbd>,</kbd>, <kbd>J</kbd>, <kbd>G</kbd>, <kbd>X</kbd>, <kbd>&gt;</kbd>, <kbd>&lt;</kbd>, the <kbd>/</kbd>, <kbd>n</kbd> and <kbd>N</kbd> search commands, <kbd>m</kbd><kbd>m</kbd> (go to the matching bracket), and the multi-cursor commands.
+With <kbd>i</kbd>, <kbd>a</kbd>, <kbd>d</kbd> and <kbd>r</kbd>, \<char\> can also be <kbd>m</kbd>, which stands for the closest pair of brackets or quotes around the cursor. On `echo (a [b c] d)` with the cursor on `b`, <kbd>m</kbd><kbd>i</kbd><kbd>m</kbd> selects `b c`, and <kbd>m</kbd><kbd>d</kbd><kbd>m</kbd> removes the square brackets. Repeating <kbd>m</kbd><kbd>a</kbd><kbd>(</kbd> or <kbd>m</kbd><kbd>i</kbd><kbd>(</kbd> grows the selection to the next pair around it.
+
+<kbd>m</kbd><kbd>m</kbd> does nothing when the cursor isn't on a bracket. In select mode, it extends the selection to the matching bracket.
+
+These Helix keys aren't available: <kbd>;</kbd>, <kbd>,</kbd>, <kbd>J</kbd>, <kbd>G</kbd>, <kbd>X</kbd>, <kbd>&gt;</kbd>, <kbd>&lt;</kbd>, the <kbd>/</kbd>, <kbd>n</kbd> and <kbd>N</kbd> search commands, and the multi-cursor commands.
 
 Keybindings for Helix mode use the `helix_normal`, `helix_select` and `helix_insert` mode names. The prompt uses `PROMPT_INDICATOR_VI_INSERT` in Helix insert mode, and `PROMPT_INDICATOR_VI_NORMAL` in normal and select mode.
 
@@ -518,16 +537,16 @@ must be set in `config.nu`. They can't be changed once the REPL has started. Set
 
 [`history`](/commands/docs/history.md) returns the saved history as a table, oldest command
 first. With the default plain-text history it has two columns, `command` and `index`, the
-entry's position in the file. The table shows `index` in its `#` column:
+entry's position in the file, counted from 1. The table shows `index` in its `#` column:
 
 ```nu
 history
 # => ╭───┬─────────╮
 # => │ # │ command │
 # => ├───┼─────────┤
-# => │ 0 │ ls      │
-# => │ 1 │ echo hi │
-# => │ 2 │ cd /tmp │
+# => │ 1 │ ls      │
+# => │ 2 │ echo hi │
+# => │ 3 │ cd /tmp │
 # => ╰───┴─────────╯
 ```
 
@@ -540,6 +559,17 @@ database only when a later command needs the rows, so `describe` calls the resul
 `SQLiteQueryBuilder`. Most commands treat it as a table, but a few, such as `to nuon`, reject it
 with `custom values are currently not nuon-compatible`. Pipe it through
 [`into value`](/commands/docs/into_value.md) first to get a plain table.
+
+To run an entry again, type `!` and its number and press <kbd>Enter</kbd>. That puts the command on
+the line, so you can check it before you press <kbd>Enter</kbd> again. With plain-text history,
+`!2` is the entry whose `index` is `2`. With SQLite history, it's the one whose `item_id` in
+`history --long` is `2`. A number that no entry has, such as `!0`, isn't replaced.
+[Coming from Bash](./coming_from_bash.md) lists the other forms, such as `!!` and `!$`.
+
+::: warning Note
+Before Nushell 0.118, `index` in plain-text history started at 0. A script that reads it has to
+expect numbers one higher.
+:::
 
 `history` reads the history file, so it shows what has been written to it:
 
@@ -653,7 +683,8 @@ before. In the search:
 - <kbd>↑</kbd> goes to the next older match, and <kbd>↓</kbd> back to a newer one.
 - <kbd>Backspace</kbd> removes the last character of the search text.
 - <kbd>Enter</kbd> puts the match on the line without running it, so you can edit it first.
-- <kbd>Esc</kbd> ends the search and gives you back the line you were typing.
+- <kbd>Esc</kbd> ends the search and gives you back the line you were typing. In Vi and Helix mode,
+  it also switches to normal mode.
 - <kbd>Ctrl</kbd>+<kbd>C</kbd> ends the search and abandons the line you were typing, so the next
   prompt starts empty.
 
@@ -695,10 +726,52 @@ $env.config.hinter.closure = {|ctx|
 
 Set `$env.config.hinter.closure = null` to go back to the built-in history hints.
 
+The closure runs in the background of the line editor, so it can't use the terminal. Text from
+[`print`](/commands/docs/print.md) shows up above the prompt, output of an external command that the
+closure doesn't capture is thrown away, and commands that wait for a key, such as
+[`input`](/commands/docs/input.md), fail with `Interactive input is unavailable in this context`.
+
 When the closure fails, or returns anything other than a string, a record with a `hint` string, or
 `null`, no hint shows and nothing is printed. To see why, log the errors to a file, as in
 `nu --log-level error --log-target file --log-file hints.log`. A closure that returns `42` logs
 `external_hinter: unsupported closure return type int` there on every keystroke.
+
+## Closing Brackets and Quotes Automatically
+
+The line editor can type the closing bracket or quote for you. It's off by default. Turn it on with:
+
+```nu
+$env.config.auto_pairs.enable = true
+```
+
+Now typing `(` gives `()`, with the cursor between the two. The same goes for `[`, `{`, `"`, `'` and
+`` ` ``:
+
+- Typing the closing character when the cursor is right in front of it moves over it.
+- <kbd>Backspace</kbd> in an empty pair deletes both characters.
+- With text selected, typing the opening character puts the pair around the selection.
+- [History hints](#hints) still work in front of the closing characters, and accepting one doesn't
+  double them. A `hinter.closure` of your own gets the whole line, closing characters included, and
+  its hint shows at the end of the line.
+
+Since `def greet [] {}` is a complete line, pressing <kbd>Enter</kbd> between the braces runs it. Use
+<kbd>Alt</kbd>+<kbd>Enter</kbd> to start a new line there.
+
+You only get the character you typed in places where a second one would mostly be in the way: inside a
+string or a comment, right after a letter or digit (as in `don't`), and directly in front of other
+text. Pasted text isn't paired either, as long as [bracketed paste](#terminal-integration) is on and
+the terminal supports it, which isn't the case on Windows.
+
+`$env.config.auto_pairs.pairs` sets which pairs there are, and `$env.config.auto_pairs.also` turns
+pairs on in the places listed above. This pairs brackets but not quotes, and also pairs parentheses
+inside strings, for `$"..."` interpolation:
+
+```nu
+$env.config.auto_pairs.pairs = ["()" "[]" "{}"]
+$env.config.auto_pairs.also.in_string = ["()"]
+```
+
+See [`auto_pairs`](./config_reference.md#auto-pairs) in the configuration reference for the other keys.
 
 ## Status Line
 
@@ -1200,7 +1273,7 @@ $env.config.keybindings ++= [{
 ### Changing the line from Nushell code
 
 [`commandline`](/commands/docs/commandline.md) returns the text in the line editor's buffer as a
-string. Three subcommands read or change the buffer and the cursor:
+string. Four subcommands read or change the buffer, the cursor and the selection:
 
 - [`commandline get-cursor`](/commands/docs/commandline_get-cursor.md) returns the cursor
   position, `0` before the first character and the length of the line when the cursor is at the
@@ -1211,6 +1284,9 @@ string. Three subcommands read or change the buffer and the cursor:
   past the end goes to the end. `--end` (`-e`) also goes to the end. Given both a position and
   `--end`, it uses the position, and given neither, it fails with
   `Required a positional argument or a flag`.
+- [`commandline get-selection`](/commands/docs/commandline_get-selection.md) returns the selected
+  range as a record with `start` and `end`, counted the same way, or `null` when nothing is selected.
+  `end` is the position after the last selected character.
 - [`commandline edit`](/commands/docs/commandline_edit.md) changes the text. `--replace` (`-r`),
   the default, replaces the whole line and puts the cursor at its end. `--insert` (`-i`) inserts
   the text at the cursor and moves the cursor past it. `--append` (`-a`) adds the text at the end
@@ -1231,6 +1307,29 @@ $env.config.keybindings ++= [{
     event: {
         send: executehostcommand
         cmd: 'commandline edit --insert "()"; commandline set-cursor ((commandline get-cursor) - 1)'
+    }
+}]
+```
+
+This one copies the selected text to the system clipboard, and leaves the clipboard alone when
+nothing is selected:
+
+```nu
+$env.config.keybindings ++= [{
+    name: copy_selection
+    modifier: alt
+    keycode: char_w
+    mode: emacs
+    event: {
+        send: executehostcommand
+        cmd: '
+            let selection = commandline get-selection
+            if $selection != null {
+                commandline
+                | str substring --grapheme-clusters $selection.start..<$selection.end
+                | clip copy
+            }
+        '
     }
 }]
 ```
@@ -1354,7 +1453,7 @@ By default, erasing text while a menu is open can close the menu. With
 
 Set `$env.config.completions.persistent_menus = true` to keep menus open while you edit.
 The menu then updates its suggestions instead, and only closes when you accept a
-suggestion or press <kbd>Esc</kbd> or <kbd>Ctrl</kbd>+<kbd>C</kbd>.
+suggestion or [close it yourself](#closing-a-menu).
 
 Typing past the last match doesn't close an open completion menu. It shows
 `NO RECORDS FOUND` and fills again as soon as the text matches something.
@@ -1382,6 +1481,23 @@ Menu direction behavior varies based on the menu type (see below). For example,
 in a `description` menu, "Up" and "Down" apply to the "Extra" list, but in a
 `list` menu the directions apply to the selection.
 :::
+
+In a terminal that reports mouse clicks, clicking an item selects it, and <kbd>Enter</kbd> then
+accepts it. This needs [`shell_integration.osc133`](#terminal-integration), which is on by default.
+
+#### Closing a Menu
+
+When all suggestions start the same way, <kbd>Tab</kbd> can fill in that shared part before you pick
+one. These keys close the menu without picking anything, and differ in what happens to that text:
+
+| Key                          | Mode                | Filled-in text                                                        |
+| ---------------------------- | ------------------- | --------------------------------------------------------------------- |
+| <kbd>Ctrl</kbd>+<kbd>G</kbd> | Emacs               | Removed, unless you typed something after it                          |
+| <kbd>Esc</kbd>               | Vi and Helix insert | Removed, unless you typed something after it. You stay in insert mode |
+| <kbd>Esc</kbd>               | Emacs               | Stays on the line                                                     |
+| <kbd>Ctrl</kbd>+<kbd>C</kbd> | All                 | The whole line is abandoned                                           |
+
+To cancel a menu with another key, bind it to the `MenuCancel` [event](#events).
 
 ### Help Menu
 
@@ -1467,6 +1583,9 @@ completions, its man page, or its `--help` text (see
 The IDE completion menu below shows the same
 suggestions in a different layout. The sections that follow cover built-in completions that are
 easy to miss.
+
+[`help`](/commands/docs/help.md) completes the names of commands, and
+[`overlay hide`](/commands/docs/overlay_hide.md) those of the active overlays.
 
 To see what <kbd>Tab</kbd> would offer for a line, pipe the line to
 [`commandline complete`](/commands/docs/commandline_complete.md), as the examples below do.
@@ -1824,9 +1943,9 @@ description.
 The columnar menu will show you data in a columnar fashion adjusting the column
 number based on the size of the text displayed in your columns.
 
-The list type of menu will always display suggestions as a list. In the history
-menu you can also select values using `!` plus number combination, see
-[Menu Quick Selection](#menu-quick-selection).
+The list type of menu will always display suggestions as a list, with a number in
+front of each. You can select one by typing `!` and its number, as in the history
+menu, see [Menu Quick Selection](#menu-quick-selection).
 
 The ide type shows the suggestions in a box under the cursor, with the description
 of the selected one beside it, like the [IDE completion menu](#ide-completion-menu).
@@ -1896,7 +2015,8 @@ The required structure for the record is the next one
 Without `match_indices`, the menu highlights the typed text wherever it finds it in the value.
 
 For the menu to display something, at least the `value` field has to be present
-in the resulting record. The source can also return a plain list of strings, or
+in the resulting record. Anything the source prints shows up above the prompt. The
+source can also return a plain list of strings, or
 `null` to show nothing. It can return the same values as a
 [custom completer](custom_completions.md), except that the `options` of a
 `{completions, options}` record are ignored.
@@ -2036,6 +2156,11 @@ With `osc133` on, the prompt marks also ask the terminal to report mouse clicks 
 In a terminal that supports this, clicking in the line moves the cursor to that spot, and clicking an
 item in an open menu selects it. Other terminals ignore the request.
 
+Nushell draws the prompt, the line and any menu with what it calls the frame painter, which sends the
+terminal only the parts that changed. If the prompt or a menu looks wrong, start Nushell with
+`nu --experimental-options '[frame-painter=false]'` to see whether the painter is the cause. See
+[Experimental options](./configuration.md#experimental-options).
+
 Two more settings control how the terminal sends input:
 
 - `$env.config.bracketed_paste` (default `true`) asks the terminal to mark pasted text. Nushell then
@@ -2092,6 +2217,7 @@ there is one.
 | `OpenEditor`                                  | Opens the line in your editor. <kbd>Ctrl</kbd>+<kbd>O</kbd>.                                                                                                                                                                                                                        |
 | `Menu` `name: <string>`                       | Opens the named menu. Has nothing to do when a menu is already open.                                                                                                                                                                                                                |
 | `MenuAccept`                                  | Puts the selected suggestion into the line and closes the menu, without running the line. Has nothing to do when the menu has no suggestions.                                                                                                                                       |
+| `MenuCancel`                                  | Closes the menu and takes back the text it filled in, unless you typed something after it, see [Closing a Menu](#closing-a-menu). <kbd>Ctrl</kbd>+<kbd>G</kbd> in Emacs mode.                                                                                                       |
 | `MenuNext`, `MenuPrevious`                    | Select the next or previous item. When a `columnar` or `ide` menu has a single suggestion, `MenuNext` accepts it, whatever `completions.quick` says. With `completions.partial` on, it first fills in the text that all suggestions share.                                          |
 | `MenuUp`, `MenuDown`, `MenuLeft`, `MenuRight` | Move the selection in that direction. What each direction does depends on the menu's layout.                                                                                                                                                                                        |
 | `MenuPageNext`, `MenuPagePrevious`            | Show the next or previous page of the menu.                                                                                                                                                                                                                                         |
@@ -2193,11 +2319,12 @@ line-wise `CopyFromStartLinewise` and `CopyToEndLinewise` take no `keep_line` fi
 
 #### Pasting
 
-| Edit                                                        | What it does                                                                                                                                                       |
-| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `PasteCutBufferBefore`, `Paste`                             | Pastes the cut buffer before the cursor (Emacs <kbd>Ctrl</kbd>+<kbd>Y</kbd>, Vi <kbd>P</kbd>). The two names do the same thing                                     |
-| `PasteCutBufferAfter`                                       | Pastes the cut buffer after the cursor (Vi <kbd>p</kbd>)                                                                                                           |
-| `PasteAtSelectionEdge` `direction: <string>, count?: <int>` | Pastes the cut buffer `count` times (default 1) after the selection (`forward`) or before it (`backward`), and selects what it pasted. Line-wise text isn't pasted |
+| Edit                                                                                | What it does                                                                                                                                                                                                                                                                                                                |
+| ----------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PasteCutBufferBefore`, `Paste`                                                     | Pastes the cut buffer before the cursor (Emacs <kbd>Ctrl</kbd>+<kbd>Y</kbd>, Vi <kbd>P</kbd>). The two names do the same thing                                                                                                                                                                                              |
+| `PasteCutBufferAfter`                                                               | Pastes the cut buffer after the cursor (Vi <kbd>p</kbd>)                                                                                                                                                                                                                                                                    |
+| `PasteAtSelectionEdge` `direction: <string>, count?: <int>, select_pasted?: <bool>` | Pastes the cut buffer `count` times (default 1) after the selection (`forward`) or before it (`backward`), and selects what it pasted. With `select_pasted: false`, the selection stays on the text it covered. Text that ends in a line break goes below or above the selected lines (Helix <kbd>p</kbd> and <kbd>P</kbd>) |
+| `ReplaceSelection` `count?: <int>`                                                  | Replaces the selection with `count` copies of the cut buffer (default 1) and selects them. Does nothing without a selection or with an empty cut buffer (Helix <kbd>R</kbd>)                                                                                                                                                |
 
 #### The system clipboard
 

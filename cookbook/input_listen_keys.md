@@ -260,8 +260,13 @@ input listen --types [key] --raw
 try { input listen --types [key] --timeout 5sec } catch { print "No key pressed" }
 ```
 
-To keep an event in a variable, give the variable the type `record`, as in
-`let event: record = input listen --types [mouse]`.
+Which fields an event has depends on its `type`, so check `type` first when you listen for more than
+one kind:
+
+```nu
+let event = input listen --types [key mouse]
+if $event.type == mouse { print $"column ($event.col)" } else { print $"key ($event.code)" }
+```
 
 `input listen` needs a terminal. Run with its input redirected, as in `nu -c 'input listen' < file`,
 it fails with an I/O error. Where Nushell has detached the terminal, such as in a completer, it fails

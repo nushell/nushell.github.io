@@ -40,7 +40,7 @@ A few things can go wrong:
 
 ## Reading what the user types
 
-[`input`](/commands/docs/input.md) shows an optional prompt, reads what the user types until Enter, and returns it as a string. Backspace deletes the last character. Ctrl+C stops `input` with an "Operation interrupted" error, and other Ctrl and Alt key combinations are ignored.
+[`input`](/commands/docs/input.md) shows an optional prompt, reads what the user types until Enter, and returns it as a string. Backspace deletes the last character. Ctrl+C stops `input` with an "Operation interrupted" error, and other Ctrl and Alt key combinations are ignored. If a [background job](./background_jobs.md) prints something in the meantime, it appears above the line the user is typing.
 
 ```nu
 let name = input "Name: "

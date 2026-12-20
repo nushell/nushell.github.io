@@ -187,7 +187,7 @@ A column that doesn't exist, as a column to move or as the `--after`/`--before` 
 [`rename`](/commands/docs/rename.md) has three forms:
 
 - New names as arguments rename the columns by position. With fewer names than columns, only the leading columns are renamed. Extra names are ignored.
-- `--column {old: new}` (`-c`) renames by name. A name that isn't in the input is an error.
+- `--column {old: new}` (`-c`) renames by name. Every row must have the column. A row without it is an error, such as `row 0 is missing column 'zz'`.
 - `--block` (`-b`) runs a closure on every column name and uses its result. The name is the closure's argument and its `$in`.
 
 ```nu
@@ -197,6 +197,13 @@ A column that doesn't exist, as a column to move or as the `--after`/`--before` 
 # => {a: 1, B: 2, c: 3}
 {first_name: a, last_name: b} | rename --block { str replace _name "" } | to nuon
 # => {first: a, last: b}
+```
+
+When only some rows have the column, use `--block` with a closure that changes that name and returns the others as they are:
+
+```nu
+[{a: 1} {b: 2}] | rename --block {|name| if $name == a { "A" } else { $name } } | to nuon
+# => [{A: 1}, {b: 2}]
 ```
 
 ## Combining tables
@@ -317,6 +324,25 @@ If either table has rows but none of them has its join column, `join` reports `c
 # => │ 1 │  2 │ bob   │      │
 # => ╰───┴────┴───────┴──────╯
 ```
+
+Values match only when they have the same type and are equal, so the int `1` doesn't match the string `"1"` or the float `1.0`. `null` matches `null`. When each column holds one type and the two types differ, `join` stops with an error. This often happens with data from `from csv`, `parse` or `split column`, where an ID can be a string:
+
+```nu
+[[id name]; [1 alice] [2 bob]] | join [[id dev]; ["1" laptop]] id
+# => Error: nu::shell::type_mismatch
+# =>
+# =>   × Incompatible join key types
+# =>    ╭─[repl_entry #1:1:64]
+# =>  1 │ [[id name]; [1 alice] [2 bob]] | join [[id dev]; ["1" laptop]] id
+# =>    ·                                                                ─┬
+# =>    ·                                                                 ╰── input column 'id' has type int, but right column 'id' has type string
+# =>    ╰────
+# =>   help: Convert one of the join columns so both sides have the same type, for example with `into int id`
+[[id name]; [1 alice] [2 bob]] | join ([[id dev]; ["1" laptop]] | into int id) id | to nuon
+# => [[id, name, dev]; [1, alice, laptop]]
+```
+
+Before Nushell 0.118, `join` compared the displayed text of the values, so `1` matched `"1"`.
 
 ## Pairing and interleaving lists
 

@@ -75,7 +75,7 @@ Or, you can utilize the `headers` command to use the first row as a header row. 
 open bands.txt | lines | split column ":" | headers | sort-by year
 ```
 
-`headers` works on any table. It reads the column names from the values in the first row and then drops that row. An empty header cell gets the name `column` plus its position, counting from 0. The column names come from the first row only, so a later row's cells beyond them are dropped:
+`headers` works on any table. It reads the column names from the values in the first row and then drops that row. An empty header cell gets the name `column` plus its position, counting from 0. When a name appears more than once, the later ones get a number added, as in `size`, `size_1`, `size_2`. The column names come from the first row only, so a later row's cells beyond them are dropped:
 
 ```nu
 "name,,size\nfoo,x,1\nbar,y,2,extra" | lines | split column "," | headers
@@ -276,7 +276,7 @@ idx files main | select relative_path file_name directory
 # => ╰───┴───────────────┴───────────┴───────────╯
 ```
 
-With a query, the rows come best match first, but there's no `score` column and no limit. The match is loose, so a short query can bring back names that lack some of its letters: `idx files rs` lists all three files here, `docs/notes.md` included. `idx find` gives scores and a limit, and it searches files and directories together.
+With a query, the rows come best match first, but there's no `score` column and no limit. The match is loose, so a short query can bring back names that lack some of its letters: `idx files rs` lists all three files here, `docs/notes.md` included. `idx find` gives scores and a limit, and it searches files and directories together. A glob without a slash, such as `idx files '*.rs'` or `idx find 'main*'`, matches file names anywhere in the tree and never matches directories.
 
 [`idx find`](/commands/docs/idx_find.md) fuzzy-matches file and directory names:
 
@@ -362,3 +362,30 @@ idx watch --max-events 2 | update path { path relative-to $env.PWD }
 An argument limits the events to a glob, a file, or a directory, relative to the indexed directory rather than the current one, as in `idx watch "src/**"`. A pattern outside the indexed directory, such as `../other`, fails with "idx operation failed". `--ignore` (`-i`) takes a list of globs or path prefixes to leave out, so `idx watch --ignore [src]` reports changes everywhere except under `src`.
 
 After `idx init --no-watch`, `idx watch` fails with "idx watching is disabled". If the watcher hasn't started within 30 seconds, it fails with "idx watcher not ready"; `idx init --wait` waits for the watcher as well as the scan, so the first `idx watch` after it starts right away.
+
+#### Saving an index
+
+[`idx save`](/commands/docs/idx_save.md) writes the index to a file, and [`idx load`](/commands/docs/idx_load.md) reads it back in a later session without scanning the directory again. The file doesn't record which directory it belongs to, so give `idx load` both:
+
+```nu
+idx init project --wait | ignore
+idx save project.fff | reject path
+# => ╭───────┬───────╮
+# => │ files │ 3     │
+# => │ dirs  │ 2     │
+# => │ size  │ 268 B │
+# => ╰───────┴───────╯
+idx load project.fff project | select watch scanning files dirs
+# => ╭──────────┬───────╮
+# => │ watch    │ false │
+# => │ scanning │ false │
+# => │ files    │ 3     │
+# => │ dirs     │ 2     │
+# => ╰──────────┴───────╯
+```
+
+The file holds paths, sizes, and modification times, but no file contents, so `idx search` reads each file from disk. Save it outside the indexed directory, or the index lists its own file.
+
+A loaded index is a snapshot. It isn't watched, so files created, deleted, or renamed after the save don't show up until you run `idx init` again, and `idx watch` fails with "idx watching is disabled". `idx load` can also reject a file that an older version of Nushell wrote. Run `idx init` and `idx save` again to replace it.
+
+`idx save` fails while the first scan is still running. If files were added after that scan, it scans the directory again before it writes the index.

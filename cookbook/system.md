@@ -344,7 +344,7 @@ The value can be:
 - a filesize, for a resource measured in kB. `ulimit -f 1MiB` sets 1024 kB. A filesize for a count, as in `ulimit -n 1kB`, is a type mismatch error.
 - `unlimited`
 - `hard`, the current hard limit
-- `soft`, the current soft limit, when you set only the hard limit with `-H`. When the soft limit is being set, `soft` means the hard limit, the same as `hard`.
+- `soft`, the current soft limit. `ulimit -n soft` sets both limits to it, which lowers the hard limit. To raise the soft limit as far as it goes, use `ulimit -S -n hard`. Before Nushell 0.118, `soft` did that whenever the soft limit was being set.
 
 Any other string is an error, and so is a negative int. When you set only the soft limit, `ulimit` lowers a value above the hard limit, or `unlimited`, to the hard limit without a message. A value the system refuses is an error, such as `EPERM: Operation not permitted` when you try to raise a hard limit, or `EINVAL: Invalid argument` for a hard limit below the current soft limit.
 
@@ -529,6 +529,8 @@ When you already have the help text, pipe it in and say which source it is. That
 ```
 
 The `[possible values: ...]` list became the completions of `--color`. Values that fish or zsh compute with a command instead become completer commands in the module, named `nu-complete <command> ...`, when they translate to Nushell. `generate completions git --source fish` defines `nu-complete git local branches`, for example, which runs `git for-each-ref`. Shared helpers cover users, groups, hosts, processes, commands, network interfaces, and make targets. A tool built with the [cobra](https://cobra.dev) library, such as `gh`, `docker`, or `kubectl`, completes its own arguments. Each of its externs gets `@complete "nu-complete gh"`, a completer that asks the tool through its hidden `__complete` command. Every other extern gets `@complete external`, so an argument that nothing else covers is completed by the [external completer](/cookbook/external_completers.md) in `$env.config.completions.external`, if you've set one.
+
+Most help texts list `-h, --help` too, and the extern then declares `--help(-h)`. Either one prints the command's own help, and `help greet` shows the extern. With `--tool-help`, the extern declares only `-h`, and it reaches the command as `-h`. Use that for a command whose `-h` and `--help` differ.
 
 Two kinds of flags can't be declared in an extern's signature: flags whose value is optional, such as `--color[=WHEN]`, and long options written with one dash, such as `-name`. They're listed in a comment above the extern, which becomes its description, and they still reach the command when you type them:
 

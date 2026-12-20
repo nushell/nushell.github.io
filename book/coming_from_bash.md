@@ -52,7 +52,7 @@ $env.Path = ($env.Path | prepend 'C:\Program Files\Git\usr\bin')
 | `rm <path>`                          | `rm <path>`                                                   | Remove the given file                                             |
 |                                      | `rm -t <path>`                                                | Move the given file to the system trash                           |
 | `rm -rf <path>`                      | `rm -r <path>`                                                | Recursively removes the given path                                |
-| `date -d <date>`                     | `"<date>" \| into datetime -f <format>`                       | Parse a date ([format documentation](https://docs.rs/chrono/0.4.15/chrono/format/strftime/index.html)) |
+| `date -d <date>`                     | `"<date>" \| into datetime -f <format>`                       | Parse a date ([format documentation](https://docs.rs/jiff/latest/jiff/fmt/strtime/index.html)) |
 | `date -d "tomorrow"`                 | `"tomorrow" \| date from-human`                               | Parse a human-readable date                                       |
 |                                      | `date from-human --list`                                      | Show example phrases that `date from-human` understands           |
 | `sed`                                | `str replace`                                                 | Find and replace a pattern in a string                            |

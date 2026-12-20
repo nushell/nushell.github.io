@@ -210,17 +210,15 @@ not ($a and $b)
 
 `in` and `has` are the same test with the operands swapped. `$x in $list` is the same as `$list has $x`. The container can be a list, a string (substring test), a record (key test) or a range. `not-in` and `not-has` return the opposite.
 
-A range contains a number only when the range would produce it, so the step counts. `1.5 in 1..2` is `false` because the range steps by 1, and `5 in 0..2..10` is `false` because that range holds only even numbers. The direction doesn't matter. Ints and floats with the same value match each other.
+A range contains every number between its ends, including those it doesn't count through, so `1.5 in 1..2` is `true`. `..<` leaves the end out. A range without a start begins at 0, so `-3 in ..0` is `false`. A range whose end is below its start, such as `10..1`, is empty and contains nothing. Ints and floats with the same value match each other.
 
 ```nu
 5 in 1..10
 # => true
-5 in 10..1
-# => true
 1.5 in 1..2
-# => false
-4 in 0..2..10
 # => true
+10 in 0..<10
+# => false
 1 in [1.0]
 # => true
 1..10 has 5
@@ -228,6 +226,25 @@ A range contains a number only when the range would produce it, so the step coun
 null in [null]
 # => true
 ```
+
+A range with a step is an error with these four operators. Spread it into a list to ask whether counting it reaches the number:
+
+```nu
+4 in 0..2..10
+# => Error: nu::shell::range_with_step
+# =>
+# =>   × A range with a step isn't an interval
+# =>    ╭─[repl_entry #1:1:6]
+# =>  1 │ 4 in 0..2..10
+# =>    ·      ────┬───
+# =>    ·          ╰── this range has a step
+# =>    ╰────
+# =>   help: `in` and `match` ask whether a number lies between a range's ends, and a step would give a different answer. To ask whether counting the range gives the number, spread it into a list: `4 in [...(1..3..9)]`.
+4 in [...(0..2..10)]
+# => true
+```
+
+Before Nushell 0.118, these operators accepted only the numbers the range counts through, so `1.5 in 1..2` was `false` and `4 in 0..2..10` was `true`.
 
 The container side can't be `null`, so `1 in null` and `null has 1` are type errors. A list on the right of `has`, or on the left of `in`, is one element to look for, not a sublist. `[a b] has [a]` is a type error, while `[[a] b] has [a]` is `true`.
 

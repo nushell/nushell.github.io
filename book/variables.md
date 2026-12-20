@@ -66,6 +66,36 @@ If you don't want to see the value at the end of a pipeline, add `| ignore`, or 
 
 After a pipe, only the form without `=` works. `[3 1 2] | let nums = $in` is a `nu::parser::assignment_requires_variable` error. Write `[3 1 2] | let nums` or `let nums = [3 1 2]` instead.
 
+#### Taking records and lists apart
+
+In place of a name, `let` also takes a pattern that splits a record or a list into several variables. `{...}` picks the fields of a record by name, and `[...]` picks the items of a list by position:
+
+```nu
+let {$name, $size} = {name: a.txt, size: 12, mode: ro}
+$"($name) has ($size) bytes"
+# => a.txt has 12 bytes
+let [$first, ..$others] = [red green blue]
+$others | to nuon
+# => [green, blue]
+```
+
+A record may have more fields than the pattern. A list has to have the same number of items, unless the pattern ends with `..` or `..$others`. A field that isn't there is an error, unless the pattern allows for it. `?` gives `null` for a missing field, and `=` gives a default:
+
+```nu
+let {$host, $user?, $port = 80} = {host: localhost}
+[$host $user $port] | to nuon
+# => [localhost, null, 80]
+```
+
+To give a variable a name of its own, write the field name first, as in `let {name: $file} = $row`. Patterns also work with `mut` and `const`, in the parameters of a closure, and in a [`for`](control_flow.md#for) loop:
+
+```nu
+[[name size]; [a.txt 12] [b.txt 30]] | each {|{$name, $size}| $"($name): ($size)" } | to nuon
+# => ["a.txt: 12", "b.txt: 30"]
+```
+
+See [Destructuring](/lang-guide/chapters/declarations.md#destructuring) in the Language Guide for nested patterns and the full list of rules. To choose between several patterns, use [`match`](control_flow.md#match).
+
 ### Mutable Variables
 
 A mutable variable is allowed to change its value by assignment. These are declared using the `mut` keyword.
@@ -315,8 +345,10 @@ See [`unlet`](/lang-guide/chapters/declarations.md#unlet) in the Language Refere
 Variable names in Nushell come with a few restrictions as to what characters they can contain. In particular, they cannot contain these characters:
 
 ```text
-.  [  (  {  +  -  *  ^  /  =  !  <  >  &  |
+.  [  (  {  +  -  *  ^  %  /  =  !  <  >  &  |
 ```
+
+A space or a quote isn't allowed either.
 
 It is common for some scripts to declare variables that start with `$`. This is allowed, and it is equivalent to the `$` not being there at all.
 

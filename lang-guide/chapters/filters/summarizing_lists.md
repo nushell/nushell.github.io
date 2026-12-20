@@ -10,7 +10,8 @@ These commands turn a list or table into a single answer such as a `bool`, a cou
 - They stop at the first item that settles the answer. For `all` that is the first item that doesn't match, and for `any` the first one that does. Later items are never checked, so side effects in the closure don't run for them.
 - Only `true` counts as a match. A result that isn't a `bool`, such as a string or `null`, counts as `false` without an error.
 - An empty closure, `{}`, returns its input unchanged, so `any {}` and `all {}` test the items themselves.
-- The input has to be a list or a table. A range or a single value is a type error such as `Command does not support range input`. For a run of numbers, make a list with [`seq`](/commands/docs/seq.md).
+- An error in the closure stops the command and is reported.
+- The input has to be a list, a table or a range. A single value is a type error such as `Command does not support int input`.
 
 ```nu
 [1 2 3] | all {|x| print $"checking ($x)"; $x < 2 }
@@ -21,13 +22,13 @@ These commands turn a list or table into a single answer such as a `bool`, a cou
 # => false
 [false true] | any {}
 # => true
-seq 1 5 | any {|x| $x > 3 }
+1..5 | any {|x| $x > 3 }
 # => true
 ```
 
 ## `length` and `is-empty`
 
-[`length`](/commands/docs/length.md) counts the items of a list or the rows of a table. For a `binary` value or a byte stream, it counts bytes. `null` has length `0`. Any other input is a type error. For a record, count its fields with `columns | length`, and for a string, use [`str length`](/commands/docs/str_length.md):
+[`length`](/commands/docs/length.md) counts the items of a list or range, or the rows of a table. For a `binary` value or a byte stream, it counts bytes. `null` has length `0`. Any other input is a type error. For a record, count its fields with `columns | length`, and for a string, use [`str length`](/commands/docs/str_length.md):
 
 ```nu
 0x[01 02 03] | length
@@ -290,4 +291,4 @@ Without `--remainder`, a group with fewer than `n` items is dropped, so input sh
 # => [[1, 2], [3, 4], [5]]
 ```
 
-The size and the stride must be positive. Zero is an `incorrect_value` error and a negative number a `needs_positive_value` error. `window` takes a list or a stream. A range is rejected when the pipeline is parsed, so generate the numbers with [`seq`](/commands/docs/seq.md) instead.
+The size and the stride must be positive. Zero is an `incorrect_value` error and a negative number a `needs_positive_value` error. `window` takes a list, a range or a stream.

@@ -8,7 +8,7 @@ next:
 
 The idea behind this table is to help you understand how Nu operators relate to other language operators. We've tried to produce a map of all the nushell operators and what their equivalents are in other languages. Contributions are welcome.
 
-Note: this table was last updated for Nu 0.117.0. Run `help operators` to list every operator.
+Note: this table was last updated for Nu 0.118.0. Run `help operators` to list every operator.
 
 | Nushell         | SQL             | Python             | .NET LINQ (C#)       | PowerShell         | Bash               |
 | --------------- | --------------- | ------------------ | -------------------- | ------------------ | ------------------ |

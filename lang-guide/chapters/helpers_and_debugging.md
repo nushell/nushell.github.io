@@ -2,18 +2,18 @@
 
 Nushell has a set of built-in commands for looking at values, types, pipelines and the code itself. Most of them pass their input through or return plain data, so they can be dropped into the middle of a pipeline while you debug it.
 
-| Command                                                       | Shows                                                                   |
-| ------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| [`describe`](/commands/docs/describe.md)                      | The type of the input                                                   |
-| [`debug`](/commands/docs/debug.md)                            | The input as a string, or its internal representation with `--raw`      |
-| [`inspect`](/commands/docs/inspect.md)                        | The type and value flowing through a pipeline, then passes it on        |
-| [`metadata`](/commands/docs/metadata.md)                      | The span, data source and other metadata of a value or stream           |
-| [`error make`](/commands/docs/error_make.md)                  | Raises your own error                                                   |
-| [`scope`](/commands/docs/scope.md)                            | The variables, commands, aliases and modules currently defined          |
-| [`ast`](/commands/docs/ast.md), [`explain`](/commands/docs/explain.md), [`view ir`](/commands/docs/view_ir.md) | How code is parsed and compiled                       |
-| [`view source`](/commands/docs/view_source.md), [`view span`](/commands/docs/view_span.md) | The source text of a definition or span              |
-| [`timeit`](/commands/docs/timeit.md), [`debug profile`](/commands/docs/debug_profile.md) | How long code takes                                    |
-| [`print`](/commands/docs/print.md), [`echo`](/commands/docs/echo.md) | Output values                                                     |
+| Command                                                                                                        | Shows                                                              |
+| -------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| [`describe`](/commands/docs/describe.md)                                                                       | The type of the input                                              |
+| [`debug`](/commands/docs/debug.md)                                                                             | The input as a string, or its internal representation with `--raw` |
+| [`inspect`](/commands/docs/inspect.md)                                                                         | The type and value flowing through a pipeline, then passes it on   |
+| [`metadata`](/commands/docs/metadata.md)                                                                       | The span, data source and other metadata of a value or stream      |
+| [`error make`](/commands/docs/error_make.md)                                                                   | Raises your own error                                              |
+| [`scope`](/commands/docs/scope.md)                                                                             | The variables, commands, aliases and modules currently defined     |
+| [`ast`](/commands/docs/ast.md), [`explain`](/commands/docs/explain.md), [`view ir`](/commands/docs/view_ir.md) | How code is parsed and compiled                                    |
+| [`view source`](/commands/docs/view_source.md), [`view span`](/commands/docs/view_span.md)                     | The source text of a definition or span                            |
+| [`timeit`](/commands/docs/timeit.md), [`debug profile`](/commands/docs/debug_profile.md)                       | How long code takes                                                |
+| [`print`](/commands/docs/print.md), [`echo`](/commands/docs/echo.md)                                           | Output values                                                      |
 
 ## describe
 
@@ -291,7 +291,7 @@ explain { [1 2 3] | each { $in * 2 } | math sum } | select cmd_name type
 
 `explain` doesn't run the commands it lists. `cmd_index` has the form `pipeline_element`, so `0_1` is the second command of the first pipeline. `cmd_name` is `no-op` for an element that isn't a command call, such as the list above. `type` is the output type the command declares, not the type of any real output. `span_start` and `span_end` locate the element for [`view span`](/commands/docs/view_span.md).
 
-`cmd_args` has a row for each argument, with `arg_type` (`positional`, `named` for a flag, or `expr` for a flag's value), `name`, `type` and the argument's span. For a positional argument or a flag's value, `name` holds the value itself. `explain` works out literals, variables and cell paths, but not subexpressions, which show up with the type `error`.
+`cmd_args` has a row for each argument, with `arg_type` (`positional`, `named` for a flag, or `expr` for a flag's value), `name`, `type` and the argument's span. For a positional argument or a flag's value, `name` holds the value when the argument is a literal, a constant or a variable on its own. `explain` doesn't run anything else, so a cell path on a variable or a subexpression shows its source text, with the type the parser gave it:
 
 ```nu
 let n = 3
@@ -301,6 +301,14 @@ explain { ls | first $n } | get cmd_args.1 | reject span_start span_end
 # => ├───┼────────────┼──────┼──────┤
 # => │ 0 │ positional │ 3    │ int  │
 # => ╰───┴────────────┴──────┴──────╯
+let r = {a: 1}
+explain { print $r.a (1 + 2) } | get cmd_args.0 | reject span_start span_end
+# => ╭───┬────────────┬─────────┬──────╮
+# => │ # │  arg_type  │  name   │ type │
+# => ├───┼────────────┼─────────┼──────┤
+# => │ 0 │ positional │ $r.a    │ int  │
+# => │ 1 │ positional │ (1 + 2) │ int  │
+# => ╰───┴────────────┴─────────┴──────╯
 ```
 
 ```nu
@@ -410,7 +418,7 @@ timeit --output { 1..1000 | math sum } | get output
 
 - `depth`: how many blocks deep the instruction ran. The closure's own instructions are at depth 1.
 - `id` and `parent_id`: a number for each row, and the `id` of the call that entered the row's block.
-- `source`: the code the instruction came from, cut to its first line with `...` when it spans several.
+- `source`: the code the instruction came from, cut to its first line with `...` when it spans several. `--expand-source` (`-e`) keeps all the lines.
 - `pc`: the instruction's position in its block, as numbered by [`view ir`](/commands/docs/view_ir.md).
 - `instruction`: the instruction itself.
 - `duration_ms`: the time it took, in milliseconds as a float. With `--duration-values` (`-d`), the column is `duration` and holds `duration` values.

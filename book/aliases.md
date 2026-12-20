@@ -44,6 +44,16 @@ alias r = str replace
 # => a+b+c
 ```
 
+An alias can also end with a flag that takes a value. The first word after the alias is then that value:
+
+```nu
+alias hex = into int --radix
+"ff" | hex 16
+# => 255
+```
+
+Without a value, `"ff" | hex` is a parse error, `nu::parser::missing_flag_param`. Before Nushell 0.118, the alias dropped the flag, and the word became a positional argument.
+
 Anything other than one command call is rejected with `nu::parser::cant_alias_expression`. That covers pipelines like `ls | length`, redirections like `echo hi o> out.txt`, math expressions, and variables or cell paths like `$nu.home-dir`:
 
 ```nu

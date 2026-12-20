@@ -240,7 +240,7 @@ Without `--reload`, `$env.SCRATCH` would be back as well. For a name that isn't 
 
 ## Reloading an overlay
 
-Calling `overlay use` with the name of an overlay that already exists brings back what the overlay recorded. It doesn't run the module's `export-env` block again, and a command you redefined while the overlay was active keeps your definition. With `--reload` (`-r`), the overlay starts over from its module instead. Nushell adds the module's commands and aliases again, replacing your versions of them, and runs `export-env` again. Commands that you added to the overlay yourself stay:
+Calling `overlay use` with the name of an overlay that already exists brings back what the overlay recorded, unless its module's file has changed. It doesn't run the module's `export-env` block again, and a command you redefined while the overlay was active keeps your definition. With `--reload` (`-r`), the overlay starts over from its module instead. Nushell adds the module's commands and aliases again, replacing your versions of them, and runs `export-env` again. Commands that you added to the overlay yourself stay:
 
 ```nu
 module dev {
@@ -269,7 +269,7 @@ overlay use --reload dev
 
 Other environment variables that you set in the overlay are kept if the overlay is active when you reload it. If it was hidden and the module has an `export-env` block, they are dropped, and only the variables that `export-env` sets come back.
 
-`--reload` works from the module as Nushell first read it. It doesn't read the module's file again. To pick up changes to a module file, give `overlay use` the file's path again, as in `overlay use ./spam-file.nu`. Each call with a path reads the file again and then works like `--reload`, so the new definitions replace the old ones, and the commands you added to the overlay stay.
+You don't need `--reload` to pick up changes to a module file. When the file, or a file it imports, has changed since Nushell read it, both `overlay use spam-file` and `overlay use ./spam-file.nu` read it again and then work like `--reload`. The new definitions replace the old ones, commands you deleted from the file are gone, and the commands you added to the overlay stay.
 
 ## Prefixed Overlays
 
@@ -373,7 +373,7 @@ $env.FOO
 # => foo
 ```
 
-The current directory is the environment variable `$env.PWD`, so a `cd` while an overlay is the last active one is recorded in that overlay. Hiding the overlay takes you back to the directory you were in when you activated it, and bringing it back with `overlay use` returns you to the directory you left it in. To stay where you are, hide it with `overlay hide <name> --keep-env [PWD]`.
+Hiding an overlay, or bringing it back with `overlay use`, leaves you in the current directory. Only a `cd` in the module's `export-env` block changes it. Before Nushell 0.118, `overlay hide` took you back to the directory you activated the overlay from. To return to a directory, save it first, as in `let start = $env.PWD`, or run the `cd` inside a `do` block.
 
 ## Ordering Overlays
 

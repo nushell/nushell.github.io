@@ -99,3 +99,10 @@ A table row is a record, not `null`, so `compact` on its own keeps every row. Na
 [[a b]; [1 null] [null 2] [3 4]] | compact a | to nuon
 # => [[a, b]; [1, null], [3, 4]]
 ```
+
+A column can be a cell path that reaches into a nested value. A row without that field counts as `null`:
+
+```nu
+[[a labels]; [1 {c: 2}] [2 {c: null}] [3 {}]] | compact labels.c | to nuon
+# => [[a, labels]; [1, {c: 2}]]
+```

@@ -55,7 +55,7 @@ view ir { print "Hello, World!" }
 # =>    1: push-positional        %1
 # =>    2: redirect-out           caller
 # =>    3: redirect-err           caller
-# =>    4: call                   decl 511 "print", %0
+# =>    4: call                   decl 529 "print", %0
 # =>    5: return                 %0
 ```
 

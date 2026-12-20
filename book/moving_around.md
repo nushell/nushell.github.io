@@ -45,6 +45,8 @@ ls --directory docs
 
 The `size` of a directory is the size of the directory entry itself, which says little about what's in it. `ls --du` (`-d`) replaces it with the total size of everything inside, the same number that [`du`](#checking-disk-usage) reports as `apparent`. It has to walk the whole tree, so it's slow on big directories.
 
+`ls` reads the directory while the rest of the pipeline runs. If the pipeline creates, renames, or removes files in that directory, put [`collect`](/commands/docs/collect.md) after `ls` so that it lists everything first.
+
 `ls --mime-type` (`-m`) puts a MIME type such as `text/markdown` in the `type` column of each file. The type is guessed from the file name; `ls` never reads the file. `ls --threads` (`-t`) reads directories on several threads, which can be faster for large listings, but the rows come back in a different order on each run, so add [`sort-by`](/commands/docs/sort-by.md) when the order matters.
 
 `ls --long` (`-l`) adds more columns. On every platform you get `target` (where a symlink points), `readonly`, `created`, and `accessed`. Linux, macOS, and the BSDs also have `mode` (the permission bits), `num_links` (the number of hard links), `inode`, `user`, and `group`. Windows has none of those five. `user` and `group` fall back to the numeric id when the name can't be looked up, and `created` is empty on filesystems that don't record a creation time.
@@ -161,7 +163,7 @@ The quoting techniques above are useful when constructing glob-literals, but you
    ls $glob_pattern
    ```
 
-   An interpolated string written directly as the argument doesn't need `into glob`. Nushell expands it as a glob, so `ls $"*($current_month)*"` finds the same files. The conversion is needed when the pattern is stored in a variable first, as above, or comes from another command.
+   An interpolated string written directly as the argument doesn't need `into glob`. Nushell expands it as a glob, so `ls $"*($current_month)*"` finds the same files. The conversion is needed when the pattern is stored in a variable first, as above, or comes from another command. Without it, `ls` looks for a file with that exact name, and its "No matches found" error suggests `into glob` or backticks.
 
    This only works when the interpolated string has at least one `( )` part. `ls $"*.txt"` has nothing to interpolate, so it is a plain string, and `ls` looks for a file literally named `*.txt`. A [bare word with `( )`](working_with_strings.md#interpolation-in-bare-words) expands as well: `ls *($current_month)*` finds the same files as the examples above.
 
@@ -188,6 +190,19 @@ The quoting techniques above are useful when constructing glob-literals, but you
    let current_month = (date now | format date '%Y-%m')
    ls ...(glob $"*($current_month)*")
    ```
+
+   `glob` returns absolute paths. With `--relative-paths` (`-r`), they are relative to the current directory, like the names `ls` gives you. A pattern that is an absolute path or starts with `~` still gives absolute paths:
+
+   ```nu
+   glob --relative-paths **/*.txt | sort
+   # => ╭───┬─────────────╮
+   # => │ 0 │ a.txt       │
+   # => │ 1 │ d/c.txt     │
+   # => │ 2 │ d/sub/e.txt │
+   # => ╰───┴─────────────╯
+   ```
+
+   `--no-dir` (`-D`) leaves out directories and `--no-file` (`-F`) leaves out files. A symbolic link counts as what it points to, and a broken link is kept by both. `--no-symlink` (`-S`) leaves out the links themselves.
 
 3. Force `glob` type via annotation:
 
@@ -338,6 +353,8 @@ Without `-r`, `cp` follows a symbolic link and copies the file it points to. In 
 
 `cp` overwrites existing files without asking. `--no-clobber` (`-n`) skips files that already exist, `--update` (`-u`) skips them unless the source is newer, and `--interactive` (`-i`) asks before each overwrite. `--force` (`-f`) handles a destination file that can't be opened for writing, such as a read-only file, by removing it and copying again. It does nothing together with `-n`, and it isn't implemented on Windows.
 
+`--link` (`-l`) makes hard links instead of copies. Both names then stand for the same file on disk, so a change made through one shows up in the other, and no extra space is used. With `-r`, `cp` creates the directories and links the files inside them, as in `cp -lr photos photos-backup`. For a symbolic link, the new name is a hard link to the file it points to, unless you add `-P`. `--link` can't be combined with `--update`.
+
 The copy keeps the source's permission bits (its mode). `--preserve` replaces that with a list of the attributes to keep: `mode`, `ownership` (not on Windows), `timestamps`, `context` (the SELinux security context), `links` (or `link`), and `xattr`. An empty list keeps none of them, so `cp --preserve [] a.txt b.txt` gives `b.txt` the default permissions for a new file.
 
 ```nu
@@ -353,6 +370,18 @@ cp --preserve [mode timestamps] report.pdf archive/
 ```nu
 mv draft.md final.md
 mv *.log archive
+```
+
+When the destination is an existing directory, the source goes inside it. With `--exact`, the destination is the new name itself. An empty directory of that name is replaced, and one that has anything in it is an error:
+
+```nu
+mkdir src target
+touch src/x.txt
+mv --exact src target
+ls target | get name
+# => ╭───┬──────────────╮
+# => │ 0 │ target/x.txt │
+# => ╰───┴──────────────╯
 ```
 
 `mv` overwrites an existing destination without asking. `--no-clobber` (`-n`), `--update` (`-u`), and `--interactive` (`-i`) work the way they do for `cp`. `--progress` (`-p`) shows a progress bar.
@@ -406,7 +435,9 @@ du site --max-depth 1 | update path { path basename }
 # => ╰───┴──────┴──────────┴──────────╯
 ```
 
-`--exclude` (`-x`) skips files whose path matches a glob, such as `du --exclude *.log`, and `--min-size` (`-m`) skips files smaller than a number of bytes. Both change the totals. `--long` (`-l`) adds `directories` and `files` columns. Each holds a table of the subdirectories or files directly inside, with the same columns, so you can work your way down the tree with [`get`](/commands/docs/get.md).
+`--exclude` (`-x`) skips files whose path matches a glob, such as `du --exclude *.log`. A directory that matches is skipped with everything in it. The glob is compared with the absolute path, so write `du site --exclude **/img` rather than `--exclude img`. What you exclude is missing from the totals too.
+
+To hide small entries, filter the rows, as in `du | where apparent >= 1MB`. The `--min-size` (`-m`) flag, which leaves small files out of the totals, is deprecated. `--long` (`-l`) adds `directories` and `files` columns. Each holds a table of the subdirectories or files directly inside, with the same columns, so you can work your way down the tree with [`get`](/commands/docs/get.md).
 
 ### Creating files and setting timestamps
 

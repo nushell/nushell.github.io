@@ -3,6 +3,7 @@ next:
   text: Nu Fundamentals
   link: /book/nu_fundamentals.md
 ---
+
 # Nushell Cheat Sheet
 
 ## Data Types
@@ -104,6 +105,13 @@ parse comma separated values (csv):
 # => ├───┼─────────┼────────────────────────┤
 # => │ 0 │ APL     │ A Programming Language │
 # => ╰───┴─────────┴────────────────────────╯
+```
+
+parse csv and turn the fields that look like numbers into numbers (without `--infer`, every field is a string):
+
+```nu
+"item,qty\napple,3\npear,10" | from csv --infer | get qty | math sum
+# => 13
 ```
 
 color text in command-line terminal:

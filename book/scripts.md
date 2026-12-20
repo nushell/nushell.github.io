@@ -22,7 +22,7 @@ const maybe_local = if ($local_file | path exists) { $local_file } else { null }
 source $maybe_local
 ```
 
-[`source-env`](/commands/docs/source-env.md) runs a file in the same way, but keeps only what the file does to the environment: the `$env` variables it sets or hides with [`hide-env`](/commands/docs/hide-env.md), and its `cd`. The commands, aliases and variables that the file defines are gone once it finishes. The file name follows the same rules as for `source`, including `null`. The file can use the variables and commands of the code that calls it, `return` ends it early, and its last value becomes the output of `source-env`. While it runs, `$env.CURRENT_FILE` and `$env.FILE_PWD` hold the path of the file and its directory. Use `source-env` as a statement of its own, not as one stage of a pipeline. With this `setup.nu` in a `project` directory that has a `src` subdirectory:
+[`source-env`](/commands/docs/source-env.md) runs a file in the same way, but keeps only what the file does to the environment: the `$env` variables it sets or hides with [`hide-env`](/commands/docs/hide-env.md), and its `cd`. The commands, aliases and variables that the file defines are gone once it finishes. The file name follows the same rules as for `source`, including `null`. The file can use the variables and commands of the code that calls it, `return` ends it early, and its last value becomes the output of `source-env`. While it runs, `$env.CURRENT_FILE` and `$env.FILE_PWD` hold the path of the file and its directory. Once it finishes, they have the caller's values again. Use `source-env` as a statement of its own, not as one stage of a pipeline. With this `setup.nu` in a `project` directory that has a `src` subdirectory:
 
 ```nu
 $env.PROJECT_ROOT = $env.FILE_PWD
@@ -208,6 +208,8 @@ nu implicit_type.nu +1
 nu explicit_type.nu +1
 # => Hello string +1
 ```
+
+Only plain literals, such as numbers, booleans, dates, durations, file sizes and ranges, are converted this way. Anything else arrives as a string, and Nushell never runs it as code. With `implicit_type.nu`, the argument `'(1 + 1)'` gives `Hello string (1 + 1)`, and `'$nu.pid'`, `'[1 2]'` and `'{a: 1}'` are strings too.
 
 To receive an argument exactly as it was typed, the way an external command would, give the parameter the type `external_arg`. Nushell then doesn't convert the argument at all. An unquoted argument arrives as a `glob` value (use [`into string`](/commands/docs/into_string.md) if you need a string). This also works for flags and rest parameters.
 
@@ -535,15 +537,6 @@ nu-check --debug broken.nu
 # =>    ·          ┬
 # =>    ·          ╰── incomplete math expression
 # =>    ╰────
-# =>
-# => Error: nu::shell::error
-# =>
-# =>   × Failed to parse content
-# =>    ╭─[repl_entry #2:1:1]
-# =>  1 │ nu-check --debug broken.nu
-# =>    · ────┬───
-# =>    ·     ╰── Found : Incomplete math expression.
-# =>    ╰────
 ```
 
 `--debug` (`-d`) prints the first parse error and then fails, instead of returning `false`, so a script stops there unless it catches the error with `try`.
@@ -551,6 +544,8 @@ nu-check --debug broken.nu
 Parsing finds syntax errors, type errors that are visible before the code runs, and wrong arguments to the commands that Nushell knows. Nothing runs, so `nu-check` can't find errors that only happen at run time, such as a division by zero. A command name that Nushell doesn't know passes, since it could be an external program. The check uses the commands defined in your session, so `"greet" | nu-check` is `true` in a new shell, but `false` after `def greet [name: string] { ... }`, because the call is then missing its argument.
 
 `--as-module` (`-m`) parses the code as a module, which may only contain definitions. `"print hi" | nu-check` is `true`, while `"print hi" | nu-check --as-module` is `false`. A directory is always checked as a module, from its `mod.nu` file, and a directory without one gives `false`. A relative path is looked up from the current directory and then in `$NU_LIB_DIRS`. A file that isn't found is a `nu::shell::io::file_not_found` error. Calling `nu-check` with neither a path nor input is an error too.
+
+`nu-check` also parses the code in [`@example`](./custom_commands.md#adding-attributes-to-custom-commands-via-attr) attributes, and returns `false` when one of them has an error. To run the examples and compare their results, use [`nu-check examples`](./testing.md#testing-the-examples-of-a-module). Because `examples` is the name of that subcommand, write `nu-check ./examples` to check a file or directory with that name.
 
 ## Scripts that need administrator rights
 

@@ -28,7 +28,7 @@ def greet [name] {
 
 Here, we define the `greet` command, which takes a single parameter `name`. Following this parameter is the block that represents what will happen when the custom command runs. When called, the custom command will set the value passed for `name` as the `$name` variable, which will be available to the block.
 
-Put a space between the name and the `[`, since `def greet[name]` is a parse error. The body has to be written out as a `{ ... }` block. A variable that holds a closure can't be used in its place. See [Defining Custom Commands](/lang-guide/chapters/custom_commands.md#defining-custom-commands) in the Language Reference Guide for the exact errors.
+Put a space between the name and the `[`, since `def greet[name]` is a parse error. The body has to be written out as a `{ ... }` block, with a space before the `{`. A variable that holds a closure can't be used in its place. Parameters go in the `[...]`, not between `|` characters in the body, so `def greet [] {|name| ... }` is an error. See [Defining Custom Commands](/lang-guide/chapters/custom_commands.md#defining-custom-commands) in the Language Reference Guide for the exact errors.
 
 To run this command, we can call it just as we would call built-in commands:
 
@@ -72,13 +72,13 @@ Commands that need to exit early due to some condition can still return a value 
 
 ```nu
 def process-list [] {
-  let input_length = length
-  if $input_length > 10_000 {
+  let input_list = $in
+  if ($input_list | length) > 10_000 {
     print "Input list is too long"
     return null
   }
 
-  $in | each {|i|
+  $input_list | each {|i|
     # Process the list
     $i * 4.25
   }
@@ -303,7 +303,7 @@ ls | nullify name size
 # => ╰───┴──────┴──────┴──────┴───────────────╯
 ```
 
-The input goes only to the first pipeline of the command's body. Later pipelines start with no input, so a body that does something else first, even a `let`, has to read the input from `$in`, which holds it in every pipeline of the body:
+Without `$in`, the input goes only to the first pipeline of the command's body. Later pipelines start with no input, so a body that does something else first, even a `let`, has to read the input from `$in`:
 
 ```nu
 def scale [factor: int] {
@@ -319,6 +319,19 @@ def scale [factor: int] {
 ```
 
 Without the `$in`, the `each` would get no input, and `scale` would return nothing.
+
+In a body that uses `$in`, the statements before the first `$in` get no input. A command that reads its input, such as `length`, then works on nothing. Start such a statement with `$in` too, or store the input in a variable first:
+
+```nu
+def wrong [] { let count = length; $in | first $count }
+[1 2 3] | wrong | to nuon
+# => []
+def right [] { let items = $in; let count = $items | length; $items | first $count }
+[1 2 3] | right | to nuon
+# => [1, 2, 3]
+```
+
+Before Nushell 0.118, the first statement got the input as well, so `wrong` returned all three items.
 
 ### Streaming and collecting input
 
@@ -340,8 +353,8 @@ Data moves through a pipeline in one of three forms:
 
 A command such as `each` handles one item at a time, so a stream stays a stream. Other code waits for the end of the stream and collects it into a single value. That happens when you:
 
-- use `$in`, as `nullify` does above
-- assign the stream to a variable with `let` or `mut`
+- assign the stream to a variable with `let` or `mut`, as in `let start = $in` in `nullify` above
+- use the `$in` of a block more than once, or use it as a value, as in `match $in` or `$in.0`
 - pass a pipeline in parentheses as an argument, as in `my-command (ls)`
 - run [`collect`](/commands/docs/collect.md)
 - call a command that needs all of its input before it can output anything, such as `sort`, `reverse` or `length`
@@ -377,7 +390,20 @@ def double-all [] {
 # => double 3
 ```
 
-With an endless input such as `1..`, `double-all` would never finish. When a command doesn't need all of its input at once, write it in the style of `double`.
+With an endless input such as `1..`, `double-all` would never finish. When a command doesn't need all of its input at once, write it in the style of `double`. Starting a pipeline with `$in` also keeps the stream, as long as the body uses `$in` only once:
+
+```nu
+def double-first [count: int] {
+  let label = "double"
+  $in | first $count | each {|n| print $"($label) ($n)"; 2 * $n }
+}
+1.. | each {|n| $n } | double-first 2 | to nuon
+# => double 1
+# => double 2
+# => [2, 4]
+```
+
+Before Nushell 0.118, every use of `$in` in the body of a command collected the stream.
 
 ## Naming Commands
 
@@ -875,7 +901,7 @@ A few rules apply:
 - Like [`alias`](./aliases.md) and `const`, a type alias is visible from its definition to the end of the enclosing block. It must be defined above its first use, and it can't refer to itself.
 - A type alias can't take the name of a built-in type. The reserved names are `any`, `binary`, `block`, `bool`, `cell-path`, `closure`, `datetime`, `directory`, `duration`, `error`, `external_arg`, `filesize`, `float`, `glob`, `int`, `list`, `nothing`, `number`, `oneof`, `path`, `range`, `record`, `string` and `table`. Using one is a `nu::parser::type_alias_shadows_builtin` error.
 - A type alias has no type parameters. `type Pair<T> = ...` is not a valid name, and with `type Point = record<x: float, y: float>`, writing `Point<int>` is a `nu::parser::type_alias_with_params` error.
-- A custom completer belongs to the parameter, not the type. Write it on the parameter, as in `def paint [color: Color@[red green blue]] { ... }`. `type Color = string@[red green blue]` is an error.
+- A custom completer belongs to the parameter, not the type. Write it on the parameter, as in `def paint [color: Color@[red green blue]] { ... }`. `type Color = string@[red green blue]` is an error. A completer also can't go inside another type. Write `size: oneof<string, int>@sizes`, not `size: oneof<string@sizes, int>`.
 - In a module, a type alias is private unless it is defined with `export type`. See [Modules](./modules/creating_modules.md#exports) for how to export one and [Using Modules](./modules/using_modules.md#importing-type-aliases) for how to import it.
 
 ::: warning
@@ -1004,6 +1030,8 @@ greet Gabriel --caps true
 
 Typing a space instead of an equals sign will pass `true` as a positional argument, which is likely not the desired result! Here, `greet` only takes one positional argument, so Nushell reports an error.
 
+The value of a switch has to be a `bool` or `null`, and `null` counts as `false`. Anything else is an error, such as `--caps=1`, or a variable that holds the string `"true"`.
+
 To avoid confusion, annotating a boolean type on a flag is not allowed:
 
 ```nu
@@ -1092,7 +1120,7 @@ The names of the built-in variables `in`, `nu`, `env` and `ans` are taken too. A
 
 When a flag is given `null` as its value, what happens depends on the flag's type:
 
-- If the type doesn't accept `nothing` (for example `--age: int`), Nushell treats the flag as if it hadn't been passed, so its default value (or `null`) is used.
+- If the type doesn't accept `nothing` (for example `--age: int`), Nushell treats the flag as if it hadn't been passed, so its default value (or `null`) is used. This is the same for a literal `null`, as in `--age null`, and for a variable that holds `null`.
 - If the type does accept `nothing` (for example `--age: any` or `--age: oneof<int, nothing>`), the `null` is passed through to the command.
 
 This makes it easy to write a command that forwards an optional flag to another command. For the following examples, we'll use this version of `greet`:
@@ -1383,6 +1411,20 @@ Input-Output signatures allow Nushell to catch two additional categories of erro
   # =>    ╰────
   ```
 
+  When the last expression is an `if` or a `match`, its branches count. If no branch can give the declared type, the definition is an error, and so is one where every branch calls `exit`:
+
+  ```nu
+  def sign [x: int]: nothing -> int { if $x < 0 { "negative" } else { "positive" } }
+  # => Error: nu::parser::output_type_mismatch
+  # =>
+  # =>   × Command output doesn't match int.
+  # =>    ╭─[repl_entry #1:1:37]
+  # =>  1 │ def sign [x: int]: nothing -> int { if $x < 0 { "negative" } else { "positive" } }
+  # =>    ·                                     ──────────────────────┬─────────────────────
+  # =>    ·                                                           ╰── expected int, but command outputs string
+  # =>    ╰────
+  ```
+
 - And attempting to pass an invalid type into a command:
 
   ```nu
@@ -1621,11 +1663,31 @@ Examples:
   And a special welcome to our VIP today, Bob!
 ```
 
-The example can also be a string instead of a block. Nushell checks that a block parses, but keeps a string exactly as written:
+Nushell checks the code of an example when it loads the command. A mistake there, such as a flag the command doesn't have, is a warning. The command is still defined:
+
+```nu
+@example "Greet a VIP" { vip-greet --loud "Bob" }
+def vip-greet [vip: string] { $"Welcome, ($vip)!" }
+# => Warning: nu::parser::invalid_example
+# =>
+# =>   ⚠ Example has an error: The `vip-greet` command doesn't have flag `loud`.
+# =>    ╭─[repl_entry #1:1:36]
+# =>  1 │ @example "Greet a VIP" { vip-greet --loud "Bob" }
+# =>    ·                                    ───┬──
+# =>    ·                                       ╰── unknown flag
+# =>  2 │ def vip-greet [vip: string] { $"Welcome, ($vip)!" }
+# =>    ╰────
+# =>   help: Use `--help` to see available flags
+# =>         Examples don't stop loading, but `nu-check` fails on them. A correct example can end up here if it uses a name only the module's parent gives, like `mymod sub` in a submodule.
+```
+
+The example can also be a string instead of a block. Nushell keeps a string exactly as written and doesn't check it:
 
 ```nu
 @example "Greet the guests listed in a file" "vip-greet Bob ...(open guests.txt | lines)"
 ```
+
+`--result` states what the example returns. Use `--result null` for an example that returns `null`. For commands in a module, [`nu-check examples`](/commands/docs/nu-check_examples.md) runs every example that has a `--result` and compares the two.
 
 The examples are also stored in the `examples` column of [`scope commands`](/commands/docs/scope_commands.md), as a table with `description`, `example` and `result` columns:
 

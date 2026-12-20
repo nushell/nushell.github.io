@@ -1,6 +1,6 @@
 # `std/config`
 
-The `std/config` module has three commands that return values for your configuration. None of them changes anything by itself. You assign what they return in `config.nu` or `env.nu`.
+The `std/config` module has five commands that return values for your configuration. None of them changes anything by itself. You assign what they return in `config.nu` or `env.nu`.
 
 ```nu
 use std/config
@@ -16,9 +16,25 @@ $env.config.color_config = (config light-theme)
 
 See [Working on Light Background Terminal](../coloring_and_theming.md#working-on-light-background-terminal) for more.
 
+## `config terminal-background` and `config terminal-foreground`
+
+These ask the terminal for its background color and its text color, and return it in the form `"#rrggbb"`. They return nothing when the terminal doesn't report its colors, or when Nushell has no terminal to ask. The background color is what [table stripes](../config_reference.md#table-striped-and-table-stripe-blend) need:
+
+```nu
+# config.nu
+use std/config terminal-background
+
+if $nu.is-interactive and $env.config.table.striped {
+    let background = terminal-background
+    if $background != null { $env.config.color_config.row_stripe_bg = $background }
+}
+```
+
+The answer arrives as if you had typed it, so keys you press before it comes are lost. Ask once, when Nushell starts. Over SSH to a Windows machine, the answer doesn't get through, and the commands return nothing. When nothing answers at all, as in a pseudo-terminal without a terminal behind it, they wait until you press <kbd>Ctrl</kbd>+<kbd>C</kbd>.
+
 ## `config env-conversions`
 
-`config env-conversions` returns a record of ready-made conversions for [`$env.ENV_CONVERSIONS`](../configuration.md#env-conversions). In Nushell 0.117.0 it has a single entry, `path`, for variables that hold a list of paths:
+`config env-conversions` returns a record of ready-made conversions for [`$env.ENV_CONVERSIONS`](../configuration.md#env-conversions). In Nushell 0.118.0 it has a single entry, `path`, for variables that hold a list of paths:
 
 ```nu
 config env-conversions

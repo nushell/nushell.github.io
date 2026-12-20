@@ -29,6 +29,8 @@ if $nu.is-mcp {
 }
 ```
 
+External commands that run in these files write to stderr, since stdout carries the protocol. They get no standard input, and [`input`](/commands/docs/input.md) fails with "Interactive input is unavailable in this context".
+
 The session is not interactive (`$nu.is-interactive` is `false`):
 
 - External commands get no standard input, so a command that waits for input doesn't hang. On Linux, macOS, and the BSDs, the server also detaches from the terminal, so programs such as `ssh` or `sudo` that ask for a password on the terminal fail right away instead of waiting.
@@ -58,6 +60,8 @@ The server offers three tools. It has no MCP resources or prompts.
 ```
 
 The response carries the same record as JSON in its `structuredContent` field, for clients that read structured tool results. Code that returns nothing, such as an assignment, gets `output: []`.
+
+When the code has several statements, only the output of the last one comes back. An external command in an earlier statement writes to the server's stderr instead. A list with one item comes back as a list, so `[5]` gives `[5]`. Before Nushell 0.118, the client got `5`.
 
 An external command's output comes back as one string, with its stdout first and its stderr after it, separated by a newline when both have text. A non-zero exit code is not an error. Pipe the command into [`complete`](/commands/docs/complete.md) to get stdout, stderr, and the exit code as separate fields.
 

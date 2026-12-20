@@ -292,6 +292,17 @@ http get --headers [X-Api-Key abc123] http://localhost:8765/echo | get x_api_key
 # => abc123
 ```
 
+A list that ends in a name without a value, such as `[Accept text/plain X-Api-Key]`, fails with `Header list requires paired values`. A list can repeat a name, and the request then has a header for each value. Only `Host` and `Content-Length` are sent once, with the last value. If you want to replace a default header instead of adding a second one, keep the defaults in a record and use [`merge`](/commands/docs/merge.md):
+
+```nu
+let defaults = {Accept: application/json, Authorization: "Bearer old"}
+$defaults | merge {Authorization: "Bearer new"}
+# => ╭───────────────┬──────────────────╮
+# => │ Accept        │ application/json │
+# => │ Authorization │ Bearer new       │
+# => ╰───────────────┴──────────────────╯
+```
+
 `--user` (`-u`) and `--password` (`-p`) send HTTP Basic authentication, an `Authorization: Basic ...` header holding the base64-encoded `user:password`. You can give either one alone.
 
 ```nu
@@ -307,7 +318,7 @@ Basic authentication only encodes the password and doesn't encrypt it, so use it
 
 ### Handling error responses
 
-A response with a status outside the 200 range is an error. Its message has the status code, the reason, and the URL. The label below shows the status reason again, or the response body when the content type is exactly `application/json`, with no `charset` or other parameter. Many APIs put their own explanation in that body:
+A response with a status outside the 200 range is an error. Its message has the status code, the reason, and the URL. The label below shows the status reason again, or the response body when the content type is JSON, such as `application/json` or `application/problem+json`. Many APIs put their own explanation in that body:
 
 ```nu
 http get http://localhost:8765/status/404/json
@@ -326,6 +337,28 @@ With `--allow-errors` (`-e`), `http get` returns the body of an error response l
 ```nu
 http get --allow-errors http://localhost:8765/status/404 | metadata | get http_response.status
 # => 404
+```
+
+`--allow-errors` also covers a request that gets no response, because it timed out, the host name doesn't exist, or the server refused the connection. The command then returns nothing, and the metadata has no `http_response`, so write `$meta.http_response?.status?` where that can happen. With `--full`, you get a record whose `status` and `body` are `null` and whose `error` field says what kind of failure it was. Here nothing listens on port 1:
+
+```nu
+http get --allow-errors http://localhost:1/ | describe
+# => nothing
+http get --allow-errors --full http://localhost:1/ | get error
+# => transport error (timeout, DNS failure, connection refused, etc.)
+```
+
+Mistakes in the command itself, such as a header list with a missing value, still raise an error.
+
+---
+
+### CSV responses
+
+The HTTP commands run `from csv` on a response whose content type is `text/csv`, and on a `text/plain` response when the URL ends in `.csv`. TSV works the same way with `from tsv`. Every field is then a string, [as it is for a CSV file](/book/data_formats.md#numbers-in-csv-files). Convert the columns you need, or get the text with `--raw` and pick the flags yourself:
+
+```nu
+http get https://example.com/sizes.csv | into int size
+http get --raw https://example.com/sizes.csv | from csv --infer
 ```
 
 ---
@@ -370,7 +403,7 @@ $response.headers.response | where name == location | get value.0
 # => /users
 ```
 
-`--max-time` (`-m`) limits how long the whole request may take, including reading the body. When the time runs out, the command fails with a `Timed out` error. The duration has to be greater than zero.
+`--max-time` (`-m`) limits how long the whole request may take, including reading the body. When the time runs out, the command fails with a `Timed out` error, or returns nothing with `--allow-errors`. The duration has to be greater than zero.
 
 ```nu
 http get --max-time 10sec http://localhost:8765/users
@@ -380,7 +413,7 @@ http get --max-time 10sec http://localhost:8765/users
 
 ### How `http post` sends its body
 
-[`http post`](/commands/docs/http_post.md) takes the body as its second argument, or from the pipeline. The content type comes from `--content-type` (`-t`). Without the flag, a body piped in from a command that sets one, such as `to json`, keeps that content type. A body given as an argument has none, so `{a: 1} | to json | http post $url` sends `application/json`, but `http post $url ({a: 1} | to json)` sends no content type at all.
+[`http post`](/commands/docs/http_post.md) takes the body as its second argument, or from the pipeline. The content type comes from `--content-type` (`-t`). Without the flag, a body piped in from a command that sets one, such as `to json`, keeps that content type. A body given as an argument has none, so `{a: 1} | to json | http post $url` sends `application/json`, but `http post $url ({a: 1} | to json)` sends no content type at all. Press <kbd>Tab</kbd> after `--content-type` to pick one of the first three types below.
 
 The content type decides how the body is encoded:
 
@@ -421,7 +454,7 @@ http delete --content-type application/json --data {reason: duplicate} http://lo
 # => }
 ```
 
-As with `http post`, a record given with `--data` and no `--content-type` fails with `Accepted types: [binary, string]`.
+As with `http post`, a record given with `--data` and no `--content-type` fails with `Accepted types: [binary, string]`. A stream of values, such as the output of `each`, fails with `HTTP DELETE cannot send a list stream as a request body`. Convert it first, for example with `to json`.
 
 ### `http` without a subcommand
 
@@ -437,9 +470,22 @@ http http://localhost:8765/echo "hello" | select method body
 # => ╰────────┴───────╯
 ```
 
-The body has to be the second argument. `http` doesn't take pipeline input, so `"hello" | http $url` fails with `command doesn't support string input`; pipe into `http post` instead. Its flags work the way they do for `http get` and `http post`, but it lacks the `--pool` and `--unix-socket` flags that the subcommands have.
+`--method` sets the method yourself, in any letter case, which lets you choose it at run time:
 
-A method name in the URL position is an error, so storing the method in a variable doesn't work:
+```nu
+let method = "put"
+http --method $method http://localhost:8765/echo "hello" | select method body
+# => ╭────────┬───────╮
+# => │ method │ PUT   │
+# => │ body   │ hello │
+# => ╰────────┴───────╯
+```
+
+It accepts `get`, `head`, `options`, `delete`, `post`, `put`, and `patch`. The last three need a body, as the second argument or from the pipeline, and `delete` takes one if you give it. `get`, `head`, and `options` ignore piped input and fail when you pass a body as an argument.
+
+Without `--method`, the body has to be the second argument. Piped input is ignored, so `"hello" | http $url` sends a `GET` without a body. The other flags work the way they do for `http get` and `http post`.
+
+A method name in the URL position is an error that points to `--method`:
 
 ```nu
 let method = "post"
@@ -452,10 +498,9 @@ http $method http://localhost:8765/echo
 # =>    ·      ───┬───
 # =>    ·         ╰── Using "post" dynamically is bad command construction. You are providing it to the `url` positional argument of `http`
 # =>    ╰────
-# =>   help: Prefer to use `http post` directly
+# =>   help: Prefer to use `http post` directly, or use `http --method $method URL`
+# =>         for a dynamic method
 ```
-
-To choose the method at run time, use `match` with one `http` subcommand in each arm.
 
 ### Reading headers with `http head` and `http options`
 
@@ -543,7 +588,7 @@ http options --full http://localhost:8765/api | get status
 
 `--insecure` (`-k`) turns off TLS certificate checks, so you can reach a server with a self-signed or expired certificate. Anyone between you and the server can then read and change the traffic, so only use it with servers you control.
 
-The HTTP commands send requests through a proxy when one of these environment variables is set: `http_proxy`, `HTTP_PROXY`, `https_proxy`, `HTTPS_PROXY`, or `ALL_PROXY`. They use the first one set, in that order, for every request, whatever the URL's scheme. The value is the proxy's URL, such as `http://proxy.example.com:3128` or `socks5://localhost:1080`, and it can include a `user:password@` part. Hosts listed in `NO_PROXY` (or `no_proxy`), separated by commas, are contacted directly. The commands read these variables from Nushell's own environment, so `with-env` sets a proxy for one request:
+The HTTP commands send requests through a proxy when one of these environment variables is set: `http_proxy`, `HTTP_PROXY`, `https_proxy`, `HTTPS_PROXY`, `all_proxy`, or `ALL_PROXY`. They use the first one set, in that order, for every request, whatever the URL's scheme. The value is the proxy's URL, such as `http://proxy.example.com:3128` or `socks5://localhost:1080`, and it can include a `user:password@` part. Percent-encode special characters in the name and the password, so a `%` is written as `%25`. Hosts listed in `no_proxy` or `NO_PROXY`, separated by commas, are contacted directly. When both are set, `no_proxy` counts. The commands read these variables from Nushell's own environment, so `with-env` sets a proxy for one request:
 
 ```nu
 with-env {HTTPS_PROXY: "http://proxy.example.com:3128"} { http get https://www.nushell.sh }
@@ -675,10 +720,17 @@ Every field except `params` is a string, `port` included, and a part the URL doe
 
 The base has to be a full URL itself. If it isn't, the error says `Incomplete or incorrect base URL`.
 
-`url parse` takes one string at a time. Use `each` for a list and `update` for a column:
+Given a list of URLs, `url parse` returns a table with a row for each. To parse a column of a table in place, name the column:
 
 ```nu
-[[site]; ['https://a.com/x?q=1'] ['https://b.org/y']] | update site { url parse } | get site.host
+['https://a.com/x?q=1' 'https://b.org/y'] | url parse | select host path
+# => ╭───┬───────┬──────╮
+# => │ # │ host  │ path │
+# => ├───┼───────┼──────┤
+# => │ 0 │ a.com │ /x   │
+# => │ 1 │ b.org │ /y   │
+# => ╰───┴───────┴──────╯
+[[site]; ['https://a.com/x?q=1'] ['https://b.org/y']] | url parse site | get site.host
 # => ╭───┬───────╮
 # => │ 0 │ a.com │
 # => │ 1 │ b.org │
@@ -696,7 +748,7 @@ The base has to be a full URL itself. If it isn't, the error says `Incomplete or
 
 `url join` adds a `/` in front of `path` and a `#` in front of `fragment` when they don't start with one. It always adds a `?` in front of `query`, so leave the `?` out. `port` can be an int or a string of digits, and it's kept even when it's the scheme's default. Empty fields are left out.
 
-`params` is the only field that gets encoded. `path`, `query`, and `fragment` go into the URL exactly as you give them, so encode them first:
+`params` gets encoded for you, and so do characters such as `@` and `:` in `username` and `password`. A `%` in those two is kept, so write a literal one as `%25`. `path`, `query`, and `fragment` go into the URL exactly as you give them, so encode them first:
 
 ```nu
 {scheme: https, host: example.com, path: '/a b'} | url join
@@ -705,7 +757,7 @@ The base has to be a full URL itself. If it isn't, the error says `Incomplete or
 # => https://example.com/Q3%20report%2Epdf
 ```
 
-When a record has both `query` and `params`, they have to give the same query string, or `url join` fails with a `Mismatch` error. In a record you build yourself, give only one of the two. To change the query of a URL you parsed, remove `query` and update `params`:
+When a record has both `query` and `params`, they have to mean the same query, though the encoding can differ, as in `x%20y` and `x+y`. Otherwise `url join` fails with a `Mismatch` error. In a record you build yourself, give only one of the two. To change the query of a URL you parsed, remove `query` and update `params`:
 
 ```nu
 'https://example.com/search?q=nu&page=1#results' | url parse | reject query | update params {q: 'nu shell', page: 2} | url join

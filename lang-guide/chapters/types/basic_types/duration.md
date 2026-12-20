@@ -171,7 +171,7 @@ The unit can be any duration unit, or `month` (30 days), `yr` (365 days) or `dec
 # =>         dec
 ```
 
-A whole number in that unit is shown without decimals. Otherwise the number of decimal places comes from `$env.config.float_precision` (default `2`), as set in `config.nu` or by an earlier command line.
+A whole number in that unit is shown without decimals. Otherwise the number of decimal places comes from `$env.config.float_precision` (default `2`).
 
 The input can be a duration, a list of durations, or a table with the columns to format named as cell paths after the unit. A record isn't accepted, and neither is a table without cell paths.
 
@@ -184,6 +184,17 @@ The input can be a duration, a list of durations, or a table with the columns to
 # => │ 1 │ test  │ 2 min    │
 # => ╰───┴───────┴──────────╯
 ```
+
+`--iso8601` writes an ISO 8601 duration instead, which other programs can often read. It takes no unit. The largest part is hours, so `400day` gives `PT9600H`:
+
+```nu
+90min | format duration --iso8601
+# => PT1H30M
+[-90min 0sec] | format duration --iso8601 | to nuon
+# => ["-PT1H30M", "PT0S"]
+```
+
+Because it takes no arguments, `--iso8601` can't format a column by name. Use `update`, as in `$table | update time { format duration --iso8601 }`. `into duration` can't read this form.
 
 The result is a string, so it no longer sorts or adds up as a duration. Keep the duration for calculations and format it last.
 
