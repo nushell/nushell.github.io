@@ -48,17 +48,17 @@ The input decides the first view:
 
 ## Moving Around
 
-| Keys                                                   | Action                                         |
-| ------------------------------------------------------ | ---------------------------------------------- |
-| Arrow keys, or `h` `j` `k` `l`                         | Move the cursor                                |
-| `Ctrl+p` / `Ctrl+n`                                    | Move up / down (Emacs style)                   |
-| `PageUp` / `PageDown`, `Ctrl+b` / `Ctrl+f`, `Alt+v` / `Ctrl+v` | Page up / page down                    |
-| `Home` / `End`, or `g` / `G`                           | Jump to the first / last row                   |
-| `Enter` or `i`                                         | Enter cursor mode; in cursor mode, drill into the selected cell |
-| `Esc` or `q`                                           | Leave cursor mode; otherwise go back up a level, and exit from the top level |
-| `t`                                                    | Transpose (flip rows and columns), in view mode |
-| `e`                                                    | Expand (show all nested data)                  |
-| `Ctrl+C`, `Ctrl+D`, or `Ctrl+Q`                        | Exit from any view, even while typing a command or a search |
+| Keys                                                           | Action                                                                       |
+| -------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| Arrow keys, or `h` `j` `k` `l`                                 | Move the cursor                                                              |
+| `Ctrl+p` / `Ctrl+n`                                            | Move up / down (Emacs style)                                                 |
+| `PageUp` / `PageDown`, `Ctrl+b` / `Ctrl+f`, `Alt+v` / `Ctrl+v` | Page up / page down                                                          |
+| `Home` / `End`, or `g` / `G`                                   | Jump to the first / last row                                                 |
+| `Enter` or `i`                                                 | Enter cursor mode; in cursor mode, drill into the selected cell              |
+| `Esc` or `q`                                                   | Leave cursor mode; otherwise go back up a level, and exit from the top level |
+| `t`                                                            | Transpose (flip rows and columns), in view mode                              |
+| `e`                                                            | Expand (show all nested data)                                                |
+| `Ctrl+C`, `Ctrl+D`, or `Ctrl+Q`                                | Exit from any view, even while typing a command or a search                  |
 
 `explore` starts in _view_ mode (`VIEW` in the status bar), where the arrow keys scroll the table. Press `Enter` (or `i`) to switch to _cursor_ mode (`EDIT` in the status bar), where the arrow keys move a cursor from cell to cell. Pressing `Enter` again on a cell that holds a record or a list opens it in a new view, so you can walk down into nested data. `Esc` leaves cursor mode, and pressing it again goes back up one level.
 
@@ -74,14 +74,14 @@ The search is a plain substring test that respects case, not a regular expressio
 
 [`explore`](/commands/docs/explore.md) has a few built-in commands. Press `:` and then type a command name:
 
-| Command     | Action                                           |
-| ----------- | ------------------------------------------------ |
-| `:help`, `:h` | Show the help page                             |
-| `:try`      | Open an interactive REPL on the current data     |
-| `:nu <cmd>` | Run a Nushell command on the current data        |
-| `:table`    | Open the current value in a new table view       |
-| `:expand`, `:e` | Show the current value with all nested data expanded |
-| `:q`, `:quit`, `:q!` | Exit `explore`                          |
+| Command              | Action                                               |
+| -------------------- | ---------------------------------------------------- |
+| `:help`, `:h`        | Show the help page                                   |
+| `:try`               | Open an interactive REPL on the current data         |
+| `:nu <cmd>`          | Run a Nushell command on the current data            |
+| `:table`             | Open the current value in a new table view           |
+| `:expand`, `:e`      | Show the current value with all nested data expanded |
+| `:q`, `:quit`, `:q!` | Exit `explore`                                       |
 
 While you type a command, `Left` and `Right` move the cursor, and `Up` and `Down` recall the commands you ran earlier in this `explore` session. `Esc`, or `Backspace` on an empty line, closes the command line. An unknown name shows `Error: command "foo" was not recognized`.
 
@@ -89,7 +89,11 @@ While you type a command, `Left` and `Right` move the cursor, and `Up` and `Down
 
 `:table` shows the value as a table that you can move around in, even when it is a plain value such as a string. `:expand`, which the `e` key also runs, draws the value as text, the way [`table --expand`](/commands/docs/table.md) does. Every nested list and record is drawn in full inside its cell, in the style set by `$env.config.table.mode`.
 
-`:nu` pipes the current value into the command you give it, for example `:nu where size > 1kb | get name`. The command runs in the background, and its output opens as a new view that fills in as rows arrive. The status bar shows a spinner while it runs and then the number of rows. `Esc` closes the view and goes back. The command runs on a copy of your session, so a variable it defines is gone afterwards. `:nu` and `:try` refuse a command that contains `clear`, `explore`, `exit`, or `nu` as a separate word. `:nu` then reports `Command failed: Command ignored`, and `:try` reports an error that ends in `Command ignored`.
+`:nu` pipes the current value into the command you give it, for example `:nu where size > 1kb | get name`. The command runs in the background, and its output opens as a new view that fills in as rows arrive. The status bar shows a spinner while it runs and then the number of rows. `Esc` closes the view and goes back. The command runs on a copy of your session, so a variable it defines is gone afterwards.
+
+`:nu` shows what an external command writes to stdout and stderr, followed by `exit code:` and the number if it fails. Only the last command's output is shown, so `:nu ^echo hi; 7` shows just `7`. The commands you run with `:nu` and `:try` can't use the terminal while `explore` is open. A full-screen program such as `vim` fails, and so does [`input`](/commands/docs/input.md).
+
+`:nu` and `:try` refuse a command that contains `clear`, `explore`, `exit`, or `nu` as a separate word. `:nu` then reports `Command failed: Command ignored`, and `:try` reports an error that ends in `Command ignored`.
 
 ## Viewing Binary Data
 
@@ -133,18 +137,20 @@ $env.config.explore = {
 
 These are the supported keys. The ones without a default use the terminal's own colors:
 
-| Key                                            | Effect                                                                         | Default                    |
-| ---------------------------------------------- | ------------------------------------------------------------------------------ | -------------------------- |
-| `selected_cell`                                | The cell under the cursor in cursor mode                                       | `{ bg: light_blue }`       |
-| `highlight`                                    | Search matches                                                                 | `{ fg: black, bg: yellow }` |
-| `title_bar_text`, `title_bar_background`       | The title bar at the top                                                       | none                       |
-| `status_bar_text`, `status_bar_background`     | The status bar, second from the bottom, which shows the mode and position      | none                       |
-| `command_bar_text`, `command_bar_background`   | The command bar at the bottom, where you type `:` commands and searches        | none                       |
-| `status.success`                               | The name of a `:` command after it opens a view                                | `{ fg: black, bg: green }` |
-| `status.error`                                 | Error messages, such as an unknown command or a failed `:nu` command           | `{ fg: white, bg: red }`   |
-| `try.reactive`                                 | When `true`, `:try` re-runs your command as you type instead of on `Enter`     | `false`                    |
+| Key                                          | Effect                                                                     | Default                     |
+| -------------------------------------------- | -------------------------------------------------------------------------- | --------------------------- |
+| `selected_cell`                              | The cell under the cursor in cursor mode                                   | `{ bg: light_blue }`        |
+| `highlight`                                  | Search matches                                                             | `{ fg: black, bg: yellow }` |
+| `title_bar_text`, `title_bar_background`     | The title bar at the top                                                   | none                        |
+| `status_bar_text`, `status_bar_background`   | The status bar, second from the bottom, which shows the mode and position  | none                        |
+| `command_bar_text`, `command_bar_background` | The command bar at the bottom, where you type `:` commands and searches    | none                        |
+| `status.success`                             | The name of a `:` command after it opens a view                            | `{ fg: black, bg: green }`  |
+| `status.error`                               | Error messages, such as an unknown command or a failed `:nu` command       | `{ fg: white, bg: red }`    |
+| `try.reactive`                               | When `true`, `:try` re-runs your command as you type instead of on `Enter` | `false`                     |
 
 Run `config nu --doc` to see the documentation for every key.
+
+With `$env.config.table.striped` on, `explore` stripes its rows with the same colors as a table. See [Striped rows](coloring_and_theming.md#striped-rows).
 
 ## Examples
 
@@ -209,15 +215,15 @@ open notes.txt | lines | where $it =~ $pattern
 
 The panes use Emacs-style editing keys:
 
-| Keys                                      | Action                                       |
-| ----------------------------------------- | -------------------------------------------- |
-| `Ctrl+A` / `Ctrl+E`                       | Start / end of the line                      |
-| `Ctrl+B` / `Ctrl+F`, `Alt+B` / `Alt+F`    | Back / forward one character, or one word    |
-| `Ctrl+K`, `Alt+U`                         | Delete to the end, or to the start, of the line |
-| `Alt+Backspace`, `Alt+D`                  | Delete the word before, or after, the cursor |
-| `Ctrl+U` / `Ctrl+R`                       | Undo / redo                                  |
-| `Ctrl+V` or `Ctrl+Y`                      | Paste from the clipboard                     |
-| `Enter` or `Ctrl+J`, `Ctrl+N` / `Ctrl+P`  | In the test string, add a line, or move to the next / previous line |
+| Keys                                     | Action                                                              |
+| ---------------------------------------- | ------------------------------------------------------------------- |
+| `Ctrl+A` / `Ctrl+E`                      | Start / end of the line                                             |
+| `Ctrl+B` / `Ctrl+F`, `Alt+B` / `Alt+F`   | Back / forward one character, or one word                           |
+| `Ctrl+K`, `Alt+U`                        | Delete to the end, or to the start, of the line                     |
+| `Alt+Backspace`, `Alt+D`                 | Delete the word before, or after, the cursor                        |
+| `Ctrl+U` / `Ctrl+R`                      | Undo / redo                                                         |
+| `Ctrl+V` or `Ctrl+Y`                     | Paste from the clipboard                                            |
+| `Enter` or `Ctrl+J`, `Ctrl+N` / `Ctrl+P` | In the test string, add a line, or move to the next / previous line |
 
 Characters typed with AltGr on international keyboard layouts, which terminals report as `Ctrl`+`Alt` combinations, are inserted as text.
 
