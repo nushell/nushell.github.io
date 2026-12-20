@@ -53,4 +53,4 @@ After `use std/formats` without the glob, the commands are named `formats from j
 # => lines
 ```
 
-`from ndnuon` skips blank lines too.
+`from ndnuon` skips blank lines, and lines that hold only a comment. A line with `null` gives a `null` in the list.

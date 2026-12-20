@@ -10,7 +10,7 @@ A command in `std-rfc` can change or disappear between releases, so expect to re
 
 `clip` went the first way. It moved from `std-rfc/clip` to `std/clip` in Nushell 0.106.0. The `std-rfc/clip` commands kept working, with a deprecation warning, until 0.111.0 removed them. When a module you use is promoted, change its `use` line from `std-rfc/...` to `std/...`.
 
-This page describes the commands in Nushell 0.117.0. If a candidate works well for you, or you run into a problem with one, say so in an issue or pull request on the [Nushell repository](https://github.com/nushell/nushell).
+This page describes the commands in Nushell 0.118.0. If a candidate works well for you, or you run into a problem with one, say so in an issue or pull request on the [Nushell repository](https://github.com/nushell/nushell).
 
 [`nu --no-std-lib`](../standard_library.md#disabling-the-standard-library) turns off `std-rfc` along with `std`.
 

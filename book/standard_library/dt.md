@@ -7,6 +7,8 @@ The `std/dt` module measures the time between two dates in calendar units: years
 # => 56wk 3day 3hr 30min
 ```
 
+The built-in [`date diff`](/commands/docs/date_diff.md) measures the same thing. It takes the later date as pipeline input, and it has flags for the largest and smallest unit and for the time zone. It also accepts dates in either order, and returns negative values when the first one is earlier. `datetime-diff` is built on it. See [`datetime`](/lang-guide/chapters/types/basic_types/datetime.md) for more.
+
 Import the commands without a prefix:
 
 ```nu
@@ -58,9 +60,9 @@ datetime-diff 2023-01-31T08:30:00Z 2024-03-01T12:00:00Z
 
 ```nu
 pretty-print-duration (datetime-diff 2024-03-01T12:00:00Z 2023-01-31T08:30:00Z) | to nuon
-# => "1yr 1month 1day 3hrs 30mins "
+# => "1yr 1month 1day 3hrs 30mins"
 ```
 
-It leaves out the units that are zero and uses the singular for a value of `1`. The units are `yr`/`yrs`, `month`/`months`, `day`/`days`, `hr`/`hrs`, `min`/`mins` and `sec`/`secs`, then `ms`, `µs` and `ns`. Every unit is followed by a space, so the text ends with one. When all fields are zero, the result is an empty string.
+It leaves out the units that are zero and uses the singular for a value of `1`. The units are `yr`/`yrs`, `month`/`months`, `day`/`days`, `hr`/`hrs`, `min`/`mins` and `sec`/`secs`, then `ms`, `µs` and `ns`. The units are separated by a space. When all fields are zero, the result is an empty string.
 
 The welcome [`banner`](/commands/docs/banner.md) uses these two commands for its "It's been this long since Nushell's first commit" line.

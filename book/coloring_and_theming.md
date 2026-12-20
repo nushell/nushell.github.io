@@ -103,6 +103,34 @@ $env.config.float_precision = 4
 # => 3.14159
 ```
 
+### Striped rows
+
+Nushell can give every other row of a table its own background, which makes wide tables easier to read. Turn on `table.striped` and pick a color:
+
+```nu
+$env.config.table.striped = true
+$env.config.color_config.row_stripe_bg = "#282c34"
+```
+
+The first row and every second row after it get `row_stripe_bg`. The rows in between get `row_stripe_alt`, or, when you don't set that, a color close to `row_stripe_bg` that Nushell works out. `table.stripe_blend` says how far apart the two are, from `0.0` to `1.0`, with a default of `0.08`. Nushell can only work out the second color from a hex color. With a color name, such as `"red"`, the rows in between stay plain until you set `row_stripe_alt` too. Both keys take a color as a string and ignore a `{fg, bg, attr}` record. If you set neither, there are no stripes.
+
+Records are striped too. With [`table --expand`](/commands/docs/table.md), only the rows of the outer table are. `table --collapse`, the `markdown` and `restructured` themes, and output without colors have no stripes.
+
+To base the stripes on your terminal's background, ask for it in `config.nu` with [`terminal-background`](./standard_library/config.md#config-terminal-background-and-config-terminal-foreground):
+
+```nu
+use std/config terminal-background
+
+if $nu.is-interactive {
+    let background = terminal-background
+    if $background != null {
+        $env.config.color_config.row_stripe_bg = $background
+    }
+}
+```
+
+This waits for the terminal's answer when Nushell starts, and keys you press before it arrives are lost.
+
 ## Color Configuration
 
 The color configuration is defined in `$env.config.color_config`. The current configuration can be printed with:
@@ -383,24 +411,25 @@ Other type names, such as `any`, `number`, or `table`, aren't `color_config` key
 
 ### Special "primitives" (not really primitives but they exist solely for coloring)
 
-| key                         | default style              | styles                                                         |
-| --------------------------- | -------------------------- | -------------------------------------------------------------- |
-| `leading_trailing_space_bg` | `{ attr: n }`              | spaces at the start and end of strings in tables               |
-| `header`                    | `green_bold`               | column headers, the `#` heading, and the keys of a record      |
-| `empty`                     | `blue`                     | the placeholder for a missing cell                             |
-| `row_index`                 | `green_bold`               | the index numbers in the `#` column                            |
-| `separator`                 | `default`                  | the borders of tables, lists, and records                      |
-| `hints`                     | `dark_gray`                | inline hints in the line editor                                |
-| `status_line`               | the `hints` style          | the [status line](line_editor.md#status-line) under the prompt |
-| `status_line_error`         | `red`                      | an error shown in the status line                              |
-| `search_result`             | `{ bg: red, fg: default }` | the matches that [`find`](/commands/docs/find.md) highlights   |
-| `selection`                 | `{ attr: r }`              | text selected in Vi visual mode or Helix mode                  |
-| `selection_cursor`          | `{ attr: n }`              | the character under the cursor inside a selection              |
-| `binary_null_char`          | `grey42`                   | `00` bytes in the binary hex view                              |
-| `binary_printable`          | `cyan_bold`                | printable ASCII bytes in the hex view                          |
-| `binary_whitespace`         | `green_bold`               | ASCII whitespace bytes in the hex view                         |
-| `binary_ascii_other`        | `purple_bold`              | other ASCII bytes, such as control characters                  |
-| `binary_non_ascii`          | `yellow_bold`              | bytes above `0x7f`                                             |
+| key                               | default style              | styles                                                         |
+| --------------------------------- | -------------------------- | -------------------------------------------------------------- |
+| `leading_trailing_space_bg`       | `{ attr: n }`              | spaces at the start and end of strings in tables               |
+| `header`                          | `green_bold`               | column headers, the `#` heading, and the keys of a record      |
+| `empty`                           | `blue`                     | the placeholder for a missing cell                             |
+| `row_stripe_bg`, `row_stripe_alt` | not set                    | the backgrounds of [striped rows](#striped-rows)               |
+| `row_index`                       | `green_bold`               | the index numbers in the `#` column                            |
+| `separator`                       | `default`                  | the borders of tables, lists, and records                      |
+| `hints`                           | `dark_gray`                | inline hints in the line editor                                |
+| `status_line`                     | the `hints` style          | the [status line](line_editor.md#status-line) under the prompt |
+| `status_line_error`               | `red`                      | an error shown in the status line                              |
+| `search_result`                   | `{ bg: red, fg: default }` | the matches that [`find`](/commands/docs/find.md) highlights   |
+| `selection`                       | `{ attr: r }`              | text selected in Vi visual mode or Helix mode                  |
+| `selection_cursor`                | `{ attr: n }`              | the character under the cursor inside a selection              |
+| `binary_null_char`                | `grey42`                   | `00` bytes in the binary hex view                              |
+| `binary_printable`                | `cyan_bold`                | printable ASCII bytes in the hex view                          |
+| `binary_whitespace`               | `green_bold`               | ASCII whitespace bytes in the hex view                         |
+| `binary_ascii_other`              | `purple_bold`              | other ASCII bytes, such as control characters                  |
+| `binary_non_ascii`                | `yellow_bold`              | bytes above `0x7f`                                             |
 
 `leading_trailing_space_bg` needs a background color, such as `{ bg: dark_gray }`, because a foreground color has nothing to draw on a space. The default `{ attr: n }` turns the highlight off.
 

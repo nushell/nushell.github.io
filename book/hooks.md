@@ -43,7 +43,21 @@ $env.config.hooks = {
 Try putting the above into your config, running Nushell and moving around your filesystem.
 When you change a directory, the `PWD` environment variable changes and the change triggers the hook with the previous and the current values stored in `before` and `after` variables, respectively.
 
-Like environment variable names, the keys of `env_change` are case-insensitive, so a hook under `pwd` also runs when `PWD` changes.
+The keys of `env_change` follow the [case rules of environment variable names](environment.md#case-sensitivity), so on Linux and macOS write `PWD`, not `pwd`. Adding a hook under a key that differs from an existing variable only in case prints an error that names the right key:
+
+```nu
+$env.config.hooks.env_change.pwd = [{ print "moved" }]
+# => Error: nu::shell::error
+# =>
+# =>   × The `env_change` hook for `pwd` will not run
+# =>    ╭─[repl_entry #1:1:37]
+# =>  1 │ $env.config.hooks.env_change.pwd = [{ print "moved" }]
+# =>    ·                                     ────────┬────────
+# =>    ·                                             ╰── no environment variable is named `pwd`
+# =>    ╰────
+# =>   help: Environment variable names are case-sensitive on this platform, and
+# =>         the variable is `PWD`. Use `$env.config.hooks.env_change.PWD`.
+```
 
 Each watched variable also fires once before the first prompt, with `$before` set to `null`, since Nushell has no earlier value to compare with yet. The hook above prints `changing directory from  to /home/me` when Nushell starts. A variable that isn't set at startup fires the first time it gets a value, again with `$before` as `null`.
 
@@ -95,7 +109,9 @@ $env.config.hooks.pre_prompt = [
 
 This prints `a`, `b`, and `c` before each prompt.
 
-If a hook raises an error, Nushell prints it and skips the hooks after it, in its own list and in any list around it, until the hook fires again. A hook whose definition is wrong counts as failing too, for example a closure with too many parameters or a [record](#conditional-hooks) without `code`. The one exception is a runtime error inside a [string hook](#hooks-as-strings). Nushell prints it and moves on to the next hook in the list.
+If a hook raises an error, Nushell prints it and skips the hooks after it, in its own list and in any list around it, until the hook fires again. A hook whose definition is wrong counts as failing too, for example a closure with too many parameters or a [record](#conditional-hooks) without `code`. [String hooks](#hooks-as-strings) follow the same rule.
+
+A `pre_prompt`, `pre_execution`, or `env_change` hook that fails also sets [`$env.LAST_EXIT_CODE`](./special_variables.md#env-last-exit-code), even when the failure is an external command at the end of the hook, so a prompt that shows the exit code shows it. To keep a failure from counting, handle it with `try` and reset the variable in `catch`, as in `try { ^some-command } catch { $env.LAST_EXIT_CODE = 0 }`. A failing `env_change` hook runs once for each change, not again before every prompt.
 
 ## Changing Environment
 
@@ -264,6 +280,8 @@ $env.config = ($env.config | upsert hooks {
 
 Nushell parses a string hook each time the hook runs. If the string doesn't parse, Nushell prints the parse error, then a second error that points at the string with the label "source code has errors". For a string in the `pre_prompt` list, that error reads "Failed to run pre_prompt list, recursive hook". Other lists put their hook's name in place of `pre_prompt`. A hook that is a single string rather than a list leaves out `list, recursive`, as in "Failed to run display_output hook". Nushell skips that hook and, like any failing hook, the rest of its list.
 
+Besides defining commands and aliases, a string hook can do what a closure hook does. It receives the same input, so `display_output` can be a string such as `'table -i false'`, or a record such as `{code: 'table -i false'}`. `try` can catch an error that a `command_not_found` string raises. The error message points at the text of the string instead of at a line of your configuration file.
+
 ## `command_not_found` hook
 
 The `command_not_found` hook runs when Nushell can't find a command. A closure gets the command name as its parameter, and a string hook gets it as `$cmd_name`. If the hook returns a string, Nushell shows the string as the help text of the usual error:
@@ -283,6 +301,15 @@ nosuchcmd
 ```
 
 If the hook returns anything else, such as `null`, Nushell ignores the result and shows its usual help, which suggests commands with similar names. If the hook raises an error, that error replaces the "not found" error.
+
+The hook can also be a [record](#conditional-hooks) with a `condition` and `code`, or a list. Nushell runs every hook in a list and shows the first result that isn't empty:
+
+```nu
+$env.config.hooks.command_not_found = [
+    {|cmd_name| if $cmd_name == "ll" { "Did you mean `ls -l`?" } }
+    {|cmd_name| $"Try installing ($cmd_name)" }
+]
+```
 
 While the hook runs, Nushell sets the `ENTERED_COMMAND_NOT_FOUND` environment variable. If the hook itself calls a command that doesn't exist, Nushell sees the variable and fails with "Command pkgfile not found while running the `command_not_found` hook", naming that command, instead of starting the hook again.
 
@@ -326,7 +353,7 @@ $env.config = ($env.config | upsert hooks.env_change.PWD {
                     and '/path/to/target/dir' in ($before | default "")
                     and 'test-env' in (overlay list | where active | get name))
             }
-            code: "overlay hide test-env --keep-env [ PWD ]"
+            code: "overlay hide test-env"
         }
     ]
 })

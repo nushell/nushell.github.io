@@ -123,11 +123,11 @@ Auto-cd sets `$env.OLDPWD` the way [`cd`](/commands/docs/cd.md) does, so `cd -` 
 | `clip.resident_mode` | bool | `true` on Linux, `false` elsewhere |
 | `clip.default_raw`   | bool | `false`                            |
 
-These settings are for the built-in `clip copy` and `clip paste` commands, which only exist when the `native-clip` [experimental option](./configuration.md#experimental-options) is on. The standard library's `clip copy52` and `clip paste52` don't read them.
+These settings are for the built-in [`clip copy`](/commands/docs/clip_copy.md) and [`clip paste`](/commands/docs/clip_paste.md) commands. The commands exist unless you turn off the `native-clip` [experimental option](./configuration.md#experimental-options). The standard library's `clip copy52` and `clip paste52` don't read them.
 
 ### `clip.resident_mode`
 
-Only Linux uses this setting. On Linux, a program that copies text has to keep running to hand that text to other programs, unless a clipboard manager takes it over. With `true`, `clip copy` passes the text to a background thread inside Nushell, which keeps serving it until Nushell exits. To turn the thread off, set `clip.resident_mode` to `false` and also set the older plugin-style setting, `$env.config.plugins.clip.NO_RESIDENT = true`.
+Only Linux uses this setting. On Linux, a program that copies text has to keep running to hand that text to other programs, unless a clipboard manager takes it over. With `true`, `clip copy` passes the text to a background thread inside Nushell, which keeps serving it until Nushell exits. With `false`, there is no such thread, so the copied text can disappear unless a clipboard manager takes it over. The older plugin-style setting, `$env.config.plugins.clip.NO_RESIDENT`, overrides `clip.resident_mode` when it is set.
 
 ### `clip.default_raw`
 
@@ -155,11 +155,15 @@ Only Linux uses this setting. On Linux, a program that copies text has to keep r
 | `status_line.signature`     | bool                            | `true`      |
 | `status_line.type`          | bool                            | `true`      |
 | `status_line.preview`       | bool                            | `true`      |
+| `auto_pairs.enable`         | bool                            | `false`     |
+| `auto_pairs.pairs`          | list of strings                 | see below   |
+| `auto_pairs.also`           | record                          | see below   |
 
 - `edit_mode` is `"emacs"`, `"vi"`, or `"helix"`. See [Setting the Editing Mode](./line_editor.md#setting-the-editing-mode).
 - Each `cursor_shape` entry is one of `"block"`, `"underscore"`, `"line"`, `"blink_block"`, `"blink_underscore"`, `"blink_line"`, or `"inherit"`, which leaves the terminal's cursor alone. `vi_visual: "inherit"` uses the `vi_normal` shape.
 - `show_hints` and `hinter.closure` control the gray suggestion after the cursor. See [Hints](./line_editor.md#hints).
 - `status_line` controls the line under the one you are editing. See [Status Line](./line_editor.md#status-line).
+- `auto_pairs` makes the line editor insert the closing bracket or quote when you type the opening one. See [`auto_pairs`](#auto-pairs).
 
 ### `buffer_editor`
 
@@ -177,6 +181,30 @@ An argument can contain the placeholders `{file}`, `{line}`, and `{col}`. Nushel
 $env.config.buffer_editor = ["hx", "{file}:{line}:{col}"]
 $env.config.buffer_editor = ["vim", "+{line}"]   # the file path is appended
 ```
+
+### `auto_pairs`
+
+With `auto_pairs.enable: true`, typing an opening character also inserts its closing one. Typing the closing character then moves over it, and <kbd>Backspace</kbd> in an empty pair removes both.
+
+`auto_pairs.pairs` lists the pairs. Each is a string of two characters, the opening and the closing one. The default is `["()" "[]" "{}" '""' "''" "``"]`.
+
+Nushell doesn't insert a closing character inside a string or a comment, right after a letter or digit, or in front of other text. `auto_pairs.also` allows it in those places. It has four keys, each a list of pairs from `auto_pairs.pairs`, and all of them are empty by default:
+
+| Key           | Also inserts the closing character |
+| ------------- | ---------------------------------- |
+| `in_string`   | inside strings                     |
+| `in_comment`  | inside comments                    |
+| `after_word`  | right after a letter or digit      |
+| `before_text` | in front of other text             |
+
+This turns auto-pairing on, and pairs brackets, but not quotes, inside strings too:
+
+```nu
+$env.config.auto_pairs.enable = true
+$env.config.auto_pairs.also.in_string = ["()" "[]" "{}"]
+```
+
+When `bracketed_paste` is off or the terminal doesn't support it, pasted text is paired too.
 
 ## Completions
 
@@ -297,6 +325,8 @@ How many lines of source code `"fancy"` and `"nested"` errors show above and bel
 | `table.header_on_separator`   | bool          | `false`                                                    |
 | `table.abbreviated_row_count` | int or `null` | `null`                                                     |
 | `table.footer_inheritance`    | bool          | `false`                                                    |
+| `table.striped`               | bool          | `false`                                                    |
+| `table.stripe_blend`          | float         | `0.08`                                                     |
 | `table.missing_value_symbol`  | string        | a cross mark (U+274E)                                      |
 | `table.batch_duration`        | duration      | `1sec`                                                     |
 | `table.stream_page_size`      | int           | `1000`                                                     |
@@ -433,6 +463,19 @@ A footer repeats the column names below the last row. `footer_mode` decides when
 - `"auto"` adds a footer when the table, counting its header row, has at least as many rows as the terminal has lines, so that its header would scroll out of sight.
 
 `table.footer_inheritance` matters for nested tables, as drawn by [`table --expand`](/commands/docs/table.md) and by the default display at 100 or more terminal columns. With `false`, each table counts only its own rows. With `true`, a table counts the rows of the tables nested in it too, so a short outer table around a long inner one gets a footer as well.
+
+### `table.striped` and `table.stripe_blend`
+
+`table.striped: true` draws every other row of `table` and `explore` output on a different background. It needs a color to work with, so set `color_config.row_stripe_bg` to the background color of your terminal as well:
+
+```nu
+$env.config.table.striped = true
+$env.config.color_config.row_stripe_bg = "#282c34"
+```
+
+The other rows get a color made from that one, a little lighter than a dark background and a little darker than a light one. `stripe_blend` sets how strong the difference is, from `0.0` (no stripes) to `1.0` (plain white or black). To choose the second color yourself, set `color_config.row_stripe_alt`. `stripe_blend` then has no effect. A named color such as `"blue"` in `row_stripe_bg` can't be blended, so it also needs `row_stripe_alt`. When neither color is set, the table has no stripes.
+
+Nushell can ask the terminal for its background color with [`config terminal-background`](./standard_library/config.md#config-terminal-background-and-config-terminal-foreground) from the standard library. `table --collapse` and the markup modes, such as `markdown`, have no stripes.
 
 ### `table.missing_value_symbol`
 
@@ -595,13 +638,27 @@ Nushell only adds the links when all of these hold:
 
 ## Prompt and highlighting
 
-| Setting                            | Type   | Default            |
-| ---------------------------------- | ------ | ------------------ |
-| `render_right_prompt_on_last_line` | bool   | `false`            |
-| `highlight_resolved_externals`     | bool   | `false`            |
-| `color_config`                     | record | the built-in theme |
+| Setting                            | Type              | Default                                 |
+| ---------------------------------- | ----------------- | --------------------------------------- |
+| `prompt.left`                      | closure or string | a closure that shows the directory      |
+| `prompt.right`                     | closure or string | a closure that shows time and exit code |
+| `prompt.indicator`                 | string or closure | `"> "`                                  |
+| `prompt.vi_insert`                 | string or closure | `"> "`                                  |
+| `prompt.vi_normal`                 | string or closure | `": "`                                  |
+| `prompt.vi_visual`                 | string or closure | `"+ "`                                  |
+| `prompt.multiline`                 | string or closure | `"::: "`                                |
+| `prompt.render_right_on_last_line` | bool              | `false`                                 |
+| `prompt.transient`                 | record            | see below                               |
+| `highlight_resolved_externals`     | bool              | `false`                                 |
+| `color_config`                     | record            | the built-in theme                      |
 
-`render_right_prompt_on_last_line: true` draws the right prompt on the last line of a multi-line left prompt instead of the first. See [Prompt Configuration and Coloring](./coloring_and_theming.md#prompt-configuration-and-coloring).
+`prompt.left` and `prompt.right` draw the two sides of the prompt. The default right prompt shows the date and time, and the exit code of the last command when it isn't `0`. The indicators come after the left prompt: `indicator` in emacs mode, `vi_insert` and `vi_normal` in the two vi modes, and `vi_visual` in vi visual mode and helix select mode. `multiline` starts each further line of a command that spans several lines. See [Prompt Configuration and Coloring](./coloring_and_theming.md#prompt-configuration-and-coloring).
+
+`prompt.render_right_on_last_line: true` draws the right prompt on the last line of a multi-line left prompt instead of the first. Before Nushell 0.118, this setting was `render_right_prompt_on_last_line`. Assigning the old name still works, but reading it is an error.
+
+`prompt.transient` replaces parts of the prompt once you have pressed <kbd>Enter</kbd>. It has the keys `left`, `right`, `indicator`, `vi_insert`, `vi_normal`, `vi_visual`, and `multiline`. A key set to `null` keeps what the prompt showed. `right` and `multiline` are `""` by default, which removes those parts, and the others are `null`.
+
+The older environment variables, such as `PROMPT_COMMAND` and `PROMPT_INDICATOR`, are deprecated. One that is set still wins over the matching key in `prompt`. To go back to the default prompt, assign `$env.config.prompt = (config default).prompt`.
 
 `highlight_resolved_externals: true` colors an external command name at the prompt with `color_config.shape_external_resolved` (default `light_yellow_bold`) when Nushell finds the command on `PATH`, so you can tell a typo before you press <kbd>Enter</kbd>. With `false`, every external command name gets `shape_external`. The setting is off by default because looking up names on `PATH` while you type can slow highlighting down.
 
@@ -609,16 +666,16 @@ Nushell only adds the links when all of these hold:
 
 ## Hooks, keybindings, menus, and abbreviations
 
-| Setting                   | Type                    | Default                                                       | Documentation                                        |
-| ------------------------- | ----------------------- | ------------------------------------------------------------- | ---------------------------------------------------- |
-| `hooks.pre_prompt`        | list                    | `[]`                                                          | [Hooks](./hooks.md)                                  |
-| `hooks.pre_execution`     | list                    | `[]`                                                          | [Hooks](./hooks.md)                                  |
-| `hooks.env_change`        | record                  | `{}`                                                          | [Hooks](./hooks.md#changing-environment)             |
-| `hooks.display_output`    | string, closure, `null` | `"if (term size).columns >= 100 { table -e } else { table }"` | [Hooks](./hooks.md#changing-how-output-is-displayed) |
-| `hooks.command_not_found` | closure or `null`       | `null`                                                        | [Hooks](./hooks.md)                                  |
-| `keybindings`             | list                    | Nushell's menu and history-search keybindings                 | [Keybindings](./line_editor.md#keybindings)          |
-| `menus`                   | list                    | the completion, IDE completion, history, and help menus       | [Menus](./line_editor.md#menus)                      |
-| `abbreviations`           | record                  | `{}`                                                          | [Abbreviations](./line_editor.md#abbreviations)      |
+| Setting                   | Type                                     | Default                                                       | Documentation                                        |
+| ------------------------- | ---------------------------------------- | ------------------------------------------------------------- | ---------------------------------------------------- |
+| `hooks.pre_prompt`        | list                                     | `[]`                                                          | [Hooks](./hooks.md)                                  |
+| `hooks.pre_execution`     | list                                     | `[]`                                                          | [Hooks](./hooks.md)                                  |
+| `hooks.env_change`        | record                                   | `{}`                                                          | [Hooks](./hooks.md#changing-environment)             |
+| `hooks.display_output`    | string, closure, `null`                  | `"if (term size).columns >= 100 { table -e } else { table }"` | [Hooks](./hooks.md#changing-how-output-is-displayed) |
+| `hooks.command_not_found` | closure, string, list, record, or `null` | `null`                                                        | [Hooks](./hooks.md)                                  |
+| `keybindings`             | list                                     | Nushell's menu and history-search keybindings                 | [Keybindings](./line_editor.md#keybindings)          |
+| `menus`                   | list                                     | the completion, IDE completion, history, and help menus       | [Menus](./line_editor.md#menus)                      |
+| `abbreviations`           | record                                   | `{}`                                                          | [Abbreviations](./line_editor.md#abbreviations)      |
 
 `keybindings`, `menus`, the hook lists, `hooks.env_change`, and `abbreviations` are replaced whole when you assign them. Add to them with `++=` or [`merge`](/commands/docs/merge.md), as those pages show, to keep the entries already there.
 
@@ -635,4 +692,4 @@ Nushell only adds the links when all of these hold:
 
 ## `explore` and `tui`
 
-`explore` holds the colors of the [`explore`](/commands/docs/explore.md) viewer, and `tui` holds the colors and the `border_type` of the [`tui`](./tui.md) commands. Both are free-form, so assigning a whole record replaces it. See [`explore` Config](./explore.md#config) and [Theming the `tui` commands](./tui.md#theming).
+`explore` holds the colors of the [`explore`](/commands/docs/explore.md) viewer, and `tui` holds the colors, the `border_type`, the symbols, and the `image_protocol` of the [`tui`](./tui.md) commands. Both are free-form, so assigning a whole record replaces it. Nushell doesn't check the keys of `tui` when you assign them, but a key it doesn't know is an error when a TUI starts. See [`explore` Config](./explore.md#config) and [Theming the `tui` commands](./tui.md#theming).

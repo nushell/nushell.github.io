@@ -15,7 +15,7 @@ $env | table -e
 # => │                      │ │ 1 │ /Users/jelle/Library/Application Support/nushell/completions │      │
 # => │                      │ ╰───┴──────────────────────────────────────────────────────────────╯      │
 # => │ NU_PLUGIN_DIRS       │ [list 0 items]                                                            │
-# => │ NU_VERSION           │ 0.116.0                                                                   │
+# => │ NU_VERSION           │ 0.118.0                                                                   │
 # => │                      │ ╭───┬──────────╮                                                          │
 # => │ PATH                 │ │ 0 │ /usr/bin │                                                          │
 # => │                      │ │ 1 │ /bin     │                                                          │
@@ -63,7 +63,7 @@ load-env { "BOB": "FOO", "JAY": "BAR" }
 
 `load-env` also takes the record as pipeline input, which suits commands that output one, as in `direnv export json | from json | load-env`. See [Direnv](/cookbook/direnv.md).
 
-Each string value goes through its `from_string` conversion in `$env.ENV_CONVERSIONS`, and a string `PATH` becomes a list. See [Environment Variable Conversions](#environment-variable-conversions). `--no-convert` sets the values exactly as given. If a conversion fails, `load-env` sets none of the variables, unless the record has an `ENV_CONVERSIONS` key.
+Each string value goes through its `from_string` conversion in `$env.ENV_CONVERSIONS`, and a string `PATH` becomes a list. See [Environment Variable Conversions](#environment-variable-conversions). `--no-convert` sets the values exactly as given. If a conversion fails, `load-env` sets none of the variables, unless the record has an `ENV_CONVERSIONS` key. It also sets none of them when the record has a `PATH` that isn't a string or a list of strings.
 
 Three kinds of keys are special. A `config` key applies its settings to `$env.config` right away, as assigning `$env.config` does. `PWD`, `FILE_PWD`, and `CURRENT_FILE` are rejected with an error. See [Automatic variables](#automatic-variables). An `ENV_CONVERSIONS` key changes the order. `load-env` first sets every value in the record as given, then runs the new conversions on every string variable, as assigning `$env.ENV_CONVERSIONS` does. One record can therefore carry a conversion and the variable it converts:
 
@@ -104,16 +104,16 @@ Sometimes, you may want to access an environmental variable which might be unset
 
 ```nu
 $env.NOT_SET | describe
-# => Error: nu::shell::column_not_found
+# => Error: nu::shell::env_variable_not_found
 # =>
-# =>   × Cannot find column 'NOT_SET'
+# =>   × Environment variable 'NOT_SET' not found
 # =>    ╭─[repl_entry #1:1:1]
 # =>  1 │ $env.NOT_SET | describe
-# =>    · ──────┬─────┬
-# =>    ·       │     ╰── value originates here
-# =>    ·       ╰── column 'NOT_SET' is missing in one or more values
+# =>    · ──────┬─────
+# =>    ·       ╰── environment variable not found
 # =>    ╰────
-# =>   help: If some rows have this column, try using 'NOT_SET?' for optional access, or pre-fill using the `default` command
+# =>   help: use `$env.NOT_SET?` to get `null` if it isn't set (add `?` after any
+# =>         members that follow it, too), or pipe it to `default <value>`
 
 $env.NOT_SET? | describe
 # => nothing
@@ -136,24 +136,34 @@ if "FOO" in $env {
 
 ### Case sensitivity
 
-Nushell's `$env` is case-insensitive, regardless of the OS. Although `$env` behaves mostly like a record, it is special in that it ignores the case when reading or updating. This means, for example, you can use any of `$env.PATH`, `$env.Path`, or `$env.path`, and they all work the same on any OS:
-
-```nu
-$env.FOO = 'BAR'
-$env.foo
-# => BAR
-```
-
-This only applies when you access `$env` directly with a cell path, like `$env.foo`. When `$env` is used as a value, such as when it is piped into a command or used with the `in` operator, it is a regular record with case-sensitive keys. So if you want to read `$env` in a case-sensitive manner, use `$env | get FOO` (`$env | get foo` is an error) or `"FOO" in $env`.
-
-When you update a variable with a different spelling, using `$env.foo = ...` or [`load-env`](/commands/docs/load-env.md), Nushell changes the existing variable and keeps its original spelling. That spelling is the name external commands see:
+On Linux and macOS, the names of environment variables are case-sensitive, as they are for the operating system and other programs. `FOO` and `foo` are two variables, and external commands receive both:
 
 ```nu
 $env.FOO = 'a'
 $env.foo = 'b'
-^printenv FOO
-# => b
+[$env.FOO $env.foo]
+# => ╭───┬───╮
+# => │ 0 │ a │
+# => │ 1 │ b │
+# => ╰───┴───╯
+^sh -c 'echo $FOO $foo'
+# => a b
 ```
+
+That includes the names Nushell uses itself, such as `$env.config`, `$env.PWD`, and `$env.ENV_CONVERSIONS`. `$env.CONFIG` is an ordinary variable.
+
+On Windows, names ignore case. `TEMP`, `Temp`, and `temp` are one variable, which keeps the spelling it had first, and that spelling is the name external commands see.
+
+Some names ignore case on every platform:
+
+- `PATH`. `$env.PATH`, `$env.Path`, and `$env.path` are the same variable. On Linux and macOS, external commands always receive it as `PATH`.
+- `NO_COLOR`, `FORCE_COLOR`, and `CLICOLOR`, when Nushell reads them to decide whether to [color its output](./config_reference.md#use-ansi-coloring). If a variable is set in both uppercase and another spelling, the uppercase one wins.
+
+These rules apply when you access `$env` with a cell path, like `$env.Path`. When `$env` is used as a value, such as when it is piped into a command or used with the `in` operator, it is a regular record with case-sensitive keys on every platform. `$env.path` works, but `$env | get path` is an error, and `"path" in $env` is `false`.
+
+::: tip Note
+Before Nushell 0.118, names ignored case on Linux and macOS too. If a script sets `$env.FOO` and reads `$env.foo`, change it to use one spelling.
+:::
 
 ## Scoping
 
@@ -196,7 +206,7 @@ Nushell sets three environment variables itself:
 - `FILE_PWD` holds the directory of the script, module, or sourced file that is running.
 - `CURRENT_FILE` holds the full path of that file.
 
-Nushell rejects every attempt to set or hide one of them, whether through `$env.PWD = ...`, [`load-env`](/commands/docs/load-env.md), [`with-env`](/commands/docs/with-env.md), a `PWD=... cmd` prefix, or [`hide-env`](/commands/docs/hide-env.md). The check ignores case, so `$env.pwd = ...` fails as well:
+Nushell rejects every attempt to set or hide one of them, whether through `$env.PWD = ...`, [`load-env`](/commands/docs/load-env.md), [`with-env`](/commands/docs/with-env.md), a `PWD=... cmd` prefix, or [`hide-env`](/commands/docs/hide-env.md). On Windows, where names ignore case, `$env.pwd = ...` fails as well. On Linux and macOS, `pwd` is an ordinary variable.
 
 ```nu
 $env.PWD = '/tmp'
@@ -215,6 +225,10 @@ $env.PWD = '/tmp'
 An assignment like this one fails before anything runs, with a `nu::compile` error. The commands fail when they run, with `nu::shell::automatic_env_var_set_manually`. To get the file's path or directory as a constant at parse time, use [`path self`](/commands/docs/path_self.md).
 
 When Nushell starts, it sets `PWD` to the directory its process starts in. An inherited `PWD` variable that names a different directory is replaced. External commands always start in `$env.PWD`.
+
+If the current directory is deleted, moved, or becomes inaccessible while you are at the prompt, Nushell moves to the nearest parent directory that still exists before it draws the next prompt, or to your home directory if there is none. It prints a warning that shows the old and the new directory. `OLDPWD` doesn't change, so `cd -` still works. This happens only in the REPL, not in scripts.
+
+Nushell keeps its own records in `$env.config` and `$env.ENV_CONVERSIONS`, so it ignores variables with those names that it inherits. On Linux and macOS, an inherited `path` or `Path` is ignored as well when `PATH` is set. External commands don't receive the ignored variables.
 
 For when exactly `FILE_PWD` and `CURRENT_FILE` are set, see [`$env.CURRENT_FILE`](./special_variables.md#env-current-file).
 
@@ -315,6 +329,7 @@ $env.FOO = 'BAR'
 You can set the `ENV_CONVERSIONS` environment variable to convert other environment variables between a string and a value.
 Nushell itself converts the `PATH` (and `Path` used on Windows) environment variable from a string to a list when it starts, before any configuration file is loaded, so it does not need an entry in `ENV_CONVERSIONS` (which is an empty record by default).
 When you assign `$env.ENV_CONVERSIONS`, any existing string environment variable specified inside it is immediately translated according to its `from_string` field into a value of any type.
+From then on, a string that you assign to one of those variables is translated in the same way.
 External tools require environment variables to be strings, therefore, any non-string environment variable needs to be converted first.
 The conversion of value -> string is set by the `to_string` field of `ENV_CONVERSIONS` and is done every time an external command is run.
 
@@ -332,11 +347,10 @@ $env.ENV_CONVERSIONS = {
 
 Now, when Nushell starts with `FOO` set to `'a-b-c'` in its environment (for example, when you run `with-env { FOO: 'a-b-c' } { nu }`), `config.nu` assigns `$env.ENV_CONVERSIONS`, which converts `FOO` into a list in the new instance.
 
-Because the conversion happens whenever `$env.ENV_CONVERSIONS` is assigned, you can also try it in your current session:
+Because the conversion also happens whenever you assign a string to `FOO`, you can try it in your current session:
 
 ```nu
 $env.FOO = 'a-b-c'
-$env.ENV_CONVERSIONS = $env.ENV_CONVERSIONS  # re-apply the conversions to the existing variables
 $env.FOO
 # => ╭───┬───╮
 # => │ 0 │ a │
@@ -368,11 +382,15 @@ Because `nu` is an external program, Nushell translated the `[ a b c ]` list acc
 Running commands with `nu -c` does not load the config file, therefore the env conversion for `FOO` is missing and it is displayed as a plain string -- this way we can verify the translation was successful.
 You can also run this step manually by `do $env.ENV_CONVERSIONS.FOO.to_string [a b c]`
 
-_(Important! The string -> value conversion happens only for variables that already exist when `$env.ENV_CONVERSIONS` is assigned, such as those inherited from the parent process. A variable that you set as a string afterwards with `$env.FOO = ...` stays a string. To convert it, set it before assigning `ENV_CONVERSIONS`, or assign `$env.ENV_CONVERSIONS` to itself again. [`load-env`](/commands/docs/load-env.md), [`with-env`](/commands/docs/with-env.md) and `FOO=bar cmd` don't have this limit, as described above.)_
+The string -> value conversion happens each time a string is set: when `$env.ENV_CONVERSIONS` is assigned (for the variables that already exist, such as those inherited from the parent process), with `$env.FOO = ...`, and with [`load-env`](/commands/docs/load-env.md), [`with-env`](/commands/docs/with-env.md), and `FOO=bar cmd`. To store a string as it is, use `load-env --no-convert` or `with-env --no-convert`.
 
-Spell each key in `ENV_CONVERSIONS` the way the variable is spelled.
+::: warning
+Give `from_string` a matching `to_string` if it returns a list or a record. Without one, the converted variable is left out of the environment of external commands. See [What external commands receive](#what-external-commands-receive).
+:::
 
-If a `from_string` closure fails while `$env.ENV_CONVERSIONS` is being assigned, the assignment reports the error. The new record is stored anyway, and the variable keeps its string value.
+Spell each key in `ENV_CONVERSIONS` the way the variable is spelled. On Linux and macOS, a `foo` key doesn't convert `FOO`.
+
+If a `from_string` closure fails while you assign to its variable, the assignment fails and the variable keeps its old value. If it fails while `$env.ENV_CONVERSIONS` is being assigned, the assignment reports the error. The new record is stored anyway, and the variable keeps its string value.
 
 ### Path list conversions from the standard library
 
