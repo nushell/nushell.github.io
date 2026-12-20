@@ -2,7 +2,7 @@
 title: math sum
 categories: |
   math
-version: 0.117.0
+version: 0.118.0
 math: |
   Returns the sum of a list of numbers or of each column in a table.
 usage: |
@@ -45,6 +45,12 @@ Sum a list of numbers.
 ```nu
 > [1 2 3] | math sum
 6
+```
+
+Sum an empty list by prepending 0.
+```nu
+> [] | prepend 0 | math sum
+0
 ```
 
 Get the disk usage for the current directory.

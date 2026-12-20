@@ -11,13 +11,13 @@ export const sidebarEn: SidebarConfig = {
     {
       text: 'Installation',
       link: '/book/installation.md',
-      collapsible: false,
+      collapsible: true,
       children: ['/book/default_shell.md'],
     },
     {
       text: 'Getting Started',
       link: '/book/getting_started.md',
-      collapsible: false,
+      collapsible: true,
       children: [
         '/book/quick_tour.md',
         '/book/moving_around.md',
@@ -28,15 +28,21 @@ export const sidebarEn: SidebarConfig = {
     {
       text: 'Nu Fundamentals',
       link: '/book/nu_fundamentals.md',
-      collapsible: false,
+      collapsible: true,
       children: [
         '/book/types_of_data.md',
         '/book/loading_data.md',
+        '/book/data_formats.md',
+        '/book/working_with_sqlite.md',
         '/book/pipelines.md',
         '/book/working_with_strings.md',
+        '/book/regular_expressions.md',
+        '/book/working_with_binary.md',
         '/book/working_with_lists.md',
         '/book/working_with_records.md',
+        '/book/working_with_numbers.md',
         '/book/working_with_tables.md',
+        '/book/working_with_paths.md',
         '/book/navigating_structured_data.md',
         '/book/special_variables.md',
       ],
@@ -44,7 +50,7 @@ export const sidebarEn: SidebarConfig = {
     {
       text: 'Programming in Nu',
       link: '/book/programming_in_nu.md',
-      collapsible: false,
+      collapsible: true,
       children: [
         '/book/custom_commands.md',
         '/book/aliases.md',
@@ -55,7 +61,7 @@ export const sidebarEn: SidebarConfig = {
         {
           text: 'Modules',
           link: '/book/modules.md',
-          collapsible: false,
+          collapsible: true,
           children: [
             '/book/modules/using_modules.md',
             '/book/modules/creating_modules.md',
@@ -65,17 +71,20 @@ export const sidebarEn: SidebarConfig = {
         '/book/sorting.md',
         '/book/testing.md',
         '/book/debugging.md',
+        '/book/language_server.md',
         '/book/style_guide.md',
       ],
     },
     {
       text: 'Nu as a Shell',
       link: '/book/nu_as_a_shell.md',
-      collapsible: false,
+      collapsible: true,
       children: [
         '/book/configuration.md',
+        '/book/config_reference.md',
         '/book/environment.md',
         '/book/stdout_stderr_exit_codes.md',
+        '/book/terminal.md',
         '/book/running_externals.md',
         '/book/3rdpartyprompts.md',
         '/book/directory_stack.md',
@@ -90,7 +99,7 @@ export const sidebarEn: SidebarConfig = {
     {
       text: 'Coming to Nu',
       link: '/book/coming_to_nu.md',
-      collapsible: false,
+      collapsible: true,
       children: [
         '/book/coming_from_bash.md',
         '/book/coming_from_cmd.md',
@@ -104,16 +113,50 @@ export const sidebarEn: SidebarConfig = {
     {
       text: 'Design Notes',
       link: '/book/design_notes.md',
-      collapsible: false,
+      collapsible: true,
       children: ['/book/how_nushell_code_gets_run.md'],
     },
     {
       text: '(Not So) Advanced',
       link: '/book/advanced.md',
-      collapsible: false,
+      collapsible: true,
       children: [
-        '/book/standard_library.md',
-        '/book/dataframes.md',
+        {
+          text: 'Standard Library',
+          link: '/book/standard_library.md',
+          collapsible: true,
+          children: [
+            '/book/standard_library/assert.md',
+            '/book/standard_library/bench.md',
+            '/book/standard_library/clip.md',
+            '/book/standard_library/config.md',
+            '/book/standard_library/dt.md',
+            '/book/standard_library/formats.md',
+            '/book/standard_library/help.md',
+            '/book/standard_library/input.md',
+            '/book/standard_library/iter.md',
+            '/book/standard_library/log.md',
+            '/book/standard_library/math.md',
+            '/book/standard_library/random.md',
+            '/book/standard_library/util.md',
+            '/book/standard_library/xml.md',
+            '/book/standard_library/std_rfc.md',
+          ],
+        },
+        {
+          text: 'Dataframes',
+          link: '/book/dataframes.md',
+          collapsible: true,
+          children: [
+            '/book/dataframes/frames.md',
+            '/book/dataframes/selectors.md',
+            '/book/dataframes/math.md',
+            '/book/dataframes/strings.md',
+            '/book/dataframes/dates.md',
+            '/book/dataframes/conditionals.md',
+            '/book/dataframes/aggregation.md',
+          ],
+        },
         '/book/metadata.md',
         '/book/creating_errors.md',
         '/book/parallelism.md',
@@ -137,7 +180,6 @@ export const sidebarEn: SidebarConfig = {
       link: '/contributor-book/README.md',
       collapsible: false,
       children: [
-        '/contributor-book/README.md',
         '/contributor-book/philosophy',
         '/contributor-book/philosophy_0_80',
         '/contributor-book/commands',
@@ -180,7 +222,6 @@ export const sidebarEn: SidebarConfig = {
       link: '/lang-guide/README.md',
       collapsible: false,
       children: [
-        '/lang-guide/README.md',
         {
           text: 'Types in the Nu Language',
           link: '/lang-guide/chapters/types/00_types_overview.md',
@@ -192,6 +233,7 @@ export const sidebarEn: SidebarConfig = {
               collapsible: true,
               children: [
                 '/lang-guide/chapters/types/basic_types/any.md',
+                '/lang-guide/chapters/types/basic_types/number.md',
                 '/lang-guide/chapters/types/basic_types/bool.md',
                 '/lang-guide/chapters/types/basic_types/int.md',
                 '/lang-guide/chapters/types/basic_types/float.md',
@@ -217,7 +259,10 @@ export const sidebarEn: SidebarConfig = {
                 {
                   text: 'Types used only in command signatures',
                   link: '/lang-guide/chapters/types/other_types/00_not_assignable.md',
-                  children: ['/lang-guide/chapters/types/other_types/path.md'],
+                  children: [
+                    '/lang-guide/chapters/types/other_types/path.md',
+                    '/lang-guide/chapters/types/other_types/external_arg.md',
+                  ],
                 },
                 {
                   text: 'Types which are not declarable',
@@ -242,6 +287,7 @@ export const sidebarEn: SidebarConfig = {
           children: [
             '/lang-guide/chapters/flow_control/if-else.md',
             '/lang-guide/chapters/flow_control/loop.md',
+            '/lang-guide/chapters/flow_control/for.md',
             '/lang-guide/chapters/flow_control/while.md',
             '/lang-guide/chapters/flow_control/match.md',
             '/lang-guide/chapters/flow_control/try-catch.md',
@@ -259,8 +305,12 @@ export const sidebarEn: SidebarConfig = {
             '/lang-guide/chapters/filters/selecting_data.md',
             '/lang-guide/chapters/filters/where-filter.md',
             '/lang-guide/chapters/filters/select-get.md',
+            '/lang-guide/chapters/filters/changing_data.md',
+            '/lang-guide/chapters/filters/summarizing_lists.md',
+            '/lang-guide/chapters/filters/record_commands.md',
           ],
         },
+        '/lang-guide/chapters/matrices.md',
         '/lang-guide/chapters/custom_commands.md',
         '/lang-guide/chapters/declarations.md',
         '/lang-guide/chapters/variable_scope.md',

@@ -23,7 +23,7 @@ This completer will use [the fish shell](https://fishshell.com/) to handle compl
 ```nu
 let fish_completer = {|place|
     fish --command $"complete '--do-complete=($place.command | str replace --all "'" "\\'" | str join ' ')'"
-    | from tsv --flexible --noheaders --no-infer
+    | from tsv --flexible --noheaders
     | rename value description
     | update value {|row|
       let value = $row.value
@@ -40,7 +40,6 @@ A couple of things to note on this command:
 
 - The fish completer will return lines of text, each one holding the `value` and `description` separated by a tab. The `description` can be missing, and in that case there won't be a tab after the `value`. If that happens, `from tsv` will fail, so we add the `--flexible` flag.
 - The output of the fish completer does not contain a header (name of the columns), so we add `--noheaders` to prevent `from tsv` from treating the first row as headers and later give the columns their names using `rename`.
-- `--no-infer` is optional. `from tsv` will infer the data type of the result, so a numeric value like some git hashes will be inferred as a number. `--no-infer` will keep everything as a string. It doesn't make a difference in practice but it will print a more consistent output if the completer is run on its own.
 - Since fish only supports POSIX style escapes for file paths (`file\ name.txt`, etc.), file paths completed by fish will not be quoted or escaped properly on external commands. Nushell does not parse POSIX escapes, so we need to do this conversion manually such as by testing if the items are valid paths as shown in the example. To minimize the overhead of path lookups, we first check the string for common escape characters. If the string needs escaping, and it is a path on the filesystem, then the value is double-quoted. Also before double-quoting the file path we expand any ~ at the beginning of the path, so that completions continue to work. This simple approach is imperfect, but it should cover 99.9% of use cases.
 
 To use one of these completers, assign it to the config:
@@ -80,6 +79,28 @@ $env.config.completions.external.completer = $multiple_completers
 > - If we try to autocomplete `git <tab>`, `$place.command` will be `[git, ""]`. `match $place.command.0 { ... }` will return the `$fish_completer`.
 > - If we try to autocomplete `other_command <tab>`, `$place.command` will be `[other_command, ""]`. The match will fallback to the default case (`_`) and return the `$carapace_completer`.
 
+### fzf picker
+
+This completer hands carapace's suggestions to [fzf](https://github.com/junegunn/fzf), so you pick a completion from fzf's searchable list instead of the completion menu. fzf needs the terminal, so the work happens in a command marked [`@interactive`](/book/custom_completions.md#interactive-completers), and the closure calls it:
+
+```nu
+@interactive
+def "nu-complete carapace-fzf" [place: record] {
+    carapace $place.command.0 nushell ...$place.command
+    | from json
+    | get value
+    | to text
+    | ^fzf --height=40% --select-1 --exit-0
+    | lines
+}
+
+$env.config.completions.external.completer = {|place| nu-complete carapace-fzf $place }
+```
+
+Typing `git sw` and pressing <kbd>Tab</kbd> inserts `switch` straight away, because `--select-1` makes fzf take the only match without showing its list. After `git `, <kbd>Tab</kbd> opens fzf on all of git's subcommands. Pressing <kbd>Esc</kbd> in fzf leaves the line as it was, and `--exit-0` makes fzf exit at once when carapace has nothing to offer. Either way, Nushell doesn't fall back to file names.
+
+Nushell only treats the closure as interactive when the `@interactive` command is the last thing it calls. A closure that pipes the result further, or that picks a completer with `match ... | do $in $place` as in [Multiple completer](#multiple-completer), runs in the background like any other completer, where fzf can't use the terminal. With this completer set, `commandline complete` in a script stops with an error for external commands instead of running fzf.
+
 ## Troubleshooting
 
 ### Alias completions
@@ -104,7 +125,7 @@ This is an example of how an external completer definition might look like:
 ```nu
 let fish_completer = {|place|
     fish --command $"complete '--do-complete=($place.command | str replace --all "'" "\\'" | str join ' ')'"
-    | from tsv --flexible --noheaders --no-infer
+    | from tsv --flexible --noheaders
     | rename value description
     | update value {|row|
       let value = $row.value

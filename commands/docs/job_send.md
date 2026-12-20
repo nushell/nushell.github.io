@@ -2,7 +2,7 @@
 title: job send
 categories: |
   experimental
-version: 0.117.0
+version: 0.118.0
 experimental: |
   Send a message to the mailbox of a job.
 usage: |
@@ -59,6 +59,7 @@ in a first-in-first-out fashion with `job recv`. When it does so, it may additio
 in which case it will only read messages sent with the exact same filter tag.
 In particular, the id 0 refers to the main/initial nushell thread.
 
-A message can be any nushell value, and streams are always collected before being sent.
+A message can be any nushell value. Streams are not collected before being sent: the receiving job
+reads from the stream as it is produced. Use `collect` before `job send` to send the complete value instead.
 
 This command never blocks.

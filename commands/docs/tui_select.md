@@ -2,7 +2,7 @@
 title: tui select
 categories: |
   viewers
-version: 0.117.0
+version: 0.118.0
 viewers: |
   Add a radio list of items, or a checkbox list with --multi.
 usage: |
@@ -64,6 +64,6 @@ Check several files by name
 ```
 
 ## Notes
-Items come from the list argument, from `--data`, or from the pipeline. Up/Down move, Space checks (with `--multi`), Enter submits the chosen item(s); `--index` submits positions instead.
+Items come from the list argument, from `--data`, or from the pipeline. Up/Down move, Space checks (with `--multi`), Enter submits the chosen item(s); `--index` submits their positions in the unfiltered items instead.
 
 `--display` picks the text shown for each item: a column name for records, or a closure over the item. The original item is what gets selected, as with `input list --display`.

@@ -2,7 +2,7 @@
 title: to yml
 categories: |
   formats
-version: 0.117.0
+version: 0.118.0
 formats: |
   Convert table into .yaml/.yml text.
 usage: |

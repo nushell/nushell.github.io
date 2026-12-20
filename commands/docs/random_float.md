@@ -2,7 +2,7 @@
 title: random float
 categories: |
   random
-version: 0.117.0
+version: 0.118.0
 random: |
   Generate a random float within a range [min..max].
 usage: |
@@ -59,3 +59,6 @@ Generate a random float between 1.0 and 1.1.
 > random float 1.0..1.1
 
 ```
+
+## Notes
+Any float between the range's ends can come back, not only the numbers iterating the range gives: `random float 0.0..1.0` can return 0.37. A step in the range is ignored. `random int` instead picks one of the numbers the range counts through.

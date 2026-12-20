@@ -2,7 +2,7 @@
 title: mv
 categories: |
   filesystem
-version: 0.117.0
+version: 0.118.0
 filesystem: |
   Move files or directories using uutils/coreutils mv.
 usage: |
@@ -33,6 +33,7 @@ contributors: false
  -  `--update, -u`: Move and overwrite only when the SOURCE file is newer than the destination file or when the destination file is missing.
  -  `--no-clobber, -n`: Do not overwrite an existing file.
  -  `--all, -a`: Let glob patterns match hidden names (those starting with '.') at any depth.
+ -  `--exact`: Treat the destination as a normal file. Replaces an existing empty directory instead of moving into it. Equivalent to --no-target-directory in coreutils.
 
 ## Parameters
 
@@ -85,5 +86,11 @@ Move a file and show what is being done.
 ├───┼────────────┼─────────────┼──────────┤
 │ 0 │ before.txt │ after.txt   │ renamed  │
 ╰───┴────────────┴─────────────┴──────────╯
+
+```
+
+Replace an existing empty directory instead of moving into it.
+```nu
+> mv --exact replacement existing-target-dir
 
 ```

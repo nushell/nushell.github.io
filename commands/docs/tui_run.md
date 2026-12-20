@@ -2,7 +2,7 @@
 title: tui run
 categories: |
   viewers
-version: 0.117.0
+version: 0.118.0
 viewers: |
   Run a composed TUI until the user quits or submits a selection.
 usage: |
@@ -71,11 +71,11 @@ Interactive keys:
 - Type in a focused search box or text box; q is a character there
 - Mouse: click to focus/select, scroll, drag split handles and dialog chrome
 - Enter: submit the focused widget's selection and return a record
-- q / Esc (when not typing) or Ctrl+C: quit
+- q / Esc (when not typing, or typing with nothing else to focus) or Ctrl+C: quit
 
-The result is `{action, focused, selected, page, values, rows, live}`. `action` is `submit` or `quit`; `selected` is the focused widget's selection (a table row, checked rows with --multi, a text box's text, ...); `values` holds every widget's state by id, e.g. `values.table-0.index`.
+The result is `{action, focused, selected, page, values, rows, live, context}`. `action` is `submit` or `quit`; `selected` is the focused widget's selection (a table row, checked rows with --multi, a text box's text, ...); `values` holds every widget's state by id, e.g. `values.table-0.index`.
 
-A closure runs as a hook with the state record as `$in`: its output replaces the data list (a piped stream then stops adding to it), `{action: submit, selected: ...}` ends the TUI, `null` does nothing. `--refresh 1sec { ls }` re-runs it on that interval; without `--refresh` it runs once at start.
-`--dialog` opens a floating popup on the alternate screen; `--size [70 20]` sets its size.
+A closure runs as a hook with the state record as `$in`: its output replaces the data list (a piped stream then stops adding to it), `{action: submit, selected: ...}` ends the TUI, `{action: select, index: 3}` moves the focused list's highlight, `null` does nothing. `--refresh 1sec { ls }` re-runs it on that interval; without `--refresh` it runs once at start.
+`--dialog` opens a floating popup on the alternate screen; `--size [70 20]` sets its size. A hook can run a `tui run --dialog` of its own to ask for a value: it opens over the running TUI, which stays in view behind it. A hook error shows in the status bar, or on the bottom border without one; a later hook that succeeds clears it.
 
 To render without a terminal, or to replay keys in a test, use `tui debug`.

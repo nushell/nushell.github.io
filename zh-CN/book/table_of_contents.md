@@ -11,11 +11,17 @@
 - [Nushell 基础](nu_fundamentals.md)
   - [数据类型](types_of_data.md) - Nushell 中的数据类型
   - [加载数据](loading_data.md) - 加载并使用数据
+  - [数据格式](data_formats.md) - 读写 CSV、MessagePack、电子表格、XML、HTML 及其他格式
+  - [使用 SQLite](working_with_sqlite.md) - SQLite 文件与内存中的 `stor` 数据库
   - [管道](pipelines.md) - 管道的工作原理
   - [使用字符串](working_with_strings.md) - 字符串、转义字符与字符串插值
+  - [正则表达式](regular_expressions.md) - 正则表达式使用指南
+  - [使用二进制数据](working_with_binary.md) - `bytes`、`bits` 和 `hash` 命令
   - [使用列表](working_with_lists.md) - 使用 Nushell 的列表
   - [使用记录](working_with_records.md) - 使用 Nushell 的记录
+  - [使用数字](working_with_numbers.md) - `math` 和 `random` 命令
   - [使用表格](working_with_tables.md) - 使用 Nushell 的表格
+  - [使用路径](working_with_paths.md) - `path` 命令
   - [浏览与访问结构化数据](navigating_structured_data.md) - 单元格路径与访问嵌套数据
   - [特殊变量](special_variables.md) - Nushell 为你定义的变量
 - [Nushell 编程](programming_in_nu.md)
@@ -32,11 +38,14 @@
   - [排序](sorting.md) - 对列表、记录和表格排序
   - [测试你的 Nushell 代码](testing.md) - 用标准库编写测试
   - [调试脚本](debugging.md) - 用 `nu --dap` 在编辑器中单步调试脚本
+  - [语言服务器](language_server.md) - 通过 `nu --lsp` 在编辑器中使用 Nushell
   - [最佳实践](style_guide.md) - 格式与命名约定
 - [作为 Shell 的 Nushell](nu_as_a_shell.md)
   - [配置](configuration.md) - 如何配置 Nushell
+  - [配置参考](config_reference.md) - `$env.config` 中的所有设置
   - [环境变量](environment.md) - 使用环境变量
   - [标准输出、标准错误与退出码](stdout_stderr_exit_codes.md) - 处理标准输出、标准错误和退出码
+  - [使用终端](terminal.md) - 终端尺寸、查询、网格与超链接
   - [运行系统（外部）命令](running_externals.md) - 运行存在命名冲突的外部命令
   - [如何配置第三方提示符](3rdpartyprompts.md) - 如何配置第三方提示符
   - [目录栈](directory_stack.md) - 在多个位置间工作
@@ -58,7 +67,29 @@
   - [Nushell 代码是如何运行的](how_nushell_code_gets_run.md) - 解析、求值，以及为什么有些内容必须在解析期确定
 - [（不那么）高级](advanced.md)
   - [标准库](standard_library.md) - Nushell 的标准库
+    - [`std/assert`](/book/standard_library/assert.md)
+    - [`std/bench`](/book/standard_library/bench.md)
+    - [`std/clip`](/book/standard_library/clip.md)
+    - [`std/config`](/book/standard_library/config.md)
+    - [`std/dt`](/book/standard_library/dt.md)
+    - [`std/formats`](/book/standard_library/formats.md)
+    - [`std/help`](/book/standard_library/help.md)
+    - [`std/input`](/book/standard_library/input.md)
+    - [`std/iter`](/book/standard_library/iter.md)
+    - [`std/log`](/book/standard_library/log.md)
+    - [`std/math`](/book/standard_library/math.md)
+    - [`std/random`](/book/standard_library/random.md)
+    - [`std/util`](/book/standard_library/util.md)
+    - [`std/xml`](/book/standard_library/xml.md)
+    - [`std-rfc`](/book/standard_library/std_rfc.md) - 标准库的候选模块
   - [数据帧](dataframes.md) - 在 Nushell 中使用数据帧
+    - [数据帧操作](/book/dataframes/frames.md)
+    - [列选择器](/book/dataframes/selectors.md)
+    - [数学表达式](/book/dataframes/math.md)
+    - [字符串表达式](/book/dataframes/strings.md)
+    - [数据帧中的日期与时间](/book/dataframes/dates.md)
+    - [掩码与条件](/book/dataframes/conditionals.md)
+    - [聚合与窗口函数](/book/dataframes/aggregation.md)
   - [元数据](metadata.md) - Nu 元数据系统的说明
   - [创建你自己的错误](creating_errors.md) - 创建你自己的错误消息
   - [并行](parallelism.md) - 并行运行你的代码
@@ -66,5 +97,4 @@
   - [探索](explore.md) - 用 `explore` 浏览结构化数据
   - [用 `tui` 构建 TUI](tui.md) - 构建你自己的交互式终端界面
   - [MCP 服务器](mcp.md) - 让 AI 智能体通过 Model Context Protocol 运行 Nushell 代码
-- [正则表达式](regular_expressions.md) - 正则表达式使用指南
 - [命令参考](/commands/) - Nushell 全部命令的列表

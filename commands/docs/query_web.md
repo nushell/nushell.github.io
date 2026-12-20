@@ -2,7 +2,7 @@
 title: query web
 categories: |
   network
-version: 0.117.0
+version: 0.118.0
 network: |
   execute selector query on html/web
 usage: |

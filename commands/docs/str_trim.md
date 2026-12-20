@@ -2,7 +2,7 @@
 title: str trim
 categories: |
   strings
-version: 0.117.0
+version: 0.118.0
 strings: |
   Trim whitespace or specific character.
 usage: |
@@ -26,7 +26,7 @@ contributors: false
 
 ## Flags
 
- -  `--char, -c {string}`: Character to trim (default: whitespace).
+ -  `--char, -c {string}`: Character to trim (default: Unicode whitespace).
  -  `--left, -l`: Trims characters only from the beginning of the string.
  -  `--right, -r`: Trims characters only from the end of the string.
 
@@ -48,6 +48,12 @@ contributors: false
 Trim whitespace.
 ```nu
 > 'Nu shell ' | str trim
+Nu shell
+```
+
+Trim Unicode whitespace, such as no-break and ideographic spaces.
+```nu
+> "\u{a0}Nu shell\u{3000}" | str trim
 Nu shell
 ```
 

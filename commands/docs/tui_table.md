@@ -2,7 +2,7 @@
 title: tui table
 categories: |
   viewers
-version: 0.117.0
+version: 0.118.0
 viewers: |
   Add a navigable table. Pipeline rows become the rows; scalars show as one `item` column.
 usage: |
@@ -29,8 +29,11 @@ contributors: false
  -  `--title {string}`: Border title, in place of the widget's name. Counts, state, or the previewed file follow in parentheses.
  -  `--border {string}`: Border lines, named like `table --theme` (rounded, double, heavy, ...).
  -  `--columns {list<string>}`: Columns to show. Defaults to the columns of the input table.
+ -  `--column-sizes {list<any>}`: One width per shown column, as in `tui split --sizes`; missing entries are "1fr".
  -  `--capture-keys`: A chord pressed on the focused table becomes the filter query.
  -  `--index, -i`: Select row indexes instead of rows.
+ -  `--icons, -o`: Put each path cell's file icon before it, as `table --icons` does (needs a Nerd Font).
+ -  `--path-columns {list<string>}`: Columns to color and icon as paths (`LS_COLORS`, under the rules of `$env.config.tui.file_styles`), as `metadata set --path-columns` marks them: for a column of bare names beside the data's own `name`.
  -  `--id {string}`: Widget id.
  -  `--focus`: Start with this widget focused.
  -  `--data {any}`: Data for this widget alone, instead of the outer pipeline's. Not with --from or a closure.
@@ -52,6 +55,12 @@ contributors: false
 | any     | tui    |
 ## Examples
 
+List files with their icons, the names shown bare but colored and iconed as paths
+```nu
+> ls | insert file { $in.name | path basename } | tui table --columns [file size] --icons --path-columns [file] | tui run
+
+```
+
 Show a small table and pick a row
 ```nu
 > [{name: foo, size: 1}, {name: bar, size: 2}] | tui table --columns [name size] | tui debug --keys down,enter | get selected.name
@@ -61,6 +70,12 @@ Show a small table and pick a row
 Rename the border title; the row count stays
 ```nu
 > ls | tui table --title files | tui debug | get screen
+
+```
+
+A narrow first column; the second takes the rest
+```nu
+> [{time: '12:34:56', entry: 'A very long entry'}] | tui table --column-sizes [10 1fr] | tui debug | get screen
 
 ```
 
@@ -83,7 +98,7 @@ Keybinding explorer: press a chord to filter
 ```
 
 ## Notes
-Up/Down, j/k, PageUp/PageDown, Home/End, and mouse wheel move the selection. Enter submits the current row (`--index` submits its index). With `--multi`, Space checks rows and the selection is the checked rows. A `tui search` widget filters rows as you type. Streams append while the TUI runs; a stream keeps its newest 100,000 rows.
+Up/Down, j/k, PageUp/PageDown, Home/End, and mouse wheel move the selection. Enter submits the current row (`--index` submits its index in the input, as `values.<id>.index` holds it). With `--multi`, Space checks rows and the selection is the checked rows. A `tui search` widget filters rows as you type; the highlight and checks stay on their rows, and checked rows the filter hides are still submitted. Streams append while the TUI runs; a stream keeps its newest 100,000 rows.
 
 `--data` gives this table its own rows; a closure makes it a detail view of the highlighted row of another table, tree, or select (the one named by `--from`, else the focused one, else the nearest, which may be on another tab page): `tui table --from tree-0 {|node| ls $node.name }`. A closure with no other table, tree, or select to follow is an error when the TUI starts. `--on-select` runs a hook whenever the highlight moves.
 

@@ -2,7 +2,7 @@
 title: bytes replace
 categories: |
   bytes
-version: 0.117.0
+version: 0.118.0
 bytes: |
   Find and replace bytes in binary data.
 usage: |

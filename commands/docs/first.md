@@ -2,7 +2,7 @@
 title: first
 categories: |
   filters
-version: 0.117.0
+version: 0.118.0
 filters: |
   Return only the first several rows of the input. Counterpart of `last`. Opposite of `skip`. For binary input, rows can also be specified as a filesize.
 usage: |
@@ -35,11 +35,11 @@ contributors: false
 
 ## Input/output types:
 
-| input     | output |
-| --------- | ------ |
-| list&lt;any&gt; | any    |
-| binary    | binary |
-| range     | any    |
+| input     | output             |
+| --------- | ------------------ |
+| list&lt;any&gt; | any                |
+| binary    | oneof&lt;int, binary&gt; |
+| range     | any                |
 ## Examples
 
 Return the first item of a list/table.
@@ -56,6 +56,12 @@ Return the first 2 items of a list/table.
 │ 1 │ 2 │
 ╰───┴───╯
 
+```
+
+Return the first byte of a binary value as an int.
+```nu
+> 0x[01 23 45] | first
+1
 ```
 
 Return the first 2 bytes of a binary value.

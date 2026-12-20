@@ -2,7 +2,7 @@
 title: detect type
 categories: |
   strings
-version: 0.117.0
+version: 0.118.0
 strings: |
   Infer Nushell datatype from a string.
 usage: |

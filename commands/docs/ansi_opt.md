@@ -2,7 +2,7 @@
 title: ansi opt
 categories: |
   platform
-version: 0.117.0
+version: 0.118.0
 platform: |
   Shorten the ANSI escape sequences in a string without changing what a terminal shows.
 usage: |

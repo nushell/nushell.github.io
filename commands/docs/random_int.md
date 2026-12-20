@@ -2,7 +2,7 @@
 title: random int
 categories: |
   random
-version: 0.117.0
+version: 0.118.0
 random: |
   Generate a random integer [min..max].
 usage: |
@@ -57,5 +57,11 @@ Generate a random integer greater than or equal to 100000.
 Generate a random integer between -10 (inclusive) and 10 (inclusive).
 ```nu
 > random int (-10)..10
+
+```
+
+Generate a random even integer between 0 and 10, one of the numbers `0..2..10` counts through.
+```nu
+> random int 0..2..10
 
 ```

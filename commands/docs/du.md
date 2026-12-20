@@ -2,7 +2,7 @@
 title: du
 categories: |
   filesystem
-version: 0.117.0
+version: 0.118.0
 filesystem: |
   Find disk usage sizes of specified items.
 usage: |
@@ -28,9 +28,9 @@ contributors: false
 
  -  `--deref, -r`: Dereference symlinks to their targets for size.
  -  `--long, -l`: Get underlying directories and files for each entry.
- -  `--exclude, -x {glob}`: Exclude these file names.
+ -  `--exclude, -x {glob}`: Exclude matching files and skip matching directory trees.
  -  `--max-depth, -d {int}`: Directory recursion limit.
- -  `--min-size, -m {int}`: Exclude files below this size.
+ -  `--min-size, -m {int}`: Exclude files below this size from the totals (deprecated).
  -  `--all, -a`: Let glob patterns match hidden names (those starting with '.') at any depth.
 
 ## Parameters
@@ -48,5 +48,11 @@ contributors: false
 Disk usage of the current directory.
 ```nu
 > du
+
+```
+
+Show only the entries of at least 1 MB.
+```nu
+> du | where apparent >= 1MB
 
 ```

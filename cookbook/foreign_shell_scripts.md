@@ -24,17 +24,17 @@ exported environment variables:
 # This exits with an error because $env.VAR is not defined
 'export VAR="Hello"' | zsh -c $in
 print $env.VAR
-# => Error: nu::shell::column_not_found
+# => Error: nu::shell::env_variable_not_found
 # =>
-# =>   × Cannot find column 'VAR'
+# =>   × Environment variable 'VAR' not found
 # =>    ╭─[repl_entry #2:4:7]
 # =>  3 │ 'export VAR="Hello"' | zsh -c $in
 # =>  4 │ print $env.VAR
-# =>    ·       ────┬───┬
-# =>    ·           │   ╰── value originates here
-# =>    ·           ╰── column 'VAR' is missing in one or more values
+# =>    ·       ────┬───
+# =>    ·           ╰── environment variable not found
 # =>    ╰────
-# =>   help: If some rows have this column, try using 'VAR?' for optional access, or pre-fill using the `default` command
+# =>   help: use `$env.VAR?` to get `null` if it isn't set (add `?` after any
+# =>         members that follow it, too), or pipe it to `default <value>`
 ```
 
 This chapter presents two workarounds for getting around this issue, and the
@@ -140,9 +140,10 @@ A caveat for this approach is that it requires all changed environment variables
 not to include newline characters, as the UNIX `env` output is not cleanly
 parseable in that case.
 
-Also beware that directly passing the output of `capture-foreign-env` to
-`load-env` can result in changed variables like `PATH` to become strings again,
-even if they have been converted to a list before.
+Before Nushell 0.117.0, passing the output of `capture-foreign-env` directly to
+`load-env` turned changed variables like `PATH` back into strings. Since 0.117.0,
+`load-env` turns a string `PATH` into a list and applies `$env.ENV_CONVERSIONS`
+to the other variables it sets.
 :::
 
 ### Detailed Explanation of `capture-foreign-env`

@@ -2,7 +2,7 @@
 title: to tsv
 categories: |
   formats
-version: 0.117.0
+version: 0.118.0
 formats: |
   Convert table into .tsv text.
 usage: |
@@ -27,6 +27,8 @@ contributors: false
 ## Flags
 
  -  `--noheaders, -n`: Do not output the column names as the first row.
+ -  `--quote, -q {string}`: A quote character to wrap fields that need quoting, defaults to '"'.
+ -  `--escape, -e {string}`: An escape character for fields containing the quote character, instead of the default doubled-quote escaping.
  -  `--columns {list<string>}`: The names (in order) of the columns to use.
 
 
@@ -59,5 +61,21 @@ Outputs a TSV stream with column names pre-determined.
 > [[foo bar baz]; [1 2 3]] | to tsv --columns [baz foo]
 bazfoo
 31
+
+```
+
+Outputs a TSV string, escaping quotes in fields with a custom character instead of doubling them.
+```nu
+> [[foo]; ['say "hi"']] | to tsv --escape '\'
+foo
+"say \"hi\""
+
+```
+
+Outputs a TSV string, quoting fields with a custom character.
+```nu
+> [[foo]; ["a\tb"]] | to tsv --quote '|'
+foo
+|ab|
 
 ```

@@ -2,7 +2,7 @@
 title: find
 categories: |
   filters
-version: 0.117.0
+version: 0.118.0
 filters: |
   Search for terms in the input data.
 usage: |
@@ -246,3 +246,6 @@ Return only matches from selected columns of a table.
 ╰────────────╯
 
 ```
+
+## Notes
+A search term or `--regex` is required.

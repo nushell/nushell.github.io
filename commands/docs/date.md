@@ -2,7 +2,7 @@
 title: date
 categories: |
   date
-version: 0.117.0
+version: 0.118.0
 date: |
   Date-related commands.
 usage: |
@@ -35,10 +35,11 @@ You must use one of the following subcommands. Using this command as-is will onl
 
 ## Subcommands:
 
-| name                                                         | description                                               | type     |
-| ------------------------------------------------------------ | --------------------------------------------------------- | -------- |
-| [`date from-human`](/commands/docs/date_from-human.md)       | Convert a human readable datetime string to a datetime.   | built-in |
-| [`date humanize`](/commands/docs/date_humanize.md)           | Print a 'humanized' format for the date, relative to now. | built-in |
-| [`date list-timezone`](/commands/docs/date_list-timezone.md) | List supported time zones and their current offsets.      | built-in |
-| [`date now`](/commands/docs/date_now.md)                     | Get the current date.                                     | built-in |
-| [`date to-timezone`](/commands/docs/date_to-timezone.md)     | Convert a date to a given time zone.                      | built-in |
+| name                                                         | description                                                                              | type     |
+| ------------------------------------------------------------ | ---------------------------------------------------------------------------------------- | -------- |
+| [`date diff`](/commands/docs/date_diff.md)                   | Get the calendar difference between two dates, in years, months, days and smaller units. | built-in |
+| [`date from-human`](/commands/docs/date_from-human.md)       | Convert a human readable datetime string to a datetime.                                  | built-in |
+| [`date humanize`](/commands/docs/date_humanize.md)           | Print a 'humanized' format for the date, relative to now.                                | built-in |
+| [`date list-timezone`](/commands/docs/date_list-timezone.md) | List supported time zones and their current offsets.                                     | built-in |
+| [`date now`](/commands/docs/date_now.md)                     | Get the current date.                                                                    | built-in |
+| [`date to-timezone`](/commands/docs/date_to-timezone.md)     | Convert a date to a given time zone.                                                     | built-in |

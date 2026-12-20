@@ -2,7 +2,7 @@
 title: for
 categories: |
   core
-version: 0.117.0
+version: 0.118.0
 core: |
   Loop over a range.
 usage: |
@@ -53,6 +53,12 @@ Work with elements of a range.
 Number each item and print a message.
 ```nu
 > for $it in (['bob' 'fred'] | enumerate) { print $"($it.index) is ($it.item)" }
+
+```
+
+Take the fields of each row apart with a record pattern.
+```nu
+> for {$index, $item} in (['bob' 'fred'] | enumerate) { print $"($index) is ($item)" }
 
 ```
 

@@ -63,6 +63,43 @@ if $x > 0 { 'positive' } else if $x == 0 { 'zero' } else { "negative" }
 
 When the first condition is `true` (`$x` is greater than zero) it will return `'positive'`, when the first condition is `false` and the next condition is `true` (`$x` equals zero) it will return `'zero'`, otherwise it will return `'negative'` (when `$x` is less than zero).
 
+The condition is a math expression, like the ones above. To use the result of a command or pipeline as the condition, wrap it in parentheses, as in `if ($files | is-empty) { ... }`. See the [Language Guide](/lang-guide/chapters/flow_control/if-else.md) for what happens without them.
+
+::: warning
+`else` has to start on the same line as the `}` before it. A newline ends the `if` command, so the `else` would start a new statement. That is a parse error, and nothing in the script runs:
+
+```nu
+# size.nu
+def describe-size [n: int] {
+    if $n > 100 {
+        "big"
+    }
+    else {
+        "small"
+    }
+}
+
+describe-size 5
+```
+
+```nu
+nu size.nu
+# => Error: nu::parser::else_on_new_line
+# =>
+# =>   × `else` must directly follow the closing `}` of an `if` block.
+# =>    ╭─[/home/me/size.nu:6:5]
+# =>  5 │     }
+# =>  6 │     else {
+# =>    ·     ──┬─
+# =>    ·       ╰── `else` cannot start a new statement
+# =>  7 │         "small"
+# =>    ╰────
+# =>   help: Put `else` right after the `}` that closes the `if` block: `} else { ... }`.
+```
+
+Write `} else {` on one line. The same rule applies to `else if`. Inside parentheses a newline doesn't end the command, so wrapping the whole `if` in `( )` also lets `else` start a new line. See [Multi-line pipelines](pipelines.md#multi-line-pipelines).
+:::
+
 ### `match`
 
 [`match`](/commands/docs/match.html) executes one of several conditional branches based on the value given to match. You can also do some [pattern matching](/cookbook/pattern_matching.html) to unpack values in composite types like lists and records.
@@ -117,6 +154,16 @@ match $foo {
 
 The `_` in the second branch means it matches any record with field `name` and `count`, not just ones where `name` is `'bar'`.
 
+A `?` after a variable allows the field to be missing, and `=` gives it a default. `..$rest` collects the other fields:
+
+```nu
+match {host: localhost, user: ann} {
+    {$host, $port = 80, ..$rest} => { print $"($host):($port)"; $rest | to nuon }
+}
+# => localhost:80
+# => {user: ann}
+```
+
 Lists unpack the same way. In a list pattern, `..` stands for any number of items, and it can go at the start, in the middle, or at the end. `..$name` also binds those items to a variable:
 
 ```nu
@@ -128,6 +175,19 @@ match $steps {
 }
 # => finished
 ```
+
+A range matches every number between its ends. Use `..<` to leave the end out, so that one range can stop where the next one starts:
+
+```nu
+match 9.5 {
+    0..<10 => 'one digit',
+    10..<100 => 'two digits',
+    _ => 'more'
+}
+# => one digit
+```
+
+To take a value apart without choosing between branches, use a pattern with `let`. See [Taking records and lists apart](variables.md#taking-records-and-lists-apart).
 
 #### Guards
 
@@ -268,6 +328,20 @@ for x in [1 2 3] { $x * $x | print }
 # => 9
 ```
 
+A table gives one row at a time, as a record. Any other single value, including a record or a string, runs the block once with the whole value, and `null` runs it zero times. A stream, such as the output of `each` or a range like `1..` with no end, is consumed one item at a time as the loop runs. See the [Language Guide](/lang-guide/chapters/flow_control/for.md) for examples.
+
+The loop variable can be written with or without its `$`. `for $x in [1 2 3]` is the same loop as `for x in [1 2 3]`, and the block reads the item as `$x` either way. `_` is an ordinary name too. It's a common choice when the block doesn't need the item, as in `for _ in 1..3 { print hi }`, but it is still bound, so the block could read `$_`. The names of the built-in variables `nu`, `env`, `in` and `ans` can't be used, the same as for [`let`](/lang-guide/chapters/declarations.md#reserved-names).
+
+In place of the loop variable, you can write a pattern that takes each item apart. `{...}` picks fields of a record by name, and `[...]` picks items of a list by position:
+
+```nu
+for {$name, $size} in [[name size]; [a.txt 12] [b.txt 30]] { print $"($name) has ($size) bytes" }
+# => a.txt has 12 bytes
+# => b.txt has 30 bytes
+```
+
+[Taking records and lists apart](variables.md#taking-records-and-lists-apart) shows the other pieces a pattern can have.
+
 #### Expression Command Alternatives
 
 - [`each`](/commands/docs/each.html)
@@ -373,7 +447,7 @@ try { 1 / 0 } catch { 'An error happened!' } | $in ++ ' And now I am resuming.'
 # => An error happened! And now I am resuming.
 ```
 
-It will not execute the `catch` block if an error did not occur.
+It will not execute the `catch` block if an error did not occur. As with [`else`](#if), `catch` and `finally` have to start on the same line as the `}` before them. The parser doesn't report this mistake. On a line of its own, `catch` is run as a separate command and fails.
 
 The `catch` closure can take a parameter, which receives a record describing the error:
 
@@ -381,6 +455,8 @@ The `catch` closure can take a parameter, which receives a record describing the
 try { 1 / 0 } catch {|err| $err.msg }
 # => Division by zero.
 ```
+
+Instead of writing the closure after `catch`, you can give it a closure stored in a variable or passed in as a parameter, as in `try { ... } catch $handler`. `finally` only takes a closure written in place. See [the Language Guide](/lang-guide/chapters/flow_control/try-catch.md#language-notes) for both.
 
 `try` also works for external commands:
 
@@ -400,6 +476,38 @@ try { ^nonexisting }; print 'a'
 # =>   help: `nonexisting` is neither a Nushell built-in or a known external command
 ```
 
+An external command that exits with a non-zero code is an error as well, and so is one ended by a signal on Linux and macOS. `try` catches both, and the `exit_code` field of the error record holds the exit code, or the signal number made negative. See [the Language Guide](/lang-guide/chapters/flow_control/try-catch.md#language-notes) for the error codes.
+
+After `try` has handled an error, `$env.LAST_EXIT_CODE` still holds its exit code, or 1 for an error without one. Set `$env.LAST_EXIT_CODE = 0` if a later check should not see it:
+
+```nu
+try { ^sh -c "exit 7" }
+$env.LAST_EXIT_CODE
+# => 7
+```
+
+When such an error isn't caught, it stops the script like any other error, but Nushell doesn't always print a message for it. These settings control what you see:
+
+- [`$env.config.display_errors.exit_code`](/book/config_reference.md#display-errors) is `false` by default. A command that exits with a non-zero code then shows only what it wrote to stderr itself. A script can stop at such a command with no Nushell message at all. Its exit status is then the exit code of that command, which is also in `$env.LAST_EXIT_CODE` at the prompt. Set this to `true` to get a `nu::shell::non_zero_exit_code` error that points at the command.
+- `$env.config.display_errors.termination_signal` is `true` by default, so a command ended by a signal gets a `nu::shell::terminated_by_signal` error with a label like `terminated by SIGTERM (15)`. Set it to `false` to hide that message. The script still stops.
+
+A core dump (`nu::shell::core_dumped`) is always reported, and a command ended by `SIGPIPE` is never treated as a failure. Both settings change only what is printed. Either way, the error stops the script and `try` can catch it.
+
+```nu
+$env.config.display_errors.exit_code = true
+^false
+# => Error: nu::shell::non_zero_exit_code
+# =>
+# =>   × External command had a non-zero exit code
+# =>    ╭─[repl_entry #2:1:2]
+# =>  1 │ ^false
+# =>    ·  ──┬──
+# =>    ·    ╰── exited with code 1
+# =>    ╰────
+```
+
+`try` also catches an interrupt. If you press <kbd>Ctrl</kbd>+<kbd>C</kbd> while the `try` block runs Nushell code, the block stops with an `Operation interrupted` error. On Unix, an external command stopped by <kbd>Ctrl</kbd>+<kbd>C</kbd> fails with `External command was terminated by a signal` instead, and `try` handles that error the same way. Nushell clears the interrupt before `catch` runs, so `catch` and `finally` run to the end rather than being interrupted as well. See also [Background Jobs](./background_jobs.md#exit-behavior).
+
 #### `finally`
 
 A `finally` block can be added after `try` (with or without a `catch`). It always runs when the `try` expression is finished, whether the `try` block succeeded, an error was caught, or an error is still on its way up. This makes it a good place for cleanup code:
@@ -410,7 +518,7 @@ try { 1 / 0 } catch { 'caught' } finally { print 'cleaning up' }
 # => caught
 ```
 
-`finally` also runs when the code leaves the `try` or `catch` block early through `return`, `break`, `continue` or [`exit`](/commands/docs/exit.md). (Use `exit --abort` to exit without running it.)
+`finally` also runs when the code leaves the `try` or `catch` block early through `return`, `break`, `continue` or [`exit`](/commands/docs/exit.md). (Use `exit --abort` to exit without running it.) `catch` never runs for `exit`, so `try { exit 1 } catch { ... }` still ends the script with exit code 1.
 
 ```nu
 def get-answer [] {
@@ -452,6 +560,8 @@ try { 1 / 0 } finally { print 'cleaning up' }
 # =>    ·         ╰── division by zero
 # =>    ╰────
 ```
+
+With a `catch` or a `finally`, `try` collects the whole output of its block before it returns. An error in any item of a stream is therefore still caught, but the output doesn't stream on to the next command while the block runs. See [the Language Guide](/lang-guide/chapters/flow_control/try-catch.md#language-notes) for an example.
 
 ## Other
 

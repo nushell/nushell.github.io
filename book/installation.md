@@ -20,25 +20,27 @@ Nu binaries are published for Linux, macOS, and Windows [with each GitHub releas
 
 ## Package Managers
 
-Nu is available via several package managers:
+### Homebrew (macOS and Linux)
 
-[![Packaging status](https://repology.org/badge/vertical-allrepos/nushell.svg)](https://repology.org/project/nushell/versions)
+Install with [Homebrew](https://brew.sh/): `brew install nushell`
 
-For macOS and Linux, [Homebrew](https://brew.sh/) is a popular choice (`brew install nushell`).
+### Winget (Windows)
 
-For Windows:
+Install with [Winget](https://docs.microsoft.com/en-us/windows/package-manager/winget/):
 
-- [Winget](https://docs.microsoft.com/en-us/windows/package-manager/winget/)
+- User scope installation (the default): `winget install Nushell.Nushell`
+- Machine scope installation (for all users): `winget install Nushell.Nushell --override 'ALLUSERS=1'`
+- Upgrade: `winget upgrade Nushell.Nushell`
 
-  - User scope installation (the default): `winget install Nushell.Nushell`
-  - Machine scope installation (for all users): `winget install Nushell.Nushell --override 'ALLUSERS=1'`
-  - Upgrade: `winget upgrade Nushell.Nushell`
+The `--scope` flag of `winget install` is not supported. Use `--override` as shown above for a machine scope installation.
 
-  The `--scope` flag of `winget install` is not supported. Use `--override` as shown above for a machine scope installation.
+### Scoop (Windows)
 
-- [Scoop](https://scoop.sh/) (`scoop install nu`)
+Install with [Scoop](https://scoop.sh/): `scoop install nu`
 
-For Debian & Ubuntu:
+### APT (Debian & Ubuntu)
+
+Install with APT:
 
 ```sh
 wget -qO- https://apt.fury.io/nushell/gpg.key | sudo gpg --dearmor -o /etc/apt/keyrings/fury-nushell.gpg
@@ -47,7 +49,9 @@ sudo apt update
 sudo apt install nushell
 ```
 
-For RedHat/Fedora & Rocky Linux:
+### DNF (RedHat / Fedora & Rocky Linux)
+
+Install with DNF:
 
 ```sh
 echo "[gemfury-nushell]
@@ -59,7 +63,9 @@ gpgkey=https://yum.fury.io/nushell/gpg.key" | sudo tee /etc/yum.repos.d/fury-nus
 sudo dnf install -y nushell
 ```
 
-For Alpine Linux:
+### APK (Alpine Linux)
+
+Install with APK:
 
 ```sh
 echo "https://alpine.fury.io/nushell/" | tee -a /etc/apk/repositories
@@ -67,9 +73,17 @@ apk update
 apk add --allow-untrusted nushell
 ```
 
-Cross Platform installation:
+### NPM (cross-platform)
 
-- [npm](https://www.npmjs.com/) (`npm install -g nushell` Note that nu plugins are not included if you install in this way)
+Install with NPM: `npm install -g nushell`
+
+Note that nu plugins are not included if you install in this way
+
+### Distro repositories
+
+Nu is also available via official distro repositories for some distros; however, some may be a bit behind on newer releases, so we recommend using one of the methods above in those cases.
+
+[![Packaging status](https://repology.org/badge/vertical-allrepos/nushell.svg)](https://repology.org/project/nushell/versions)
 
 ## Docker Container Images
 
@@ -115,13 +129,13 @@ For Rust to work properly, you'll need to have a compatible compiler suite insta
 
 If you don't already have Rust on your system, the best way to install it is via [rustup](https://rustup.rs/). Rustup is a way of managing Rust installations, including managing using different Rust versions.
 
-Nu currently requires a recent stable version of Rust (**1.96.1 or later** for Nu 0.116.0, as listed in the `rust-version` field of Nu's `Cargo.toml`). The best way is to let `rustup` find the correct version for you. When you first open `rustup` it will ask what version of Rust you wish to install:
+Nu currently requires a recent stable version of Rust (**1.98.1 or later** for Nu 0.118.0, as listed in the `rust-version` field of Nu's `Cargo.toml`). The best way is to let `rustup` find the correct version for you. When you first open `rustup` it will ask what version of Rust you wish to install:
 
 @[code](@snippets/installation/rustup_choose_rust_version.sh)
 
 Once you are ready, press 1 and then enter.
 
-If you'd rather not install Rust via `rustup`, you can also install it via other methods (e.g. from a package in a Linux distro). Just be sure to install a version of Rust that is 1.96.1 or later.
+If you'd rather not install Rust via `rustup`, you can also install it via other methods (e.g. from a package in a Linux distro). Just be sure to install a version of Rust that is 1.98.1 or later.
 
 ### Dependencies
 
@@ -184,6 +198,8 @@ You can also build and run Nu in release mode, which enables more optimizations:
 @[code](@snippets/installation/build_nu_from_source_release.sh)
 
 People familiar with Rust may wonder why we do both a "build" and a "run" step if "run" does a build by default. This is to get around a shortcoming of the new `default-run` option in Cargo, and ensure that all plugins are built, though this may not be required in the future.
+
+If you use [Nix](https://nixos.org/) with flakes, you don't need to clone the repository. `nix run github:nushell/nushell` builds and starts the latest Nu, and `nix run github:nushell/nushell/0.118.0` a specific release. The [README for the flake](https://github.com/nushell/nushell/blob/main/scripts/nix/README.md) lists its packages, with and without plugins.
 
 ### Optional Build Features
 

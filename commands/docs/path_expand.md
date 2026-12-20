@@ -2,7 +2,7 @@
 title: path expand
 categories: |
   path
-version: 0.117.0
+version: 0.118.0
 path: |
   Try to expand a path to its absolute form.
 usage: |
@@ -26,7 +26,7 @@ contributors: false
 
 ## Flags
 
- -  `--strict, -s`: Throw an error if the path could not be expanded.
+ -  `--strict, -s`: Throw an error if the path could not be expanded. Has no effect with --no-symlink.
  -  `--no-symlink, -n`: Do not resolve symbolic links.
 
 

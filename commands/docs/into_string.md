@@ -2,7 +2,7 @@
 title: into string
 categories: |
   conversions
-version: 0.117.0
+version: 0.118.0
 conversions: |
   Convert value to a string.
 usage: |
@@ -120,6 +120,12 @@ convert duration to string.
 ```nu
 > 9day | into string
 1wk 2day
+```
+
+Keep the sign of each duration component for conversion back with `into duration`.
+```nu
+> -119sec | into string
+-1min -59sec
 ```
 
 convert cell-path to string.

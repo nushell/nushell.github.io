@@ -1,6 +1,6 @@
 # Building TUIs with `tui`
 
-The `tui` family of commands lets you build interactive terminal user interfaces (TUIs) and pop-up dialogs from a Nushell pipeline, without writing any Rust. You compose widgets such as tables, trees, search boxes, previews, menus, text boxes, and buttons, then hand the result to [`tui run`](/commands/docs/tui_run.md). When the user quits or makes a selection, `tui run` returns a record describing what they picked and the state of every widget.
+The `tui` family of commands lets you build interactive terminal user interfaces (TUIs) and pop-up dialogs from a Nushell pipeline, without writing any Rust. You compose widgets such as tables, trees, search boxes, previews, images, menus, text boxes, and buttons, then hand the result to [`tui run`](/commands/docs/tui_run.md). When the user quits or makes a selection, `tui run` returns a record describing what they picked and the state of every widget.
 
 ```nu
 ls | tui label --titlebar "files" | tui table | tui run
@@ -12,33 +12,36 @@ That one line opens a full-screen, scrollable file list. Use the arrow keys (or 
 [`explore`](explore.md) is a ready-made pager for looking through any structured value. `tui` is a toolkit for building your own interface: a file picker, a confirmation dialog, a history search, a dashboard, or a small form. Both commands use the same color conversions, so Nushell styles look the same in each.
 :::
 
-`tui run` always draws on the terminal's alternate screen, so your shell and scrollback come back untouched when the TUI closes. [`tui debug`](/commands/docs/tui_debug.md) draws the same interface into a string instead of the terminal. That makes it useful for scripts and tests, and every example on this page that shows output uses it.
+`tui run` always draws on the terminal's alternate screen, so your shell and scrollback come back untouched when the TUI closes. When you pipe or capture the output of a script, the TUI still draws on the terminal. If `pick.nu` ends in `ls | tui table | tui run | get selected.name`, then `let file = nu pick.nu | str trim` gets only the name. [`tui debug`](/commands/docs/tui_debug.md) draws the same interface into a string instead of the terminal. That makes it useful for scripts and tests, and every example on this page that shows output uses it.
 
 ## Commands at a Glance
 
 Every `tui` command except `tui run` and `tui debug` is a _builder_: it adds a widget to a `tui` value and returns the updated value.
 
-| Command                                          | Positional       | Notable flags                                                         | Purpose                                                                         |
-| ------------------------------------------------ | ---------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| [`tui label`](/commands/docs/tui_label.md)       | text or closure  | `--titlebar`, `--status`                                              | Static text, the title bar, or the status bar. A closure follows a row.         |
-| [`tui table`](/commands/docs/tui_table.md)       | source closure   | `--columns`, `--multi`, `--index`, `--capture-keys`, `--on-select`    | A navigable table. Scalars show as a single `item` column.                      |
-| [`tui tree`](/commands/docs/tui_tree.md)         | source closure   | `--walk`, `--column`, `--multi`, `--on-select`                        | Nested records and lists, or a directory walk.                                  |
-| [`tui select`](/commands/docs/tui_select.md)     | list of items    | `--display`, `--multi`, `--index`, `--on-select`                      | A radio list, or a checkbox list with `--multi`.                                |
-| [`tui log`](/commands/docs/tui_log.md)           | source closure   | `--max-lines`                                                         | An append-only log that follows the end of a stream.                            |
-| [`tui progress`](/commands/docs/tui_progress.md) | source closure   | `--value`, `--total`, `--label`                                       | A progress bar.                                                                 |
-| [`tui preview`](/commands/docs/tui_preview.md)   | closure          | `--from`, `--max-bytes`                                               | Text for the highlighted row: a file's contents, or whatever a closure returns. |
-| [`tui search`](/commands/docs/tui_search.md)     |                  | `--bind`, `--placeholder`, `--fuzzy`, `--case-sensitive`, `--columns` | A search box that filters the lists in its scope as you type.                   |
-| [`tui textbox`](/commands/docs/tui_textbox.md)   |                  | `--placeholder`, `--value`                                            | An editable text field.                                                         |
-| [`tui button`](/commands/docs/tui_button.md)     | label, hook      |                                                                       | Runs a hook, or submits its label, when activated.                              |
-| [`tui menu`](/commands/docs/tui_menu.md)         | list of entries  |                                                                       | A menu bar with mnemonics, drop-downs, and actions.                             |
-| [`tui split`](/commands/docs/tui_split.md)       | list of children | `--vertical`, `--sizes`, `--ratio`                                    | Side-by-side (or stacked) panes with draggable dividers.                        |
-| [`tui box`](/commands/docs/tui_box.md)           | title, children  |                                                                       | A titled, bordered group of widgets.                                            |
-| [`tui tab`](/commands/docs/tui_tab.md)           | title, children  |                                                                       | A page in the tab bar.                                                          |
-| [`tui bind`](/commands/docs/tui_bind.md)         | key, hook        |                                                                       | Runs a hook when a key is pressed anywhere.                                     |
-| [`tui run`](/commands/docs/tui_run.md)           | hook             | `--dialog`, `--size`, `--refresh`, `--no-mouse`                       | Runs the interface until the user submits or quits.                             |
-| [`tui debug`](/commands/docs/tui_debug.md)       | hook             | `--keys`, `--until`, `--size`, `--dialog`                             | Renders without a terminal and reports the layout, focus order, and pages.      |
+| Command                                          | Positional       | Notable flags                                                                                                     | Purpose                                                                                     |
+| ------------------------------------------------ | ---------------- | ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| [`tui label`](/commands/docs/tui_label.md)       | text or closure  | `--titlebar`, `--status`                                                                                          | Static text, the title bar, or the status bar. A closure follows a row.                     |
+| [`tui table`](/commands/docs/tui_table.md)       | source closure   | `--columns`, `--column-sizes`, `--multi`, `--index`, `--icons`, `--path-columns`, `--capture-keys`, `--on-select` | A navigable table. Scalars show as a single `item` column.                                  |
+| [`tui tree`](/commands/docs/tui_tree.md)         | source closure   | `--walk`, `--column`, `--multi`, `--on-select`                                                                    | Nested records and lists, or a directory walk.                                              |
+| [`tui select`](/commands/docs/tui_select.md)     | list of items    | `--display`, `--multi`, `--index`, `--on-select`                                                                  | A radio list, or a checkbox list with `--multi`.                                            |
+| [`tui log`](/commands/docs/tui_log.md)           | source closure   | `--max-lines`                                                                                                     | An append-only log that follows the end of a stream.                                        |
+| [`tui progress`](/commands/docs/tui_progress.md) | source closure   | `--value`, `--total`, `--label`                                                                                   | A progress bar.                                                                             |
+| [`tui preview`](/commands/docs/tui_preview.md)   | closure          | `--from`, `--max-bytes`, `--threads`, `--on-change`, `--image-fit`                                                | Text or an image for the highlighted row: a file's contents, or whatever a closure returns. |
+| [`tui image`](/commands/docs/tui_image.md)       | path or bytes    | `--image-fit`, `--image-width`, `--image-height`                                                                  | One fixed image.                                                                            |
+| [`tui search`](/commands/docs/tui_search.md)     |                  | `--bind`, `--placeholder`, `--fuzzy`, `--case-sensitive`, `--columns`                                             | A search box that filters the lists in its scope as you type.                               |
+| [`tui textbox`](/commands/docs/tui_textbox.md)   |                  | `--placeholder`, `--value`                                                                                        | An editable text field.                                                                     |
+| [`tui button`](/commands/docs/tui_button.md)     | label, hook      |                                                                                                                   | Runs a hook, or submits its label, when activated.                                          |
+| [`tui menu`](/commands/docs/tui_menu.md)         | list of entries  |                                                                                                                   | A menu bar with mnemonics, drop-downs, and actions.                                         |
+| [`tui split`](/commands/docs/tui_split.md)       | list of children | `--vertical`, `--sizes`, `--ratio`                                                                                | Side-by-side (or stacked) panes with draggable dividers.                                    |
+| [`tui box`](/commands/docs/tui_box.md)           | title, children  |                                                                                                                   | A titled, bordered group of widgets.                                                        |
+| [`tui tab`](/commands/docs/tui_tab.md)           | title, children  |                                                                                                                   | A page in the tab bar.                                                                      |
+| [`tui bind`](/commands/docs/tui_bind.md)         | key, hook        | `--when`, `--label`                                                                                               | Runs a hook when a key or a sequence of keys is pressed.                                    |
+| [`tui context`](/commands/docs/tui_context.md)   | record           |                                                                                                                   | State that the hooks share.                                                                 |
+| [`tui theme`](/commands/docs/tui_theme.md)       | record           |                                                                                                                   | Colors and glyphs for this TUI only.                                                        |
+| [`tui run`](/commands/docs/tui_run.md)           | hook             | `--dialog`, `--size`, `--refresh`, `--no-mouse`                                                                   | Runs the interface until the user submits or quits.                                         |
+| [`tui debug`](/commands/docs/tui_debug.md)       | hook             | `--keys`, `--until`, `--size`, `--dialog`                                                                         | Renders without a terminal and reports the layout, focus order, and pages.                  |
 
-In addition, every builder accepts `--id` (a stable name for the widget) and `--focus` (start with this widget focused). The data widgets (`label`, `table`, `tree`, `select`, `log`, and `progress`) also accept `--data` and `--from`, which are described in [Where Widgets Get Their Data](#where-widgets-get-their-data). The widgets that draw a titled border (`table`, `tree`, `select`, `log`, `preview`, `search`, and `textbox`) accept `--title` and `--border`, which are described in [Border Titles](#border-titles) and [Border Lines](#border-lines). `tui box` and `tui menu` accept `--border` too.
+In addition, every command that adds a widget accepts `--id` (a stable name for the widget) and `--focus` (start with this widget focused). The data widgets (`label`, `table`, `tree`, `select`, `log`, and `progress`) also accept `--data` and `--from`, which are described in [Where Widgets Get Their Data](#where-widgets-get-their-data). The widgets that draw a titled border (`table`, `tree`, `select`, `log`, `preview`, `image`, `search`, and `textbox`) accept `--title` and `--border`, which are described in [Border Titles](#border-titles) and [Border Lines](#border-lines). `tui box` and `tui menu` accept `--border` too.
 
 ## Your First TUI
 
@@ -70,10 +73,10 @@ tui label --titlebar "hello" | tui label --status "ready" | tui debug --size [40
 # =>
 # =>
 # =>
-# =>  ready  tab:focus  [:page  q:quit
+# =>  ready  q:quit
 ```
 
-The status bar appends short hints about the keys that are available. The default canvas is 80×24; `--size [width height]` changes it.
+The status bar appends short hints about the keys that do something: `tab:focus` needs two widgets that can take the focus, and `[:page` needs tabs. ANSI colors in the text are drawn. The default canvas is 80×24; `--size [width height]` changes it.
 
 ### Getting a Selection Back
 
@@ -97,6 +100,37 @@ If you don't pass `--columns`, the table shows every column of the input. Lists 
 
 ```nu
 1..20 | tui table | tui run
+```
+
+The highlighted row is drawn in reverse video, which the plain text of `screen` doesn't show. To check which row it is, read `values`:
+
+```nu
+[a b c] | tui table --id letters | tui debug --keys [down] | get values.letters | to nuon
+# => {index: 1, row: b}
+```
+
+### Table Columns
+
+`--column-sizes` sets the widths of the columns, with the same sizes as [`tui split --sizes`](#splits). Columns without an entry get `1fr`, an equal share of what is left:
+
+```nu
+[{name: a, size: 1kb, note: first}] | tui table --column-sizes [20 10] | tui debug --size [50 4] | get screen
+# => ┌ table (1) ─────────────────────────────────────┐
+# => │name                 size       note            │
+# => │a                    1.0 kB     first           │
+# => └────────────────────────────────────────────────┘
+```
+
+`--icons` (`-o`) puts an icon in front of file names, as [`table --icons`](/commands/docs/table.md) does. The icons need a [Nerd Font](https://www.nerdfonts.com/). Path columns, such as the `name` column of `ls`, get the icons and the colors of `LS_COLORS`. `--path-columns` names other columns to treat as paths:
+
+```nu
+ls | insert base { get name | path basename } | tui table --columns [base size] --path-columns [base] --icons | tui run
+```
+
+Cells can contain ANSI colors, so `nu-highlight` and [`ansi`](/commands/docs/ansi.md) work in a table too. A search matches the text of the cell, not its color codes. Hyperlinks, in a table as in other widgets, show their text and can't be clicked:
+
+```nu
+["ls | where size > 1kb" "open data.json | get items"] | each { nu-highlight } | tui table | tui run
 ```
 
 ## Layout
@@ -180,6 +214,19 @@ tui label "name" | tui split [ (tui textbox --id name) (tui button Go) ] | tui d
 ls | tui split [ (tui box "list" [ (tui search) (tui table) ]) (tui preview) ] | tui run
 ```
 
+The children stack from top to bottom inside the border, and a box can hold other boxes:
+
+```nu
+tui box "outer" [ (tui label "first") (tui box "inner" [ (tui label "nested") ]) (tui label "last") ] | tui debug --size [30 7] | get screen
+# => ┌ outer ─────────────────────┐
+# => │first                       │
+# => │┌ inner ───────────────────┐│
+# => ││nested                    ││
+# => │└──────────────────────────┘│
+# => │last                        │
+# => └────────────────────────────┘
+```
+
 ### Border Titles
 
 A bordered widget writes its name in the top border, followed by any state in parentheses, such as a row count. `--title` replaces the name and keeps the state:
@@ -187,28 +234,28 @@ A bordered widget writes its name in the top border, followed by any state in pa
 ```nu
 [a b c] | tui table --title letters | tui debug --size [30 6] | get screen
 # => ┌ letters (3) ───────────────┐
-# => │  item                      │
-# => │▶ a                         │
-# => │  b                         │
-# => │  c                         │
+# => │item                        │
+# => │a                           │
+# => │b                           │
+# => │c                           │
 # => └────────────────────────────┘
 ```
 
-| Widget       | Default title                           | With `--title files`                      |
-| ------------ | --------------------------------------- | ----------------------------------------- |
-| table        | `table (12)`, `table (12, 3 checked)`   | `files (12)`, `files (12, 3 checked)`     |
-| select, tree | `select (4)`, `tree (40)`               | `files (4)`, `files (40)`                 |
-| log          | `log`, `log (live)`, `log (paused)`     | `files`, `files (live)`, `files (paused)` |
-| search       | `search`, `search (fuzzy)`              | `files`, `files (fuzzy)`                  |
-| textbox      | `input`                                 | `files`                                   |
-| preview      | The previewed file's name, or `preview` | `files (Cargo.toml)`, or `files`          |
+| Widget         | Default title                         | With `--title files`                      |
+| -------------- | ------------------------------------- | ----------------------------------------- |
+| table          | `table (12)`, `table (12, 3 checked)` | `files (12)`, `files (12, 3 checked)`     |
+| select, tree   | `select (4)`, `tree (40)`             | `files (4)`, `files (40)`                 |
+| log            | `log`, `log (live)`, `log (paused)`   | `files`, `files (live)`, `files (paused)` |
+| search         | `search`, `search (fuzzy)`            | `files`, `files (fuzzy)`                  |
+| textbox        | `input`                               | `files`                                   |
+| preview, image | The file's name, or `preview`         | `files (Cargo.toml)`, or `files`          |
 
 A preview has no fixed name, because its border shows the file being previewed. With `--title`, the title comes first and the file name follows in parentheses. A search box also uses its `--title` as the placeholder, unless `--placeholder` is given. An empty `--title` is an error.
 
 `tui box` takes its title as its first argument, and `tui label --titlebar` sets the bar at the top of the whole interface.
 
 ::: tip
-`tui label --titlebar` used to be spelled `tui label --title`. The old spelling still works but prints a deprecation warning, and it will be removed in 0.118.0.
+`tui label --titlebar` used to be spelled `tui label --title`. The old spelling still works but prints a deprecation warning. Switch to `--titlebar`, because a later release will remove it.
 :::
 
 ### Tabs
@@ -227,6 +274,18 @@ Switch pages by clicking a tab, with `[` and `]`, with `Ctrl+Left` and `Ctrl+Rig
 ```nu
 ls | tui tab "a" [ (tui table) ] | tui tab "b" [ (tui table) ] | tui debug --keys ["2"] | get page
 # => 1
+```
+
+Only the tab contents change from page to page. The title bar, menu bar, search boxes, and status bar from the outer pipeline stay on screen for every page:
+
+```nu
+[a b] | tui label --titlebar "app" | tui tab "one" [ (tui table) ] | tui tab "two" [ (tui label "page two") ] | tui label --status "ready" | tui debug --keys ["2"] --size [40 6] | get screen
+# =>  app
+# =>  one                 two
+# => page two
+# =>
+# =>
+# =>  ready  rows:2  page:2/2 two  [:page  q:
 ```
 
 ### Widget IDs
@@ -281,7 +340,7 @@ tui split [ ([1 2] | tui table --data [a b]) ] | tui debug
 # =>    ╭─[repl_entry #1:1:1]
 # =>  1 │ tui split [ ([1 2] | tui table --data [a b]) ] | tui debug
 # =>    · ────┬────
-# =>    ·     ╰── no widget in this child can show the data piped into it: each has its own --data, or there are none
+# =>    ·     ╰── no widget in this child can show the data piped into it: each has its own --data or follows another widget's row, or there are none
 # =>    ╰────
 ```
 
@@ -306,7 +365,11 @@ Streams piped into a widget in a child list are live too, so each pane can follo
 tui split [ (^tail -f app.log | tui log) (ls | tui table) ] | tui run
 ```
 
-If the interface closes while an external command is still running, the command is stopped.
+When the interface closes, Nushell stops the streams that are still producing:
+
+- An external command piped straight into a builder, as in `^tail -f app.log | tui log`, stops at once.
+- An external command with other commands between it and the builder, as in `^tail -f app.log | lines | tui log`, stops at once in an interactive shell on Unix. In a script, with `nu -c`, or on Windows, it stops the next time it writes.
+- Nushell code in the stream, such as an `each` closure, finishes the row it is on. Anything it prints while the TUI is open lands on the TUI's screen.
 
 Each stream keeps about its newest 100,000 rows. Older rows are dropped in batches of 12,500, so up to 12,499 extra rows can be present between drops. `tui log --max-lines` raises the limit for a log when it is larger.
 
@@ -322,19 +385,27 @@ A few consequences of builders leaving the stream unread:
 
 ### Previews
 
-[`tui preview`](/commands/docs/tui_preview.md) shows text for the highlighted row of a list. Without a closure, it reads the file named in the row's `name` column. Directories and binary files show a short note instead, and at most `--max-bytes` bytes (65536 by default) are read:
+[`tui preview`](/commands/docs/tui_preview.md) shows text or an [image](#images) for the highlighted row of a list. Without a closure, it reads the file named in the row's `name` column, or by the row itself when the row is a plain string. Directories and binary files show a short note instead, and at most `--max-bytes` bytes (65536 by default) are read:
 
 ```nu
 ls | tui split [ (tui table --columns [name type]) (tui preview) ] | tui run
 ```
 
-The arrow keys stay on the table, and the preview follows along. The preview follows the focused list, or else the nearest list in the same container, or else the first visible list. Use `--from <id>` to name the list explicitly.
+The arrow keys stay on the table, and the preview follows along. To scroll the preview itself, move the focus to it with `Tab` or a click, then use the arrow keys, `j`/`k`, `PageUp`/`PageDown`, or `Home`/`End`. The preview follows the focused list, or else the nearest list in the same container, or else the first visible list. Use `--from <id>` to name the list explicitly.
 
 A closure **without** parameters transforms the file text, which it receives as `$in`. ANSI colors in the result are drawn as colors, so `nu-highlight` or `bat` can add syntax highlighting:
 
 ```nu
 ls | tui split [ (tui table) (tui preview { nu-highlight }) ] | tui run
 ```
+
+The closure isn't run for directories and binary files. The text comes with metadata. Its `source` is the file's full path, and its `content_type` is a guess based on the file's extension, such as `text/x-toml` or `application/json`. [`nu-highlight`](/commands/docs/nu-highlight.md) ignores both. It takes only a string, and it always colors it as Nushell code, with the `shape_*` colors of `$env.config.color_config`. With `--reject-garbage`, it fails instead when part of the text would be colored as `shape_garbage`. To color only Nushell scripts, read the type with [`metadata access`](/commands/docs/metadata_access.md):
+
+```nu
+ls | tui split [ (tui table) (tui preview { metadata access {|m| if $m.content_type? == "application/x-nuscript" { nu-highlight } else { $in } } }) ] | tui run
+```
+
+If a preview closure fails, the pane shows `preview error:` and the error message.
 
 A closure **with** one parameter receives the highlighted row. Nothing is read from disk; whatever the closure returns is shown:
 
@@ -343,6 +414,41 @@ $env.config.keybindings
 | tui split [ (tui table --columns [name modifier keycode]) (tui preview {|row| $row.event | to nuon }) ]
 | tui run
 ```
+
+If reading the file or running the closure takes a while, add `--threads` (`-t`). The work then happens in the background, the pane shows `(loading...)`, and you can keep moving through the list. Moving on stops a closure that isn't done yet, along with any external command it started:
+
+```nu
+ls *.md | tui split [ (tui table --columns [name]) (tui preview --threads {|row| ^pandoc -t plain $row.name }) ] | tui run
+```
+
+A closure with a **second** parameter also receives a record of settings that your key bindings can change, see [Shared State](#shared-state).
+
+### Images
+
+An image file (PNG, JPEG, GIF, WebP, BMP, ICO, or TIFF) is drawn as a picture. The same goes for a closure that returns the bytes of one. The TUI uses the Kitty, Sixel, or iTerm2 graphics protocol when the terminal has one, and colored half blocks otherwise. `$env.config.tui.image_protocol` picks one yourself, or `none` to show a line of text such as `(image 64x32 png, 133 bytes)` instead.
+
+These flags set the size. The picture keeps its proportions with all of them:
+
+| Flag                              | Meaning                                                                  |
+| --------------------------------- | ------------------------------------------------------------------------ |
+| `--image-fit fit` (the default)   | Shrink it to fit the pane, but never enlarge it                          |
+| `--image-fit scale`               | Shrink or enlarge it to fill the pane                                    |
+| `--image-fit crop`                | Draw it at its own size and cut off what doesn't fit                     |
+| `--image-width`, `--image-height` | Draw it at most this large, in cells or in percent of the pane (`"50%"`) |
+
+```nu
+ls *.png | tui split --sizes [30 1fr] [ (tui table --columns [name]) (tui preview --image-width "50%") ] | tui run
+```
+
+When the preview has the focus, `+` and `-` zoom, the arrow keys or `hjkl` move around, and `0` goes back to the first view.
+
+[`tui image`](/commands/docs/tui_image.md) shows one fixed image, from a path or from bytes, and needs no list to follow:
+
+```nu
+tui split [ (tui image before.png) (tui image after.png) ] | tui run
+```
+
+`tui debug` can read the size and the format of an image without drawing it, as in `tui image logo.png | tui debug | get values.image-0.image`.
 
 ### Detail Views and Captions
 
@@ -354,10 +460,10 @@ Any data widget can follow a row in the same way. `--from <id>` names the source
 | tui debug --keys [down] --size [50 7]
 | get screen
 # => ┌ table (2) ────────────┐│┌ table (3) ───────────┐
-# => │  name                 │││  item                │
-# => │  a                    │││▶ 3                   │
-# => │▶ b                    │││  4                   │
-# => │                       │││  5                   │
+# => │name                   │││item                  │
+# => │a                      │││3                     │
+# => │b                      │││4                     │
+# => │                       │││5                     │
 # => │                       │││                      │
 # => └───────────────────────┘│└──────────────────────┘
 ```
@@ -371,9 +477,9 @@ A label becomes a caption for the highlighted row:
 | tui debug --keys [down] --size [40 6]
 | get screen
 # => ┌ table (2) ───────────────────────────┐
-# => │  name                                │
-# => │  a                                   │
-# => │▶ b                                   │
+# => │name                                  │
+# => │a                                     │
+# => │b                                     │
 # => └──────────────────────────────────────┘
 # => size: 2.0 kB
 ```
@@ -406,8 +512,8 @@ Preview and source closures see the inner size of their pane as `$env.TUI_WIDTH`
 | tui debug --size [60 6]
 | get screen
 # => ┌ table (1) ─────────────────┐│┌ a ────────────────────────┐
-# => │  name                      │││w=27 h=4                   │
-# => │▶ a                         │││                           │
+# => │name                        │││w=27 h=4                   │
+# => │a                           │││                           │
 # => │                            │││                           │
 # => │                            │││                           │
 # => └────────────────────────────┘│└───────────────────────────┘
@@ -433,7 +539,8 @@ ls
 ```
 
 - Press the `--bind` key (here `/`) to focus the search box from anywhere except a text box. Give the search box `--focus` to start there, so typing filters right away.
-- `Enter` submits the highlighted row of the filtered list.
+- `Enter` submits the highlighted row of the filtered list, or the checked rows of a `--multi` list.
+- The highlight and the checks stay on their rows while the list is filtered.
 - `Esc` clears the query; pressing `Esc` again leaves the search box. While typing in the box, `q` is just the letter q.
 
 By default, matching is a case-insensitive substring search over every field. `--fuzzy` uses the same matcher as `input list --fuzzy`, `--case-sensitive` respects case, and `--columns` limits matching to the listed columns:
@@ -490,13 +597,13 @@ def "keys ui" [] {
 }
 ```
 
-`Tab`, `Enter`, `Esc`, `q`, `[`, `]`, and the page digits keep their normal meaning.
+Some keys keep their normal meaning: the arrow keys, `hjkl`, `PageUp`/`PageDown`, `Home`/`End`, `Space`, `Tab`, `Shift+Tab`, `Enter`, `Esc`, `q`, `[`, and `]`, and the page digits when there are tabs. `Ctrl+C` always quits, and a chord bound with [`tui bind`](#key-bindings) runs its hook instead of becoming the query. Every other chord replaces the query, including `Ctrl+Left` and `Ctrl+Tab`, which switch pages elsewhere.
 
 ## Lists, Trees, and Pickers
 
 ### Choosing Several Rows
 
-`--multi` turns a table, tree, or select into a checklist. `Space` checks the highlighted row, and `Enter` submits the checked rows (or the highlighted row, if nothing is checked). `--index` (on tables and selects) submits positions instead of rows:
+`--multi` turns a table, tree, or select into a checklist. `Space` checks the highlighted row, and `Enter` submits the checked rows (or the highlighted row, if nothing is checked). Checked rows that a search hides are submitted too. `--index` (on tables and selects) submits positions instead of rows, counted in the input and not in the filtered list:
 
 ```nu
 [a b c] | tui table --multi | tui debug --keys [space down space enter] | get selected
@@ -539,6 +646,31 @@ tui select --multi [a b c] | tui debug --keys [space down] --size [26 5] | get s
 # => └────────────────────────┘
 ```
 
+::: details When `input list` is enough
+For a single question, [`input list`](/commands/docs/input_list.md) needs no `tui` pipeline. It draws the list below the prompt line instead of on the alternate screen, and returns the chosen item, or `null` when you cancel. A range as input returns the chosen number. While it waits, the list looks like this:
+
+```nu
+[alpha beta gamma] | input list --multi "pick"
+# => pick
+# => > [ ] alpha
+# =>   [ ] beta
+# =>   [ ] gamma
+# => [1-3 of 3, 0 selected]
+```
+
+- Move with the arrow keys, `j`/`k`, or `Ctrl+N`/`Ctrl+P`, and jump with `Home`/`End` and `PageUp`/`PageDown`. `Enter` confirms. `Esc` and `Ctrl+C` cancel, and so does `q` outside fuzzy mode.
+- `--multi` (`-m`) shows checkboxes. `Space` toggles the highlighted item, `a` toggles them all, and `Ctrl+R` narrows the list to the checked items, which you can then uncheck. The result is a list.
+- `--fuzzy` (`-f`) adds a filter line. Typing filters the list and highlights the matching characters. The filter line takes readline-style keys: `Ctrl+A`/`Ctrl+E` for the start and end, `Ctrl+B`/`Ctrl+F` and `Alt+B`/`Alt+F` to move by character and word, `Ctrl+U`/`Ctrl+K` to delete to the start or end, `Ctrl+W` or `Alt+Backspace` to delete a word, and `Ctrl+D` or `Delete` to delete the character under the cursor. With `--multi` as well, `Tab` and `Shift+Tab` toggle an item and move down or up, and `Alt+A` toggles all.
+- `--case-sensitive` (`-s`) is `true`, `false`, or `smart`. `smart`, the default, ignores case unless the filter has an uppercase letter. `Alt+C` cycles through the three while the list is open.
+- `--index` (`-i`) returns positions instead of items.
+- `--display` (`-d`) takes a cell path or a closure that gives the text to show and to filter on. The original item is still what you get back.
+- A list of records shows aligned columns. `Left`/`Right` or `h`/`l` scroll them sideways, or `Shift+Left`/`Shift+Right` in fuzzy mode. `--no-table` (`-t`), or `--display`, shows each record on one line instead. `--per-column` (`-c`) matches the filter against each column on its own, so a match can't run across two columns. `Alt+P` toggles it in fuzzy mode.
+- The footer shows the visible range and, with `--multi`, the number checked. `--no-footer` (`-n`) hides it, and `--no-separator` hides the line under the filter.
+- Colors come from `$env.config.color_config`: `search_result` for matches, `hints` for the footer, `separator` for lines, `row_index` for the markers, and `header` for column headers.
+
+When Nushell runs without any terminal, `input list` fails with an I/O error (`nu::shell::io::uncategorized_error`), the same as [`input`](/commands/docs/input.md).
+:::
+
 ### Trees
 
 [`tui tree`](/commands/docs/tui_tree.md) shows nested records and lists. The top-level keys are the roots, and leaves are shown as `key: value`. `Right` (or `l`) expands a node, `Left` (or `h`) collapses it, and `Enter` submits it:
@@ -558,15 +690,17 @@ tui select --multi [a b c] | tui debug --keys [space down] --size [26 5] | get s
 
 Any record expands into its fields, so the rows of `ls` open up to show `name`, `type`, `size`, and `modified`.
 
-With `--walk`, rows whose `type` is `dir` are treated as folders, and their contents are listed from disk when they are expanded. Relative paths are resolved against the current directory, and `--column` selects the path column (`name` by default):
+With `--walk`, rows whose `type` is `dir` (or `directory`) are treated as folders, and their contents are listed from disk when they are expanded. Relative paths are resolved against the current directory, and `--column` selects the path column (`name` by default):
 
 ```nu
 ls | tui split [ (tui tree --walk) (tui preview) ] | tui run
 ```
 
+An opened folder lists one `{name, type}` record per entry, sorted by name. The `name` is the entry's full path, and the `type` is `dir` or `file`. A symbolic link is listed as `file`, even when it points to a folder. The `dir` entries open the same way, and a `file` entry opens into its two fields. A folder that can't be read opens to nothing.
+
 ### Logs
 
-[`tui log`](/commands/docs/tui_log.md) is an append-only view that follows the end of its data. Scrolling up (with the arrow keys, `PageUp`/`PageDown`, or the mouse wheel) pauses following, and the title changes to `log (paused)`. Scroll to the bottom, or press `End`, to resume. `--max-lines` (10000 by default) limits how many of the newest lines the log shows:
+[`tui log`](/commands/docs/tui_log.md) is an append-only view that follows the end of its data. Scrolling up (with the arrow keys, `PageUp`/`PageDown`, or the mouse wheel) pauses following, and the title changes to `log (paused)`. Scroll to the bottom, or press `End`, to resume. `--max-lines` (10000 by default) limits how many of the newest lines the log shows. Each item takes one line, so line breaks inside it show as spaces. A log, like a table or a preview, has a scrollbar on its right border when not everything fits:
 
 ```nu
 1..30 | each {|n| $"tick ($n)" } | tui log | tui debug --size [30 6] | get screen
@@ -574,7 +708,7 @@ ls | tui split [ (tui tree --walk) (tui preview) ] | tui run
 # => │tick 27                     │
 # => │tick 28                     │
 # => │tick 29                     │
-# => │tick 30                     │
+# => │tick 30                     █
 # => └────────────────────────────┘
 ```
 
@@ -584,10 +718,10 @@ ls | tui split [ (tui tree --walk) (tui preview) ] | tui run
 
 ```nu
 tui progress --value 0.4 --label copying | tui debug --size [40 4] | get screen
-# => ██████████████copying 40%
+# => copying 40% ████████████████████████████
 
 [10 20 30] | tui progress --label done | tui debug --size [30 4] | get screen
-# => █████████  done 30%
+# => done 30% █████████████████████
 ```
 
 Because the last number in a list is used, a stream of numbers drives the bar as it runs, as in `1..100 | each {|n| sleep 50ms; $n } | tui progress --total 100`. With `--from` and a closure, the bar follows another widget's highlighted row instead.
@@ -598,23 +732,105 @@ Because the last number in a list is used, a stream of numbers drives the bar as
 
 Every closure that reacts to the user follows the same contract. That includes `tui bind`, `tui button`, menu actions, `--on-select`, and the closure passed to `tui run` or `tui debug`. The hook receives the state record (the same record that `tui run` returns, described in [The Result Record](#the-result-record)) both as `$in` and as its first parameter, if it declares one. What the hook returns decides what happens next:
 
-| The hook returns                  | Effect                                                                                                  |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| nothing                           | Nothing changes                                                                                         |
-| `{action: submit, selected: ...}` | The TUI closes with that selection                                                                      |
-| `{action: quit}`                  | The TUI closes without a selection                                                                      |
-| anything else                     | Replaces the shared data list, and a piped stream adds no more rows; every widget that reads it redraws |
+| The hook returns                  | Effect                                                                                                      |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| nothing                           | Nothing changes                                                                                             |
+| `{action: submit, selected: ...}` | The TUI closes with that selection                                                                          |
+| `{action: quit}`                  | The TUI closes without a selection                                                                          |
+| another `{action: ...}` record    | Changes one widget or the shared state, see [Changing a Widget from a Hook](#changing-a-widget-from-a-hook) |
+| a list of `{action: ...}` records | Does each in turn                                                                                           |
+| anything else                     | Replaces the shared data list, and a piped stream adds no more rows; every widget that reads it redraws     |
 
-If a hook raises an error, the error is shown on the status bar as `error:...` and the TUI stays open:
+If a hook raises an error, the error is shown on the status bar as `error:...` and the TUI stays open. A TUI without a status bar shows it on the bottom border:
 
 ```nu
 [a b] | tui table | tui bind x {|| error make {msg: boom} } | tui label --status "ready" | tui debug --keys [x] --size [50 6] | get screen
 # => ┌ table (2) ─────────────────────────────────────┐
-# => │  item                                          │
-# => │▶ a                                             │
-# => │  b                                             │
+# => │item                                            │
+# => │a                                               │
+# => │b                                               │
 # => └────────────────────────────────────────────────┘
-# =>  ready  error:boom  focus:table-0  rows:2  tab:foc
+# =>  ready  error:boom  focus:table-0  rows:2  q:quit
+```
+
+### Changing a Widget from a Hook
+
+Besides `submit` and `quit`, a hook can return these actions. `id` is the widget's [id](#widget-ids):
+
+| Action                                   | Effect                                                                                                                      |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `{action: select, index: 4, id?, data?}` | Moves the highlight of a list to a row, counted from 0. Without `id`, it's the focused list. `data` replaces the rows first |
+| `{action: focus, id}`                    | Moves the focus to the widget                                                                                               |
+| `{action: scroll, id, line}`             | Scrolls a preview to a line. A negative number counts from the end                                                          |
+| `{action: columns, id, columns}`         | Shows these columns of a table                                                                                              |
+| `{action: resize, id, sizes}`            | Gives a split new sizes, in the same form as `--sizes`                                                                      |
+| `{action: data, value}`                  | Replaces the shared data list, like returning the value itself                                                              |
+| `{action: context, value, id?}`          | Changes the [shared state](#shared-state)                                                                                   |
+| `{action: suspend, hook, area?}`         | Closes the TUI for a moment and runs `hook`, see [Running Another Program](#running-another-program)                        |
+
+```nu
+[a b c] | tui table --id t | tui bind g {|| {action: select, id: t, index: 2} } | tui debug --keys g | get values.t.row
+# => c
+```
+
+A record with an `action` that isn't in the list is an error. If your own rows have an `action` column, return them as `{action: data, value: $rows}`.
+
+### Asking for a Value
+
+A hook can open a second TUI with `tui run --dialog`. The dialog appears over the first one, which carries on when the dialog closes. Here `g` asks for a row number and jumps to that row:
+
+```nu
+0..99
+| tui table --id t
+| tui bind g {||
+    let answer = tui textbox --placeholder "row" | tui run --dialog --size [30 8]
+    if $answer.action == submit { {action: select, id: t, index: ($answer.selected | into int)} }
+  }
+| tui run
+```
+
+`Esc` closes this dialog, because the text box is its only widget.
+
+### Running Another Program
+
+A full-screen program, such as an editor or `fzf`, needs the terminal for itself. Return `{action: suspend, hook: {|state| ... }}` to lend it out. The TUI comes back when the closure is done, and what the closure returns counts as the result of the hook:
+
+```nu
+ls
+| tui table --id files
+| tui bind e {|| {action: suspend, hook: {|state| ^vim $state.values.files.row.name; ls }} }
+| tui run
+```
+
+With `area: <id>`, the TUI stays on the screen and the program's output starts in the top-left corner of that widget. The closure finds the widget's position and size in `$state.area`. A dialog that a hook opened can't use `suspend`.
+
+### Shared State
+
+[`tui context`](/commands/docs/tui_context.md) gives the TUI a record of its own, for anything that isn't in a widget, such as the directory that a file browser is in. Hooks read it as `$state.context` and change it with `{action: context, value: {...}}`, which replaces only the keys it names. Changes to `$env` inside a hook are gone when the hook ends, so keep such values here:
+
+```nu
+ls
+| tui table
+| tui context {dir: (pwd)}
+| tui bind backspace {|state|
+    let up = $state.context.dir | path dirname
+    [ {action: context, value: {dir: $up}} {action: data, value: (ls $up)} ]
+  }
+| tui run
+```
+
+A preview can keep state too. Its `--on-change` closure returns a record whenever another row is shown, and the preview closure receives that record, together with the keys of `tui context`, as its second parameter. `{action: context, id: <preview id>, value: {...}}` changes it, and the preview runs again. This turns the pages of a PDF:
+
+```nu
+ls *.pdf
+| tui split [
+    (tui table --columns [name])
+    (tui preview --id view --threads --on-change {|| {page: 1} } {|row, ctx|
+        ^pdftoppm -png -singlefile -f $ctx.page -l $ctx.page $row.name | complete | get stdout
+    })
+  ]
+| tui bind n {|state| {action: context, id: view, value: {page: ($state.context.views.view.page + 1)}} }
+| tui run
 ```
 
 ### Key Bindings
@@ -637,7 +853,39 @@ ls
 # => quit
 ```
 
+A chord string joins `ctrl+`, `alt+`, `shift+`, and `super+` to a key name, in any order and any case, so `Ctrl+Shift+S` and `shift+ctrl+s` are the same chord. Letters ignore case, so `X` binds the `x` key. Write `shift+x` for an uppercase X. Whether a `super+` chord reaches the TUI depends on the terminal. In a record, `modifier` is `none`, `control`, `alt`, `shift`, `super`, or `meta` (the same as `super`), or a combination such as `control_shift`. `keycode` is `char_` and a letter, or a key name such as `enter`, `tab`, or `f5`.
+
 Bindings take precedence over the built-in keys, except `Ctrl+C`. A binding without a modifier doesn't fire while you are typing in a search box or text box.
+
+Several keys with spaces between them make a sequence. After the first key, a panel lists the keys that can follow, with their `--label`. A key that isn't in the list cancels the sequence:
+
+```nu
+ls
+| tui table --id files --columns [name size]
+| tui bind "m s" --label size {|| {action: columns, id: files, columns: [name size]} }
+| tui bind "m n" --label "name only" {|| {action: columns, id: files, columns: [name]} }
+| tui debug --keys [m] --size [40 8]
+| get screen
+| lines
+| last 3
+| str join "\n"
+# => ┌ m ───────────────────────────────────┐
+# => │ n → name only  s → size              │
+# => └──────────────────────────────────────┘
+```
+
+A key can't run a hook on its own and start a sequence as well, so binding both `m` and `m s` is an error.
+
+`--when <id>` limits a binding to the time that widget has the focus. If the hook then returns nothing, the widget gets the key as if there were no binding, so a hook can take a key for some rows only:
+
+```nu
+ls
+| tui table --id files
+| tui bind enter --when files {|state|
+    if $state.selected.type == dir { ls $state.selected.name }   # open folders, submit anything else
+  }
+| tui run
+```
 
 ### Reacting to the Selection
 
@@ -666,8 +914,8 @@ ls | tui table | tui run --refresh 1sec { ls }
 ```nu
 [{name: old}] | tui table --columns [name] | tui debug { [{name: new}] } --size [30 4] | get screen
 # => ┌ table (1) ─────────────────┐
-# => │  name                      │
-# => │▶ new                       │
+# => │name                        │
+# => │new                         │
 # => └────────────────────────────┘
 ```
 
@@ -723,7 +971,7 @@ tui label --titlebar "rename"
 | tui run
 ```
 
-While a text box is focused, `q` is just a character and `Esc` leaves the field. `Enter` submits, with the text as `selected`. The text is also available by id in `values`, and `--value` sets the initial text:
+While a text box is focused, `q` is just a character and `Esc` leaves the field. If the text box is the only widget that can take the focus, `Esc` quits. The field holds a single line. `Left` and `Right` move the cursor, `Home` and `End` (or `Ctrl+A` and `Ctrl+E`) jump to either end, `Backspace` and `Delete` remove a character, and `Ctrl+U` clears the field. A search box takes the same editing keys. `Enter` submits, with the text as `selected`. The text is also available by id in `values`, and `--value` sets the initial text:
 
 ```nu
 tui textbox --id name | tui debug --keys "type:bob,enter" | select action selected values | to nuon
@@ -748,10 +996,10 @@ tui label "Delete?" | tui button Yes | tui button No | tui debug --keys [right e
 # => ┌ pick ───────────────────────────── x ┐
 # => │ pick                                 │
 # => │┌ table (3) ─────────────────────────┐│
-# => ││  item                              ││
-# => ││▶ a                                 ││
-# => ││  b                                 ││
-# => ││  c                                 ││
+# => ││item                                ││
+# => ││a                                   ││
+# => ││b                                   ││
+# => ││c                                   ││
 # => ││                                    ││
 # => │└────────────────────────────────────┘│
 # => └──────────────────────────────────────┘
@@ -761,20 +1009,21 @@ tui label "Delete?" | tui button Yes | tui button No | tui debug --keys [right e
 
 ### Keyboard and Mouse
 
-| Keys                                                                          | Action                                                                                                                                                        |
-| ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Tab` / `Shift+Tab`                                                           | Move focus. The focused widget gets the `border_focused` color. Focus starts on the widget built with `--focus`, or else on the first list, input, or button. |
-| Typing                                                                        | Goes to a focused search box or text box.                                                                                                                     |
-| `Enter`                                                                       | Submit the focused widget's selection. On a menu, open the drop-down or activate the entry.                                                                   |
-| `Space`                                                                       | Check the highlighted row of a `--multi` list, or activate a button.                                                                                          |
-| `Esc`                                                                         | In a search box, clear the query, then leave the box. In a text box, leave the field. With a drop-down open, close it. Otherwise, quit.                       |
-| Arrows, `hjkl`, `PageUp`/`PageDown`, `Home`/`End`                             | Move in tables, trees, and selects; scroll logs; move along a menu or a row of buttons; move a split's first divider.                                         |
-| `Alt+`letter                                                                  | Open the menu entry with that mnemonic.                                                                                                                       |
-| `q` (when not typing) or `Ctrl+C`                                             | Quit. `selected` is then `null`.                                                                                                                              |
-| `[` / `]`, `Ctrl+Left` / `Ctrl+Right`, `Ctrl+Tab` / `Ctrl+Shift+Tab`, `1`-`9` | Switch pages.                                                                                                                                                 |
-| Mouse                                                                         | Click to focus and select, scroll with the wheel, drag split handles, click menu entries and buttons.                                                         |
+| Keys                                                                          | Action                                                                                                                                                                      |
+| ----------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Tab` / `Shift+Tab`                                                           | Move focus. The focused widget gets the `border_focused` color. Focus starts on the widget built with `--focus`, or else on the first list, input, or button.               |
+| Typing                                                                        | Goes to a focused search box or text box.                                                                                                                                   |
+| `Enter`                                                                       | Submit the focused widget's selection. On a menu, open the drop-down or activate the entry.                                                                                 |
+| `Space`                                                                       | Check the highlighted row of a `--multi` list, or activate a button.                                                                                                        |
+| `Esc`                                                                         | In a search box, clear the query, then leave the box. In a text box, leave the field if there is another widget to go to. With a drop-down open, close it. Otherwise, quit. |
+| Arrows, `hjkl`, `PageUp`/`PageDown`, `Home`/`End`                             | Move in tables, trees, and selects; scroll logs and previews; pan an image; move along a menu or a row of buttons; move a split's first divider.                            |
+| `+` / `-` / `0`                                                               | Zoom the image in a focused preview in or out, or reset it.                                                                                                                 |
+| `Alt+`letter                                                                  | Open the menu entry with that mnemonic.                                                                                                                                     |
+| `q` (when not typing) or `Ctrl+C`                                             | Quit. `selected` is then `null`.                                                                                                                                            |
+| `[` / `]`, `Ctrl+Left` / `Ctrl+Right`, `Ctrl+Tab` / `Ctrl+Shift+Tab`, `1`-`9` | Switch pages.                                                                                                                                                               |
+| Mouse                                                                         | Click to focus and select, scroll with the wheel, drag split handles, click menu entries and buttons.                                                                       |
 
-The focusable widgets are menus, tables, selects, trees, logs, search boxes, text boxes, buttons, and split handles. Labels, previews, progress bars, boxes, and tabs are not focusable.
+The focusable widgets are menus, tables, selects, trees, logs, previews, images, search boxes, text boxes, buttons, and split handles. Labels, progress bars, boxes, and tabs are not focusable.
 
 ### The Result Record
 
@@ -789,25 +1038,28 @@ The focusable widgets are menus, tables, selects, trees, logs, search boxes, tex
 | `values`   | The state of every widget, keyed by id                                                                                                |
 | `rows`     | The length of the shared data list                                                                                                    |
 | `live`     | Whether a stream is still producing rows                                                                                              |
+| `context`  | The record from `tui context`, see [Shared State](#shared-state), or `null`                                                           |
 
 `tui debug` adds `screen`, the resolved `widgets` tree, `focus` (the focus `order` and the `default` widget), and `pages`.
 
+Each entry in `widgets` holds the builder's settings, plus `rect` (the widget's `x`, `y`, `width`, and `height` on the canvas) and `focusable`. Tables add `resolved_columns`, the columns they show, and `rows`, the number of rows left after filtering. Search boxes add their `query`. Previews and widgets built with `--from` or a source closure add the `source` widget they follow, and lists add the `search_scope` that filters them.
+
 The shape of each entry in `values` depends on the widget:
 
-| Widget           | Value                                                                                           |
-| ---------------- | ----------------------------------------------------------------------------------------------- |
-| search, text box | The text                                                                                        |
-| table, select    | `{index, row}` (plus `checked` with `--multi`)                                                  |
-| tree             | `{index, path, value}`                                                                          |
-| log              | `{rows, follow}`                                                                                |
-| preview          | `{title, text}`, where `title` is the previewed file's name, or empty when nothing is previewed |
-| split            | The list of sizes                                                                               |
-| progress         | The current value                                                                               |
-| button           | The label                                                                                       |
+| Widget           | Value                                                                                                                                                                                                                 |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| search, text box | The text                                                                                                                                                                                                              |
+| table, select    | `{index, row}` (plus `checked` with `--multi`). `index` is the row's position in the input, not in the filtered list                                                                                                  |
+| tree             | `{index, path, value}`                                                                                                                                                                                                |
+| log              | `{rows, follow}`                                                                                                                                                                                                      |
+| preview, image   | `{title, text, scroll, row, context, image}`. `title` is the previewed file's name, or empty when nothing is previewed. `image` is `null` for text, otherwise a record with `width`, `height`, `format`, and the zoom |
+| split            | The list of sizes                                                                                                                                                                                                     |
+| progress         | The current value                                                                                                                                                                                                     |
+| button           | The label                                                                                                                                                                                                             |
 
 ```nu
 [{name: alpha} {name: beta}] | tui search | tui table | tui debug --keys "tab,type:be" | get values | to nuon
-# => {"search-0": be, "table-0": {index: 0, row: {name: beta}}}
+# => {"search-0": be, "table-0": {index: 1, row: {name: beta}}}
 ```
 
 Read a widget's state by the id you gave it:
@@ -820,19 +1072,19 @@ tui textbox --id name | tui run | get values.name
 
 `tui debug --keys` replays a list of key tokens (or a comma-separated string of them) and returns the result record, including `screen`:
 
-| Token                                                              | Meaning                     |
-| ------------------------------------------------------------------ | --------------------------- |
-| `enter`, `esc`, `tab`, `shift+tab`                                 | Those keys                  |
-| `up`, `down`, `left`, `right`, `home`, `end`, `pageup`, `pagedown` | Movement                    |
-| `backspace`, `delete`, `space`, `insert`                           | Editing keys                |
-| `ctrl+c`, `ctrl+r`, `alt+f`, `f1`                                  | Modifiers and function keys |
-| A single character, such as `q` or `/`                             | That key                    |
-| `type:hello`                                                       | Types those characters      |
-| `click:COL,ROW`                                                    | A left click                |
-| `drag:COL,ROW`                                                     | A left-button drag          |
-| `scroll-up`, `scroll-down`                                         | The mouse wheel             |
+| Token                                                                                      | Meaning                     |
+| ------------------------------------------------------------------------------------------ | --------------------------- |
+| `enter`, `esc` (or `escape`), `tab`, `shift+tab` (or `backtab`)                            | Those keys                  |
+| `up`, `down`, `left`, `right`, `home`, `end`, `pageup` (or `pgup`), `pagedown` (or `pgdn`) | Movement                    |
+| `backspace` (or `bs`), `delete` (or `del`), `space`, `insert` (or `ins`)                   | Editing keys                |
+| `ctrl+c`, `ctrl+r`, `alt+f`, `shift+s`, `super+k`, `f1`                                    | Modifiers and function keys |
+| A single character, such as `q` or `/`                                                     | That key                    |
+| `type:hello`                                                                               | Types those characters      |
+| `click:COL,ROW`                                                                            | A left click                |
+| `drag:COL,ROW`                                                                             | A left-button drag          |
+| `scroll-up`, `scroll-down`                                                                 | The mouse wheel             |
 
-In the string form, `click:10,5` keeps its comma. `--until` stops the replay as soon as its closure returns `true` for the state record:
+Modifiers combine, as in `ctrl+shift+s`, and `shift+` with a letter sends the uppercase letter, like `type:S`. In the string form, `click:10,5` keeps its comma. `--until` stops the replay as soon as its closure returns `true` for the state record:
 
 ```nu
 [a b c d] | tui table | tui debug --keys [down down down] --until {|s| $s.values.table-0.index == 1 } | get values.table-0.index
@@ -852,7 +1104,7 @@ assert equal (pick-size | tui debug --keys [esc] | get action) "quit"
 
 ## Theming
 
-Colors come from `$env.config.tui`, which has one entry per part of the interface. Every key except `border_type` takes the same forms as [`color_config`](coloring_and_theming.md): a color name, a `#RRGGBB` hex code, or a `{fg, bg, attr}` record. `border_type` is a name that picks the lines of every border (see [Border Lines](#border-lines)).
+Colors come from `$env.config.tui`, which has one entry per part of the interface. The colors take the same forms as [`color_config`](coloring_and_theming.md): a color name, a `#RRGGBB` hex code, or a `{fg, bg, attr}` record. `border_type` is a name that picks the lines of every border (see [Border Lines](#border-lines)), and the [remaining keys](#glyphs-and-images) set glyphs, rules for file names, and how images are drawn.
 
 | Key                           | Paints                                                               | Default                                        |
 | ----------------------------- | -------------------------------------------------------------------- | ---------------------------------------------- |
@@ -867,14 +1119,52 @@ Colors come from `$env.config.tui`, which has one entry per part of the interfac
 | `tab_active` / `tab_inactive` | The tab bar                                                          | `{ fg: cyan, attr: bu }` / `{ fg: dark_gray }` |
 | `progress`                    | The filled part of a progress bar                                    | `{ fg: green }`                                |
 | `button`                      | Button labels                                                        | `{ fg: white, bg: blue }`                      |
-| `surface` / `backdrop`        | The fill behind widgets, and behind a `--dialog` (only `bg` is used) | unset (a near-black fill)                      |
+| `surface` / `backdrop`        | The fill behind widgets, and behind a `--dialog` (only `bg` is used) | `{ bg: default }`, the terminal's background   |
 
 ```nu
 $env.config.tui.title_bar = { fg: black, bg: yellow, attr: b }
 $env.config.tui.border_focused = { fg: "#ff8800" }
 ```
 
-Run `config nu --doc` to see the documentation for every key.
+Run `config nu --doc` to see the documentation for every key. A key that doesn't exist is an error when a TUI starts.
+
+[`tui theme`](/commands/docs/tui_theme.md) sets the same keys for one TUI, without changing the config. Keys you leave out keep the value from the config:
+
+```nu
+ls | tui table | tui theme {selected: {bg: "#3b4252"}, border_type: rounded} | tui run
+```
+
+### Glyphs and Images
+
+These keys of `$env.config.tui` aren't colors. `tui theme` takes all of them except `image_protocol`:
+
+| Key                                                      | Sets                                                                                                                             | Default                                              |
+| -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| `title_caps`, `status_caps`, `tab_caps`, `selected_caps` | A character before and after the title, each part of the status bar, each tab title, and the highlighted row, as `{open, close}` | none                                                 |
+| `check`, `radio`                                         | The marks in a `--multi` list and in `tui select`, as `{on, off}`                                                                | `{on: "[x]", off: "[ ]"}`, `{on: "(•)", off: "( )"}` |
+| `tree_open`, `tree_closed`                               | The arrow in front of an open and a closed tree node                                                                             | `▾`, `▸`                                             |
+| `progress_fill`                                          | The character that a progress bar is made of                                                                                     | `█`                                                  |
+| `file_styles`                                            | Rules for the color and icon of file names                                                                                       | `[]`                                                 |
+| `image_protocol`                                         | `auto`, `kitty`, `sixel`, `iterm2`, `halfblocks`, or `none`                                                                      | `auto`                                               |
+
+```nu
+[a b] | tui table | tui theme {selected_caps: {open: "<", close: ">"}} | tui debug --size [20 5] | get screen
+# => ┌ table (2) ───────┐
+# => │ item             │
+# => │<a               >│
+# => │ b                │
+# => └──────────────────┘
+```
+
+Each rule in `file_styles` says which files it's for and how they look. The first rule that fits a file wins, and whatever it doesn't set still comes from `LS_COLORS`. `kind` is `dir`, `file`, `symlink`, or `orphan` (a symlink whose target is gone). `mime_type`, `mode`, and `ext` each take a string or a list, and the first two can contain `*` and `?`. The look is set with `fg`, `bg`, `attr`, and, for `--icons`, `icon`:
+
+```nu
+$env.config.tui.file_styles = [
+    {kind: dir, fg: blue, attr: b}
+    {mime_type: "image/*", fg: magenta}
+    {ext: [md txt], fg: yellow}
+]
+```
 
 Table and tree cells are colored the same way as `table` and `ls` output: values by type through `color_config`, and path columns through `LS_COLORS` (following `$env.config.ls.use_ls_colors`). When `$env.config.use_ansi_coloring` is off, the TUI draws without colors and shows the selection in reverse video.
 
@@ -885,37 +1175,37 @@ Border lines are named like the themes of [`table --theme`](/commands/docs/table
 ```nu
 [a b c] | tui table --border rounded | tui debug --size [30 6] | get screen
 # => ╭ table (3) ─────────────────╮
-# => │  item                      │
-# => │▶ a                         │
-# => │  b                         │
-# => │  c                         │
+# => │item                        │
+# => │a                           │
+# => │b                           │
+# => │c                           │
 # => ╰────────────────────────────╯
 
 $env.config.tui.border_type = "double"
 [a b c] | tui table | tui debug --size [30 6] | get screen
 # => ╔ table (3) ═════════════════╗
-# => ║  item                      ║
-# => ║▶ a                         ║
-# => ║  b                         ║
-# => ║  c                         ║
+# => ║item                        ║
+# => ║a                           ║
+# => ║b                           ║
+# => ║c                           ║
 # => ╚════════════════════════════╝
 ```
 
-`--border` works on `tui table`, `tui tree`, `tui select`, `tui log`, `tui preview`, `tui search`, `tui textbox`, and `tui box`. On `tui menu`, it sets the lines around the drop-downs. The default is `single`. Each name draws the closest outline of that table theme:
+`--border` works on `tui table`, `tui tree`, `tui select`, `tui log`, `tui preview`, `tui image`, `tui search`, `tui textbox`, and `tui box`. On `tui menu`, it sets the lines around the drop-downs. The default is `single`. Each name draws the closest outline of that table theme:
 
-| Name                                                     | Outline                                                        |
-| -------------------------------------------------------- | -------------------------------------------------------------- |
-| `single`, `thin`                                         | `┌─┐ │ └─┘`                                                    |
-| `rounded`                                                | `╭─╮ │ ╰─╯`                                                    |
-| `double`                                                 | `╔═╗ ║ ╚═╝`                                                    |
-| `heavy`                                                  | `┏━┓ ┃ ┗━┛`                                                    |
-| `reinforced`                                             | `┏─┓ │ ┗─┛`                                                    |
-| `basic`, `basic_compact`                                 | `+-+ \| +-+`                                                   |
-| `ascii_rounded`                                          | `.-. \| '-'`                                                   |
-| `dots`                                                   | `.` on top, `:` on the sides, `:..:` on the bottom             |
+| Name                                                     | Outline                                                         |
+| -------------------------------------------------------- | --------------------------------------------------------------- |
+| `single`, `thin`                                         | `┌─┐ │ └─┘`                                                     |
+| `rounded`                                                | `╭─╮ │ ╰─╯`                                                     |
+| `double`                                                 | `╔═╗ ║ ╚═╝`                                                     |
+| `heavy`                                                  | `┏━┓ ┃ ┗━┛`                                                     |
+| `reinforced`                                             | `┏─┓ │ ┗─┛`                                                     |
+| `basic`, `basic_compact`                                 | `+-+ \| +-+`                                                    |
+| `ascii_rounded`                                          | `.-. \| '-'`                                                    |
+| `dots`                                                   | `.` on top, `:` on the sides, `:..:` on the bottom              |
 | `compact`, `compact_double`, `restructured`, `with_love` | `─`, `═`, `=`, or `❤` lines on top and bottom, and blank sides |
-| `markdown`                                               | `\|` on the sides, and blank top and bottom                    |
-| `frameless`, `light`, `psql`                             | Blank all around                                               |
+| `markdown`                                               | `\|` on the sides, and blank top and bottom                     |
+| `frameless`, `light`, `psql`                             | Blank all around                                                |
 
 A border always takes one cell, so `none` and `default` are not valid border names. Use `frameless` for an outline with no visible lines. It still takes its cell, and the widget's title stays visible.
 

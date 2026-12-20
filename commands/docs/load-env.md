@@ -2,7 +2,7 @@
 title: load-env
 categories: |
   filesystem
-version: 0.117.0
+version: 0.118.0
 filesystem: |
   Loads an environment update from a record.
 usage: |
@@ -77,4 +77,4 @@ foo:bar
 ```
 
 ## Notes
-A config record updates the current configuration. Each string value with a `from_string` conversion in $env.ENV_CONVERSIONS is converted, as nushell converts the environment it starts with, and a string PATH becomes a list; `with-env` converts the same way. When a conversion fails, nothing is loaded. A record holding ENV_CONVERSIONS is loaded first and then converts every variable, as assigning it does, so a failed conversion leaves it loaded. With --no-convert, the values are loaded as given.
+A config record updates the current configuration. Each string value with a `from_string` conversion in $env.ENV_CONVERSIONS is converted, as nushell converts the environment it starts with, and a string PATH becomes a list; `with-env` converts the same way. An invalid PATH or a failed conversion prevents the record from loading. A record holding ENV_CONVERSIONS is loaded first and then converts every variable, as assigning it does, so a failed conversion leaves it loaded. With --no-convert, the values are loaded as given.

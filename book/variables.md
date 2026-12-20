@@ -64,6 +64,38 @@ $greeting
 
 If you don't want to see the value at the end of a pipeline, add `| ignore`, or use the regular `let nums = ...` form.
 
+After a pipe, only the form without `=` works. `[3 1 2] | let nums = $in` is a `nu::parser::assignment_requires_variable` error. Write `[3 1 2] | let nums` or `let nums = [3 1 2]` instead.
+
+#### Taking records and lists apart
+
+In place of a name, `let` also takes a pattern that splits a record or a list into several variables. `{...}` picks the fields of a record by name, and `[...]` picks the items of a list by position:
+
+```nu
+let {$name, $size} = {name: a.txt, size: 12, mode: ro}
+$"($name) has ($size) bytes"
+# => a.txt has 12 bytes
+let [$first, ..$others] = [red green blue]
+$others | to nuon
+# => [green, blue]
+```
+
+A record may have more fields than the pattern. A list has to have the same number of items, unless the pattern ends with `..` or `..$others`. A field that isn't there is an error, unless the pattern allows for it. `?` gives `null` for a missing field, and `=` gives a default:
+
+```nu
+let {$host, $user?, $port = 80} = {host: localhost}
+[$host $user $port] | to nuon
+# => [localhost, null, 80]
+```
+
+To give a variable a name of its own, write the field name first, as in `let {name: $file} = $row`. Patterns also work with `mut` and `const`, in the parameters of a closure, and in a [`for`](control_flow.md#for) loop:
+
+```nu
+[[name size]; [a.txt 12] [b.txt 30]] | each {|{$name, $size}| $"($name): ($size)" } | to nuon
+# => ["a.txt: 12", "b.txt: 30"]
+```
+
+See [Destructuring](/lang-guide/chapters/declarations.md#destructuring) in the Language Guide for nested patterns and the full list of rules. To choose between several patterns, use [`match`](control_flow.md#match).
+
 ### Mutable Variables
 
 A mutable variable is allowed to change its value by assignment. These are declared using the `mut` keyword.
@@ -92,6 +124,32 @@ There are a couple of assignment operators used with mutable variables
 2. `++=` requires that the variable and the value are the same kind: both lists, both strings, or both binary values. To add a single item to a list, use `$list ++= [$item]`.
 
 :::
+
+The right-hand side of an assignment can be a whole pipeline:
+
+```nu
+mut file_count = 0
+$file_count = ls | length
+```
+
+An assignment doesn't produce a value. If it is the last statement of a block or custom command, the result is `null`, so end with the variable itself when you want the new value back.
+
+All of the assignment operators also work on part of a value, through a [cell path](/lang-guide/chapters/types/basic_types/cellpath.md). This updates a field of a mutable record, an item of a mutable list, or an environment variable:
+
+```nu
+mut stats = { hits: 0, sizes: [10 20] }
+$stats.hits += 1
+$stats.sizes.1 *= 3
+$stats | to nuon
+# => {hits: 1, sizes: [10, 60]}
+
+$env.RETRIES = 1
+$env.RETRIES += 1
+$env.RETRIES
+# => 2
+```
+
+`=` can create a new field, as in `$stats.misses = 0`. The compound operators read the field first, so they fail with `nu::shell::column_not_found` when it doesn't exist yet.
 
 #### More on Mutability
 
@@ -193,6 +251,22 @@ generate {|weather_station|
 }
 ```
 
+`generate` can also read a list or stream from its input. The closure then gets each input item as its first argument and the state from the previous call as its second. Generation stops when the input runs out, or earlier if the closure returns no `next`. This keeps a running total without a mutable variable:
+
+```nu
+[3 1 4 1 5] | generate {|n, total = 0|
+  let total = $total + $n
+  {out: $total, next: $total}
+}
+# => ╭───┬────╮
+# => │ 0 │  3 │
+# => │ 1 │  4 │
+# => │ 2 │  8 │
+# => │ 3 │  9 │
+# => │ 4 │ 14 │
+# => ╰───┴────╯
+```
+
 ### Performance Considerations
 
 Using [filter commands](/commands/categories/filters.html) with immutable variables is often far more performant than mutable variables with traditional flow-control statements such as `for` and `while`. For example:
@@ -254,13 +328,27 @@ $a
 # =>    ╰────
 ```
 
+A constant isn't deleted, only hidden. `unlet` on a `const` makes the parser forget the name from that point on, so a later `$x` is a parse error, but a command or closure defined earlier keeps using the value:
+
+```nu
+const x = 42
+def show [] { $x }
+unlet $x
+show
+# => 42
+```
+
+See [`unlet`](/lang-guide/chapters/declarations.md#unlet) in the Language Reference Guide for the details.
+
 ## Variable Names
 
 Variable names in Nushell come with a few restrictions as to what characters they can contain. In particular, they cannot contain these characters:
 
 ```text
-.  [  (  {  +  -  *  ^  /  =  !  <  >  &  |
+.  [  (  {  +  -  *  ^  %  /  =  !  <  >  &  |
 ```
+
+A space or a quote isn't allowed either.
 
 It is common for some scripts to declare variables that start with `$`. This is allowed, and it is equivalent to the `$` not being there at all.
 

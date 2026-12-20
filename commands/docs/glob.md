@@ -2,7 +2,7 @@
 title: glob
 categories: |
   filesystem
-version: 0.117.0
+version: 0.118.0
 filesystem: |
   Creates a list of files and/or folders based on the glob pattern provided.
 usage: |
@@ -27,11 +27,12 @@ contributors: false
 ## Flags
 
  -  `--depth, -d {int}`: Directory depth to search.
- -  `--no-dir, -D`: Whether to filter out directories from the returned paths.
- -  `--no-file, -F`: Whether to filter out files from the returned paths.
+ -  `--no-dir, -D`: Whether to filter out directories, and symlinks to directories, from the returned paths.
+ -  `--no-file, -F`: Whether to filter out files, and symlinks to files, from the returned paths.
  -  `--no-symlink, -S`: Whether to filter out symlinks from the returned paths.
  -  `--follow-symlinks, -l`: Whether to follow symbolic links to their targets.
- -  `--exclude, -e {list<string>}`: Patterns to exclude from the search: `glob` will not walk the inside of directories matching the excluded patterns.
+ -  `--relative-paths, -r`: Whether to return relative paths for a relative pattern.
+ -  `--exclude, -e {list<string>}`: Patterns to exclude from the search. Absolute paths and patterns starting with ~/ match the full path. Excluded directory trees are skipped.
 
 ## Parameters
 
@@ -96,6 +97,12 @@ Search for files or folders with only a, b, c, or d in the file name between 1 a
 Search for folders that begin with an uppercase ASCII letter, ignoring files and symlinks.
 ```nu
 > glob "[A-Z]*" --no-file --no-symlink
+
+```
+
+Search for .txt files in subdir, returning paths relative to the current directory.
+```nu
+> glob --relative-paths subdir/*.txt
 
 ```
 

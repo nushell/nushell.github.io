@@ -2,7 +2,7 @@
 title: hash
 categories: |
   hash
-version: 0.117.0
+version: 0.118.0
 hash: |
   Apply hash function.
 usage: |

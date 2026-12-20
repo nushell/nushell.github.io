@@ -2,7 +2,7 @@
 title: into filesize
 categories: |
   conversions
-version: 0.117.0
+version: 0.118.0
 conversions: |
   Convert value to a filesize.
 usage: |

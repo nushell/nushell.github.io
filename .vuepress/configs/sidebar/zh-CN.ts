@@ -11,13 +11,13 @@ export const sidebarZhCN: SidebarConfig = {
     {
       text: '安装',
       link: '/zh-CN/book/installation.md',
-      collapsible: false,
+      collapsible: true,
       children: ['/zh-CN/book/default_shell.md'],
     },
     {
       text: '快速入门',
       link: '/zh-CN/book/getting_started.md',
-      collapsible: false,
+      collapsible: true,
       children: [
         '/zh-CN/book/quick_tour.md',
         '/zh-CN/book/moving_around.md',
@@ -28,15 +28,21 @@ export const sidebarZhCN: SidebarConfig = {
     {
       text: 'Nu 基础篇',
       link: '/zh-CN/book/nu_fundamentals.md',
-      collapsible: false,
+      collapsible: true,
       children: [
         '/zh-CN/book/types_of_data.md',
         '/zh-CN/book/loading_data.md',
+        '/zh-CN/book/data_formats.md',
+        '/zh-CN/book/working_with_sqlite.md',
         '/zh-CN/book/pipelines.md',
         '/zh-CN/book/working_with_strings.md',
+        '/zh-CN/book/regular_expressions.md',
+        '/zh-CN/book/working_with_binary.md',
         '/zh-CN/book/working_with_lists.md',
         '/zh-CN/book/working_with_records.md',
+        '/zh-CN/book/working_with_numbers.md',
         '/zh-CN/book/working_with_tables.md',
+        '/zh-CN/book/working_with_paths.md',
         '/zh-CN/book/navigating_structured_data.md',
         '/zh-CN/book/special_variables.md',
       ],
@@ -44,7 +50,7 @@ export const sidebarZhCN: SidebarConfig = {
     {
       text: 'Nushell 编程',
       link: '/zh-CN/book/programming_in_nu.md',
-      collapsible: false,
+      collapsible: true,
       children: [
         '/zh-CN/book/custom_commands.md',
         '/zh-CN/book/aliases.md',
@@ -55,7 +61,7 @@ export const sidebarZhCN: SidebarConfig = {
         {
           text: '模块',
           link: '/zh-CN/book/modules.md',
-          collapsible: false,
+          collapsible: true,
           children: [
             '/zh-CN/book/modules/using_modules.md',
             '/zh-CN/book/modules/creating_modules.md',
@@ -65,17 +71,20 @@ export const sidebarZhCN: SidebarConfig = {
         '/zh-CN/book/sorting.md',
         '/zh-CN/book/testing.md',
         '/zh-CN/book/debugging.md',
+        '/zh-CN/book/language_server.md',
         '/zh-CN/book/style_guide.md',
       ],
     },
     {
       text: 'Nu 作为 Shell 使用',
       link: '/zh-CN/book/nu_as_a_shell.md',
-      collapsible: false,
+      collapsible: true,
       children: [
         '/zh-CN/book/configuration.md',
+        '/zh-CN/book/config_reference.md',
         '/zh-CN/book/environment.md',
         '/zh-CN/book/stdout_stderr_exit_codes.md',
+        '/zh-CN/book/terminal.md',
         '/zh-CN/book/running_externals.md',
         '/zh-CN/book/3rdpartyprompts.md',
         '/zh-CN/book/directory_stack.md',
@@ -90,7 +99,7 @@ export const sidebarZhCN: SidebarConfig = {
     {
       text: '迁移到 Nu',
       link: '/zh-CN/book/coming_to_nu.md',
-      collapsible: false,
+      collapsible: true,
       children: [
         '/zh-CN/book/coming_from_bash.md',
         '/zh-CN/book/coming_from_cmd.md',
@@ -104,13 +113,13 @@ export const sidebarZhCN: SidebarConfig = {
     {
       text: '设计说明',
       link: '/zh-CN/book/design_notes.md',
-      collapsible: false,
+      collapsible: true,
       children: ['/zh-CN/book/how_nushell_code_gets_run.md'],
     },
     {
       text: '（不怎么）高级篇',
       link: '/zh-CN/book/advanced.md',
-      collapsible: false,
+      collapsible: true,
       children: [
         '/zh-CN/book/standard_library.md',
         '/zh-CN/book/dataframes.md',
@@ -137,7 +146,6 @@ export const sidebarZhCN: SidebarConfig = {
       link: '/zh-CN/contributor-book/README.md',
       collapsible: false,
       children: [
-        '/zh-CN/contributor-book/README.md',
         '/zh-CN/contributor-book/philosophy',
         '/zh-CN/contributor-book/philosophy_0_80',
         '/zh-CN/contributor-book/commands',
