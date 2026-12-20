@@ -47,6 +47,10 @@ Nushell's own datetime values always carry an offset.
 # => ╰───┴────────────────────────────╯
 ```
 
+Counting in nanoseconds, a column can only hold dates from 1677-09-21 to
+2262-04-11. A Nushell date outside that range fails with an `is out of range`
+error. Before Nushell 0.118, it was stored as 1970-01-01 or null instead.
+
 Going the other way, every value has to become a Nushell datetime with an offset.
 A `date` becomes midnight UTC, and a naive datetime is shown as if it were UTC,
 with `+00:00`.

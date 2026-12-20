@@ -19,6 +19,19 @@ Most tasks look the same for both kinds of database. The difference is how you g
 
 [Loading data](./loading_data.md#sqlite) shows how to open a file, run queries with parameters, and write tables with [`into sqlite`](/commands/docs/into_sqlite.md), including the SQLite column type `into sqlite` picks for each Nushell type. When you `get` a table, some filters such as `select` and `first` become part of the SQL query, for the in-memory database too, as [Tables from a SQLite file](/lang-guide/chapters/filters/selecting_data.md#tables-from-a-sqlite-file) explains.
 
+Column names in `select` have to match the case of the table's columns. `select --ignore-case` (or `NAME!` in a cell path) accepts any case. A column the table doesn't have is an error, unless you mark it as optional with `?`, which gives `null` in every row:
+
+```nu
+[[name age]; [Alice 30] [Bob 25]] | into sqlite people.db --table-name people
+open people.db | get people | select name email?
+# => ╭───┬───────┬───────╮
+# => │ # │ name  │ email │
+# => ├───┼───────┼───────┤
+# => │ 0 │ Alice │       │
+# => │ 1 │ Bob   │       │
+# => ╰───┴───────┴───────╯
+```
+
 Both kinds of database are the same kind of value, which `describe` shows as `SQLiteDatabase`. `query db`, `schema`, `get`, and `columns` take either one. `query db` and `schema` fail with a `Can't convert to database` error on any other input.
 
 ## The in-memory database

@@ -97,7 +97,7 @@ The extension is whatever follows the last dot:
 # => ╰───────────┴─────────────╯
 ```
 
-A name that starts with a dot and has no other dot, such as `.bashrc`, is all stem. A trailing dot gives an empty extension and is dropped from the stem. A trailing `/` is ignored, and a name with no directory part has an empty `parent`:
+A name that starts with a dot and has no other dot, such as `.bashrc`, is all stem. A trailing dot stays in the stem and gives an empty extension. A trailing `/` is ignored, and a name with no directory part has an empty `parent`:
 
 ```nu
 [.bashrc notes "draft." /home/me/docs/] | path parse
@@ -106,7 +106,7 @@ A name that starts with a dot and has no other dot, such as `.bashrc`, is all st
 # => ├───┼──────────┼─────────┼───────────┤
 # => │ 0 │          │ .bashrc │           │
 # => │ 1 │          │ notes   │           │
-# => │ 2 │          │ draft   │           │
+# => │ 2 │          │ draft.  │           │
 # => │ 3 │ /home/me │ docs    │           │
 # => ╰───┴──────────┴─────────┴───────────╯
 ```
@@ -122,9 +122,9 @@ A name that starts with a dot and has no other dot, such as `.bashrc`, is all st
 # => ╰───────────┴──────────╯
 ```
 
-Give the extension without its dot. The name has to end in a dot and that exact text, case included. Otherwise the whole name becomes the stem and `extension` is empty, so `--extension .txt` never matches, and `--extension ''` keeps the whole name as the stem.
+Give the extension without its dot. The name has to end in a dot and that exact text, case included. Otherwise the whole name becomes the stem and `extension` is empty, so `--extension .txt` never matches, and `--extension ''` keeps the whole name as the stem. It's removed only once, so with `--extension txt` the stem of `notes.txt.txt` is `notes.txt`.
 
-`path join` skips an empty extension, so a trailing dot doesn't survive a round trip. `"draft." | path parse | path join` returns `draft`.
+`path join` skips an empty extension, so `"draft." | path parse | path join` gives back `draft.` with its dot. If you set an extension on such a record, the name gets two dots. `"report." | path parse | upsert extension txt | path join` returns `report..txt`.
 
 ### `path split`
 

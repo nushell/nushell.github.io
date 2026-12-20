@@ -122,7 +122,8 @@ First, let's measure the performance of a Nushell native commands pipeline.
 
 ```nu
 bench -n 10 --pretty {
-    open 'Data7602DescendingYearOrder.csv'
+    open --raw 'Data7602DescendingYearOrder.csv'
+    | from csv --infer
     | group-by year --to-table
     | update items {|i|
         $i.items.geo_count
@@ -132,7 +133,7 @@ bench -n 10 --pretty {
 # => 3sec 268ms +/- 50ms
 ```
 
-So, 3.3 seconds to perform this aggregation.
+So, 3.3 seconds to perform this aggregation. `from csv --infer` turns the numbers in the file into ints, which `math sum` needs. On its own, `open` reads every field of a CSV file [as a string](./data_formats.md#numbers-in-csv-files).
 
 Let's try the same operation in pandas:
 

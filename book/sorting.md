@@ -167,6 +167,8 @@ $cities | sort-by info.established
 # => ╰───┴───────────┴────────────────────────────╯
 ```
 
+When the sorting key is itself a record, as in `sort-by info`, Nushell compares the column names first, in alphabetical order, and the values only when the names are the same. A record that has only the first few of another record's columns comes before it, so `{name: zed}` sorts before `{name: amy, size: 1}`.
+
 ### Sort by key closure
 
 Sometimes, it's useful to sort data in a more complicated manner than "increasing" or "decreasing". Instead of using `sort-by` with a cell path, you can supply a [closure](types_of_data.html#closures), which will transform each value into a [sorting key](https://en.wikipedia.org/wiki/Collation#Sort_keys) _without changing the underlying data_. Here's an example of a key closure, where we want to sort a list of assignments by their average grade:
