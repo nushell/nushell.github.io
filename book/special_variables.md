@@ -445,7 +445,7 @@ Only `nu script.nu` sets it. [`run`](/commands/docs/run.md) sets `CURRENT_FILE` 
 
 ### `$env.PROMPT_*` and `$env.TRANSIENT_PROMPT_*`
 
-A number of variables are available for configuring the Nushell prompt that appears on each commandline. See also:
+These variables configured the Nushell prompt before version 0.118. They are deprecated in favor of `$env.config.prompt`, and Nushell no longer sets them at startup. One that you set still takes precedence over the matching key. See also:
 
 - [Configuration - Prompt Configuration](./configuration.md#prompt-configuration)
 - `config nu --doc`

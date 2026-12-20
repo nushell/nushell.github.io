@@ -85,8 +85,7 @@ def create_left_prompt [] {
 $env.config.prompt.left = { || create_left_prompt }
 $env.config.prompt.right = ""
 
-# The prompt indicators are strings that represent
-# the state of the prompt
+# The prompt indicators represent the state of the prompt
 $env.config.prompt.indicator = ""
 $env.config.prompt.vi_insert = ": "
 $env.config.prompt.vi_normal = "〉"

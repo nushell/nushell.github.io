@@ -855,7 +855,7 @@ $env.config.color_config.status_line_error = { fg: 'yellow' attr: b }
 
 ## Customizing the Prompt
 
-The Reedline prompt is configured using a number of environment variables. See [Prompt Configuration](./configuration.md#prompt-configuration) for details.
+The Reedline prompt is configured through `$env.config.prompt`. See [Prompt Configuration](./configuration.md#prompt-configuration) for details.
 
 ## Keybindings
 

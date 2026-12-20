@@ -237,13 +237,20 @@ These prompt components are configured under `$env.config.prompt`:
 - `$env.config.prompt.multiline`: The multi-line indicator
 - `$env.config.prompt.render_right_on_last_line`: Whether the right prompt sits on the last line of a multi-line left prompt (`false` by default)
 
-`left` and `right` accept either:
+Each of these keys except `render_right_on_last_line` accepts either:
 
 - A string, in which case the component will be statically displayed as that string.
 - A closure (with no parameters), in which case the component will be dynamically displayed based on the closure's code.
-- `null`, in which case the line editor's built-in prompt is used.
 
-The indicators are plain strings. Which one is shown depends on the current edit mode, so they cannot be computed inside the prompt closure.
+`left` and `right` also accept `null`, in which case Nushell's built-in prompt is used: the current directory on the left, and the date and time on the right.
+
+Which indicator is shown depends on the current edit mode, so set the one for each mode you use. Like the prompt itself, an indicator closure runs once per prompt. For example, to turn the Emacs mode indicator red after a failed command:
+
+```nu
+$env.config.prompt.indicator = {||
+    if $env.LAST_EXIT_CODE == 0 { "> " } else { $"(ansi red)> (ansi reset)" }
+}
+```
 
 The default `left` and `right` prompts are closures. You can read them with `view source $env.config.prompt.left`, build on them by keeping a reference, and get them back from [`config default`](/commands/docs/config_default.md):
 
@@ -268,7 +275,7 @@ $env.config.prompt.right = ""
 ::: warning Prompt environment variables
 Before Nushell 0.118, the prompt was configured through environment variables: `$env.PROMPT_COMMAND`, `$env.PROMPT_COMMAND_RIGHT`, `$env.PROMPT_INDICATOR`, `$env.PROMPT_INDICATOR_VI_INSERT`, `$env.PROMPT_INDICATOR_VI_NORMAL`, `$env.PROMPT_MULTILINE_INDICATOR` and their `TRANSIENT_PROMPT_*` counterparts.
 
-These are deprecated. A variable that you (or a tool such as Starship or oh-my-posh) set still takes precedence over the matching `$env.config.prompt` key, so existing configurations keep working.
+These are deprecated. A variable that you (or a tool such as Starship or oh-my-posh) set still takes precedence over the matching `$env.config.prompt` key, so existing configurations keep working. Those without the `TRANSIENT_` prefix are ignored when inherited from a parent shell.
 
 Nushell no longer sets them at startup. Code that _reads_ one to find the current prompt, such as `let old = $env.PROMPT_COMMAND`, has to read `$env.config.prompt.left` instead.
 :::
@@ -290,7 +297,7 @@ Every key under `$env.config.prompt.transient` mirrors one of the keys above. Se
 - `$env.config.prompt.transient.vi_visual`: Vi-visual mode indicator
 - `$env.config.prompt.transient.multiline`: The multi-line indicator
 
-As with the normal prompt, `left` and `right` accept a (static) string or a (dynamic) closure, and the indicators accept a string.
+As with the normal prompt, each key accepts a (static) string or a (dynamic) closure.
 
 ::: tip
 `transient.right` and `transient.multiline` default to an empty string (`""`) so that each disappears after the previous command is entered. This simplifies copying and pasting from the terminal. The other keys default to `null`.
