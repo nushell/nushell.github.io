@@ -75,6 +75,17 @@ The `=` needs a space on each side. `alias ll=ls -l` and `alias ll =ls -l` are b
 
 An alias is visible from the line that defines it to the end of the enclosing block. Unlike a `def`, it can't be used above its definition, and an alias defined inside a block, such as `do { alias ll = ls -l }`, is gone after the block ends.
 
+### Aliasing an external command at a computed path
+
+Use `^(...)` when the path to an external program comes from an expression. The `^` makes this a single external command call, even if the expression inside the parentheses contains a pipeline. For example, this alias runs the current Nushell executable with `--version`:
+
+```nu
+alias nu-version = ^($nu.current-exe | path expand) --version
+nu-version
+```
+
+Without `^`, the right side is just a value, not a command call.
+
 ## List All Loaded Aliases
 
 Your useable aliases can be seen in [`scope aliases`](/commands/docs/scope_aliases.md) and [`help aliases`](/commands/docs/help_aliases.md). Both return a table with these columns:
