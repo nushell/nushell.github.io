@@ -368,6 +368,56 @@ shouty shout hi
 
 `use shouty *` imports `shout`, but not `helpers`.
 
+### Calling a parent module's command from a submodule
+
+A submodule can call a command defined in its enclosing module. The parent
+command does not need to be exported if it is only used inside the module.
+A command with the same name defined in the submodule takes precedence there.
+
+```nu
+module greetings {
+    def greeting-prefix [] { "hello" }
+
+    export module formal {
+        export def greet [name: string] {
+            $"(greeting-prefix), ($name)"
+        }
+    }
+
+    export module casual {
+        def greeting-prefix [] { "hey" }
+
+        export def greet [name: string] {
+            $"(greeting-prefix), ($name)"
+        }
+    }
+}
+
+use greetings formal
+use greetings casual
+
+print (formal greet Sam)
+# => hello, Sam
+
+print (casual greet Sam)
+# => hey, Sam
+```
+
+Here, both calls to `greeting-prefix` are made inside the submodules. Importing
+`formal` or `casual` makes `greet` available to the caller, not the private helper.
+
+If `formal` lives in its own file, import it through the parent with
+`use greetings formal` to keep access to the parent helper. Importing that file
+directly with `use greetings/formal.nu` skips the parent module: the call to
+`greeting-prefix` can use a same-named command from the importing scope, or fail
+if no such command is available.
+
+Inside `casual`, qualifying the call as `greetings greeting-prefix` does not
+bypass the local definition, even if the parent exports the helper. If the
+submodule needs both commands, give them distinct names. This also helps avoid
+collisions with built-ins: a parent command named `path` can hide the bare
+`path` command inside a submodule without hiding `path type`.
+
 ## Documenting Modules
 
 As with [custom commands](../custom_commands.md#documenting-your-command), modules can include documentation that can be viewed with `help <module_name>`. The documentation is simply a series of commented lines at the beginning of the module file. Let's document the `my-utils` module:
