@@ -181,7 +181,7 @@ def command-doc [command] {
 
     let signatures = $"## Signature
 
-```> ($command.name) {flags} ($sig)```
+```($command.name) {flags} ($sig)```
 
 "
     let flag_types = ['named', 'switch']
@@ -284,7 +284,7 @@ $"## Notes
                 let result = (do -i { $example.result | try { table --expand } catch { $in } } )
 $"($example.description)
 ```nu
-> ($example.example)
+($example.example)
 ($result | if ($result | describe) == "string" { ansi strip } else { $in })
 ```
 
