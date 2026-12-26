@@ -40,6 +40,7 @@
   - [Debugging Scripts](debugging.md) - Stepping through scripts in your editor with `nu --dap`
   - [Language Server](language_server.md) - Using Nushell in an editor with `nu --lsp`
   - [Best Practices](style_guide.md) - Formatting and naming conventions
+  - [Updating Old Scripts](updating_old_scripts.md) - Removed commands and flags, and what replaced them
 - [Nu as a Shell](nu_as_a_shell.md)
   - [Configuration](configuration.md) - How to configure Nushell
   - [Configuration Reference](config_reference.md) - Every setting in `$env.config`
