@@ -73,6 +73,7 @@ export const sidebarEn: SidebarConfig = {
         '/book/debugging.md',
         '/book/language_server.md',
         '/book/style_guide.md',
+        '/book/updating_old_scripts.md',
       ],
     },
     {

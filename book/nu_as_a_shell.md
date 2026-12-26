@@ -1,7 +1,7 @@
 ---
 prev:
-  text: Best Practices
-  link: /book/style_guide.md
+  text: Updating Old Scripts
+  link: /book/updating_old_scripts.md
 next:
   text: Configuration
   link: /book/configuration.md

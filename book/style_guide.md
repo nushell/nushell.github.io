@@ -1,7 +1,7 @@
 ---
 next:
-  text: Nu as a Shell
-  link: /book/nu_as_a_shell.md
+  text: Updating Old Scripts
+  link: /book/updating_old_scripts.md
 ---
 # Best Practices
 
