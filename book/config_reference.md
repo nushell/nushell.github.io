@@ -29,7 +29,7 @@ Nushell reads `file_format`, `max_size`, `isolation`, and `path` once, when the 
 
 ### `history.file_format`
 
-`"plaintext"` stores one command per line, in a file named `history.txt`. `"sqlite"` stores the history in an SQLite database named `history.sqlite3`, and records more about each command: when it started, how long it ran, its exit status, the directory it ran in, the host name, and the session it came from. [`history --long`](/commands/docs/history.md) shows those columns, and `history.isolation` needs them. After you change `file_format`, [`history import`](/commands/docs/history_import.md) with no input copies the entries from the other format's file in the configuration directory into the file now in use.
+`"plaintext"` stores one command per line, in a file named `history.txt`. `"sqlite"` stores the history in an SQLite database named `history.sqlite3`, and records more about each command: when it started, how long it ran, its exit status, the directory it ran in, the host name, and the session it came from. [`history --long`](/commands/docs/history.md) shows those columns, and `history.isolation` needs them. After you change `file_format`, [`history import`](/commands/docs/history_import.md) with no input copies the entries from the other format's file in the [default history directory](#history-path) into the file now in use.
 
 A `nu` built without its `sqlite` feature still accepts `"sqlite"`, but it warns and keeps using plain text.
 
@@ -45,12 +45,20 @@ With SQLite history, `true` hides the commands that other Nushell sessions run w
 
 | Value              | History file                                                           |
 | ------------------ | ---------------------------------------------------------------------- |
-| `""` (the default) | `history.txt` or `history.sqlite3` in the configuration directory      |
+| `""` (the default) | `history.txt` or `history.sqlite3` in the default history directory    |
 | a directory        | `history.txt` or `history.sqlite3` in that directory                   |
 | any other path     | that file                                                              |
 | `null`             | none. The session remembers its own commands in memory until it exits. |
 
 `$nu.history-path` shows the file in use.
+
+The default history directory is `$XDG_STATE_HOME/nushell`, which is `~/.local/state/nushell` on Linux when `XDG_STATE_HOME` isn't set. The history is in the configuration directory instead:
+
+- when there already is a `history.txt` or `history.sqlite3`, since versions before 0.119.0 kept the history there
+- on macOS and Windows, when `XDG_STATE_HOME` isn't set
+- with `nu --config-home`
+
+To move an existing history to the new directory, close every Nushell session and move the file.
 
 Give an absolute path built from one of the [`$nu` constants](./configuration.md#nu-constant):
 
