@@ -36,6 +36,27 @@ http get https://jsonplaceholder.typicode.com/posts | first 5
 
 ---
 
+### Following a pagination cursor
+
+When an API returns a cursor, pass it to the next request with [`generate`](/commands/docs/generate.md).
+For example, [Bitpont's public market data API](https://www.bitpont.com/developers/free-access/) returns the rows in `data.rows` and the cursor in `data.nextCursor`.
+
+```nu
+let url = 'https://www.bitpont.com/api/v1/read/ostium.markets'
+generate {|cursor|
+    if $cursor != null {
+        let query = {cursor: $cursor} | url build-query
+        let page = http get $"($url)?($query)" | get data
+        {out: $page.rows, next: $page.nextCursor}
+    }
+} '0' | first 2 | flatten | select pairId from to
+```
+
+Each iteration emits one list of rows. A `null` cursor stops the generator before it makes another request.
+Put `first 2` before `flatten` to fetch at most two pages. Move it after `flatten` to take the first two rows instead.
+
+---
+
 ### Fetch from multiple urls
 
 Suppose you are querying several endpoints,
