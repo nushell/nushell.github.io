@@ -1,14 +1,16 @@
 <script setup lang="ts">
 /**
- * The default theme layout plus two additions: breadcrumbs above each page title,
+ * The default theme layout with breadcrumbs, a notice for older releases,
  * and a "Collapse all" button at the top of the sidebar.
  */
 import { provide, readonly, ref } from 'vue';
+import { RouteLink, usePageData } from 'vuepress/client';
 import ParentLayout from '@vuepress/theme-default/layouts/Layout.vue';
 
 import DocBreadcrumbs from '../components/DocBreadcrumbs.vue';
 import { collapseAllKey } from '../components/sidebarCollapse';
 
+const page = usePageData<{ archivedRelease?: boolean }>();
 const collapseAllCount = ref(0);
 provide(collapseAllKey, readonly(collapseAllCount));
 </script>
@@ -32,6 +34,15 @@ provide(collapseAllKey, readonly(collapseAllCount));
     </template>
     <template #page-top>
       <DocBreadcrumbs />
+    </template>
+    <template #page-content-top>
+      <aside v-if="page.archivedRelease" class="hint-container warning">
+        <p class="hint-container-title">Older release notes</p>
+        <p>
+          Commands and examples on this page may have changed. See the
+          <RouteLink to="/commands/">current command reference</RouteLink>.
+        </p>
+      </aside>
     </template>
   </ParentLayout>
 </template>

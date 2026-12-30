@@ -317,6 +317,24 @@ export default defineUserConfig({
       hostname: 'https://www.nushell.sh/',
     }),
   ],
+  onInitialized: (app) => {
+    // Release posts have used nushell-0_4_0, nushell_0_18 and nushell_v0_118_0.
+    const releases = app.pages
+      .filter(({ filePathRelative }) =>
+        /^blog\/\d{4}-\d{2}-\d{2}-nushell[-_]v?\d+[._]\d+(?:[._]\d+)?\.md$/.test(
+          filePathRelative,
+        ),
+      )
+      .sort((a, b) =>
+        b.filePathRelative.localeCompare(a.filePathRelative, 'en', {
+          numeric: true,
+        }),
+      );
+
+    for (const page of releases.slice(5)) {
+      page.data.archivedRelease = true;
+    }
+  },
   onPrepared: async (app) => {
     await app.writeTemp(
       'pages.js',
