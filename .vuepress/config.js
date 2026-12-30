@@ -228,7 +228,7 @@ export default defineUserConfig({
     // are already included in defaultTheme, so we don't need to add them here
     shikiPlugin({
       themes: {
-        light: 'dark-plus',
+        light: 'light-plus',
         dark: 'dark-plus',
         onedarkpro: 'one-dark-pro', // pre-load one-dark-pro for ansi code blocks
       },
