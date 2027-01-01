@@ -603,7 +603,8 @@ one. The ID is the time the session started, in nanoseconds since 1970, so
 [`history import`](/commands/docs/history_import.md) adds commands to the history file in use.
 With no input, it copies every entry from the file of the other format, `history.sqlite3` when
 you use plain text or `history.txt` when you use SQLite, which keeps your history when you change
-`history.file_format`. It looks for that file in the configuration directory, even when
+`history.file_format`. It looks for that file in the
+[default history directory](./config_reference.md#history-path), even when
 `history.path` points elsewhere. If there's no such file, it creates an empty one and imports
 nothing. Like `history`, it does nothing in a `nu --no-history` session.
 

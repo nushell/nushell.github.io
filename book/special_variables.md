@@ -18,7 +18,7 @@ The `$nu` constant is a record containing several useful values:
 - `default-config-dir`: The directory where the configuration files are stored and read. See [Configuration - Startup Variables](./configuration.md#startup-variables) for how Nushell chooses it.
 - `config-path`: The path of the main Nushell config file, normally `config.nu` in the config directory, or the file given with `nu --config`.
 - `env-path`: The optional environment config file, normally `env.nu` in the config directory, or the file given with `nu --env-config`.
-- `history-path`: The text or SQLite file storing the command history. By default it is `history.txt` or `history.sqlite3` in the config directory, following `$env.config.history.file_format`. When `$env.config.history.path` names a directory, the default file name is added to it. When `history.path` is `null`, the value is an empty string. `nu --no-history` doesn't change it. Nushell sets this value when it finishes starting, so a change to the history settings after that, for example in `nu -c`, doesn't show here.
+- `history-path`: The text or SQLite file storing the command history. By default it is `history.txt` or `history.sqlite3`, following `$env.config.history.file_format`, in the [default history directory](./config_reference.md#history-path). When `$env.config.history.path` names a directory, the default file name is added to it. When `history.path` is `null`, the value is an empty string. `nu --no-history` doesn't change it. Nushell sets this value when it finishes starting, so a change to the history settings after that, for example in `nu -c`, doesn't show here.
 - `loginshell-path`: The optional config file which runs for login shells, normally `login.nu` in the config directory.
 - `plugin-path`: The plugin registry file, normally `plugin.msgpackz` in the config directory, or the file given with `nu --plugin-config`. With `-n`, Nushell loads no registry, but the value still shows the file it would have read.
 - `home-dir`: The user's home directory which can be accessed using the shorthand `~`. Nushell gets it from the operating system when it starts. On Unix, that is the `HOME` variable, or the user's entry in the system's user database when `HOME` isn't set. Assigning `$env.HOME` later changes neither `$nu.home-dir` nor `~`. See [`$env.HOME`](#env-home). If the operating system reports no home directory, reading `$nu.home-dir` is an error.
@@ -515,6 +515,10 @@ Can be used to optionally override the `$nu.default-config-dir` location. See [C
 ### `$env.XDG_DATA_HOME`
 
 Can be used to optionally override the `$nu.data-dir` location. See [Configuration - Startup Variables](./configuration.md#startup-variables).
+
+### `$env.XDG_STATE_HOME`
+
+Can be used to optionally override the directory of the history file. See [Configuration - Startup Variables](./configuration.md#startup-variables).
 
 ## `$in`
 

@@ -644,7 +644,7 @@ Some variables that control Nushell startup file locations must be set **before*
 
 The variables that affect Nushell file locations are:
 
-- `$env.XDG_CONFIG_HOME`: If this environment variable is set to an absolute path, it is used to change the directory that Nushell searches for its configuration files such as `env.nu`, `config.nu`, `login.nu`, and the `<config>/autoload` directory. The history and plugin files are also stored in this directory by default.
+- `$env.XDG_CONFIG_HOME`: If this environment variable is set to an absolute path, it is used to change the directory that Nushell searches for its configuration files such as `env.nu`, `config.nu`, `login.nu`, and the `<config>/autoload` directory. The plugin file is also stored in this directory by default, and so is the history file if there already is one.
 
   Once Nushell starts, this value is stored in the `$nu.default-config-dir` constant. See [Using Constants](#using-constants) below.
 
@@ -669,6 +669,8 @@ The variables that affect Nushell file locations are:
 - `$env.XDG_DATA_DIRS` _(Unix Platforms Only)_: If this environment variable is set, it is used to populate the `$nu.vendor-autoload-dirs` directories. Following the XDG convention that earlier entries take precedence, the directories are processed in _reverse_ order: the first directory in `XDG_DATA_DIRS` is read last, giving it the ability to override definitions from the others. See [Autoload directories](#autoload-directories) for its default value and the whole list.
 
 - `$env.XDG_CACHE_HOME`: If this environment variable is set to an absolute path, Nushell sets the `$nu.cache-dir` constant to `($env.XDG_CACHE_HOME)/nushell`. Otherwise `$nu.cache-dir` is the `nushell` directory under the platform's cache directory, such as `~/Library/Caches/nushell` on macOS, `~/.cache/nushell` on Linux, or `%LOCALAPPDATA%\nushell` on Windows. A relative or empty value is ignored. Nushell doesn't store anything in this directory or create it. It is a standard place for your scripts and plugins to keep data they can rebuild.
+
+- `$env.XDG_STATE_HOME`: If this environment variable is set to an absolute path, Nushell keeps the history file in `($env.XDG_STATE_HOME)/nushell`. Otherwise it is in `~/.local/state/nushell` on Linux, and in the configuration directory on macOS and Windows. A relative or empty value is ignored. A history file that is already in the configuration directory stays in use. See [`history.path`](./config_reference.md#history-path).
 
 - `$env.NU_VENDOR_AUTOLOAD_DIR`: If this environment variable is set to an absolute path, Nushell adds that directory to the end of `$nu.vendor-autoload-dirs`, after the `$nu.data-dir` one, so its files load last among the vendor files and can override the others. Unlike the other entries, the path is used as given, without `nushell/vendor/autoload` appended. A relative path is ignored, and a directory already in the list isn't added twice.
 
@@ -703,6 +705,8 @@ let temp_home = (mktemp -d)
 $env.XDG_CONFIG_HOME = $temp_home
 # Set the data-dir to this directory
 $env.XDG_DATA_HOME = $temp_home
+# Keep the history in this directory
+$env.XDG_STATE_HOME = $temp_home
 # Replace the default XDG_DATA_DIRS vendor autoload directories (Unix only)
 $env.XDG_DATA_DIRS = $temp_home
 # Run Nushell in this environment
