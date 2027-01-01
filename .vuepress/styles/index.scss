@@ -106,11 +106,7 @@ html[data-theme='dark'] {
   }
 }
 
-:root,
-html[data-theme='light'] {
-  .vp-copy-code-button {
-    // Make the copy code button white for good contrast with the
-    // dark background in code blocks
-    color: white !important;
-  }
+:root:not([data-theme='dark']) [data-highlighter='shiki']:not(.language-ansi) {
+  --code-c-text: var(--vp-c-text-mute);
+  --copy-code-c-text: var(--vp-c-text-mute);
 }
