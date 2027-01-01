@@ -88,6 +88,8 @@ $nu.default-config-dir
 # => C:\Users\me\AppData\Roaming\nushell
 ```
 
+On macOS, Nushell also uses `~/.config/nushell` if you create that directory. See [Using `~/.config` on macOS](#using-config-on-macos) below.
+
 The first time Nushell is launched, it will create the configuration directory and an empty (other than comments) `env.nu` and `config.nu`. It prints where it put them:
 
 ```
@@ -726,6 +728,20 @@ rm -r $temp_home
 **Important:** Then exit the parent shell so that the `XDG` changes are not accidentally propagated to other processes.
 :::
 
+#### Using `~/.config` on macOS
+
+Nushell on macOS uses `~/.config/nushell` as its configuration directory if that directory exists and `~/Library/Application Support/nushell` has no configuration in it. `XDG_CONFIG_HOME` and `--config-home` still come first.
+
+Any of `config.nu`, `env.nu`, `login.nu`, `autoload`, `scripts`, `plugins`, or `plugin.msgpackz` counts as a configuration. If both directories have one, Nushell uses the one in `Application Support` and shows a warning that names the file it found there.
+
+To switch an existing configuration, move everything except the data of other programs in `vendor` and `completions`. Run this line in Nushell. It ends the session, because the session would otherwise write its history back into the old directory:
+
+```nu
+exec nu -n -c "mkdir ~/.config/nushell; cd `~/Library/Application Support/nushell`; ls -a | where name not-in [vendor completions] | each {|file| mv $file.name ~/.config/nushell } | ignore"
+```
+
+Then start Nushell again.
+
 ### Using Constants
 
 Some important commands, like `source` and `use`, that help define custom commands (and other definitions) are parse-time keywords. Among other things, this means that all arguments must be known at parse-time.
@@ -850,7 +866,7 @@ The following stages and their steps _may_ occur during startup, based on the fl
 | ---- | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 0.   | (misc)                          | Sets internal defaults via its internal Rust implementation. In practice, this may not take place until "first use" of the setting or variable, but there will typically be a Rust default for most (but not all) settings and variables that control Nushell's behavior. These defaults can then be superseded by the steps below.                                                                                             |
 | 1.   | (main)                          | Processes commandline arguments such as `--plugin-config <file>`, `--plugins <list>`, `--experimental-options <list>`, and others. See [`nu` flags](#nu-flags) for a complete list.                                                                                                                                                                                                                                             |
-| 2.   | (main)                          | Gets the configuration directory. This is OS-dependent (see [dirs::config_dir](https://docs.rs/dirs/latest/dirs/fn.config_dir.html)), but can be overridden using `XDG_CONFIG_HOME` on all platforms as discussed [above](#changing-default-directories), or with the `--config-home <path>` flag.                                                                                                                              |
+| 2.   | (main)                          | Gets the configuration directory. This is OS-dependent (see [dirs::config_dir](https://docs.rs/dirs/latest/dirs/fn.config_dir.html)), but can be overridden using `XDG_CONFIG_HOME` on all platforms as discussed [above](#changing-default-directories), with [`~/.config/nushell` on macOS](#using-config-on-macos), or with the `--config-home <path>` flag.                                                                 |
 | 3.   | (main)                          | Gets the path to `env.nu` and `config.nu`. By default, these are located in the config directory, but either or both can be overridden using the `--env-config <path>` and `--config <path>` flags. The data directory, the autoload directories, and the plugin registry file are located at this point as well.                                                                                                               |
 | 4.   | (main)                          | Creates the initial `$env.NU_PLUGIN_DIRS` variable. By default, it is an empty list.                                                                                                                                                                                                                                                                                                                                            |
 | 5.   | (main)                          | Creates the initial `$NU_PLUGIN_DIRS` constant. By default, this will include (1) the `plugins` directory under the configuration directory, and (2) the directory where the currently running `nu`/`nu.exe` is located.                                                                                                                                                                                                        |
