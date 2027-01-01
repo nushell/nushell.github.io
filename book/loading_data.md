@@ -571,14 +571,25 @@ Text that isn't valid TOML fails with a `Can't convert to structured toml data` 
 # => path = "src/a.rs"
 ```
 
-TOML has no null and no type for durations or ranges, and `to toml` writes such values in forms that don't read back as the original type. `null` becomes the string `"<Nothing>"`, a duration a string holding its nanoseconds, a range the string `"<Range>"`, a file size an integer number of bytes, binary data a list of byte values, a cell path a list of its members, a glob a plain string, and a plugin's custom value the string `"<Custom Value>"`. Drop or convert those fields before you write the file:
+TOML has no `null` value. Starting in Nushell 0.119.0, `to toml` leaves out record fields whose value is `null`, even in nested records and rows of a table. Nushell 0.118.0 wrote the string `"<Nothing>"` instead.
 
 ```nu
 {name: demo, timeout: 30sec, license: null} | to toml
 # => name = "demo"
 # => timeout = "30000000000"
-# => license = "<Nothing>"
 ```
+
+In 0.119.0 a `null` item in a list causes an error because skipping it would change the positions of the following items. To remove the `null` items, run [`compact`](/commands/docs/compact.md) on the list before converting the record:
+
+```nu
+{ports: [80 null 443]} | update ports { compact } | to toml
+# => ports = [
+# =>     80,
+# =>     443,
+# => ]
+```
+
+Some values change type when you read the file back. A duration becomes a string holding its nanoseconds, a range the string `"<Range>"`, a file size an integer number of bytes, binary data a list of byte values, a cell path a list of its members, a glob a plain string, and a plugin's custom value the string `"<Custom Value>"`. Drop or convert those fields before you write the file.
 
 A closure is written as `closure_` and a number, or as its source code with `--serialize` (`-s`).
 
